@@ -21,7 +21,7 @@ o.append(img(F1)); o.append(cap('Figure 1: MSC Summary ten-step workflow'))
 o.append(table(['Step', 'Name', 'What happens', 'AWS services'], [[P(str(n)), P(f'<strong>{e(t)}</strong>'), P(e(d)), P(e(s))] for n, t, d, s in STEPS]))
 # 2
 o.append('<h1>2. High level solution architecture (AWS services)</h1>')
-o.append(P('All services run in the AWS DEV account inside a private VPC with VPC endpoints and KMS encryption at rest (region still to be decided). TR / Chronosub submits the MSC and polls the run; the editor reviews, rates and corrects the summary in TR. The step badges on the figure match the workflow steps in Section 1.'))
+o.append(P('All services run in the AWS DEV account inside a private VPC with VPC endpoints and KMS encryption at rest (region still to be decided). TR submits the MSC and polls the run; the editor reviews, rates and corrects the summary in TR. The step badges on the figure match the workflow steps in Section 1.'))
 o.append(img(F2)); o.append(cap('Figure 2: MSC Summary AWS service architecture'))
 o.append(table(['Layer', 'AWS service', 'Role in the POC', 'Workflow steps'], [[P(e(a)), P(f'<strong>{e(b)}</strong>'), P(e(c)), P(e(d))] for a, b, c, d in ARCH]))
 o.append('<ac:structured-macro ac:name="note"><ac:rich-text-body><p><strong>Decide before provisioning:</strong> AWS region; Cognito or TR auth for API Gateway; Fargate (proposed) or EKS for the worker; whether ACS DevOps or the project team writes and applies the Terraform.</p></ac:rich-text-body></ac:structured-macro>')
