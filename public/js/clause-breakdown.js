@@ -9,6 +9,9 @@ const ClauseUI = (() => {
     fail: { label: 'Fail', pill: 'red', icon: '✗' }
   };
   const SEV = { critical: 'red', major: 'amber', minor: 'blue' };
+  // Icon per MSC evaluation parameter (integrity area V-1 … V-9).
+  const AREA_ICONS = { 'V-1': '📝', 'V-2': '🖼️', 'V-3': '📚', 'V-4': '📊', 'V-5': '🤖', 'V-6': '🪪', 'V-7': '⚖️', 'V-8': '🚫', 'V-9': '🕵️' };
+  const areaIcon = code => `<span class="cl-icon" aria-hidden="true">${AREA_ICONS[code] || '•'}</span>`;
 
   function statusPill(s) {
     const st = STATUS[s] || STATUS.pass;
@@ -20,13 +23,17 @@ const ClauseUI = (() => {
     return `<span class="pill green">${v.counts.pass} pass</span><span class="pill amber">${v.counts.flag} flagged</span><span class="pill red">${v.counts.fail} fail</span>`;
   }
 
-  /** One bar per integrity area (V-1 … V-9). */
+  /** One bar per integrity area (V-1 … V-9), with its % fitment/match. */
   function areaBars(v) {
-    return `<div class="cl-areas">${v.areas.map(a => `
+    return `<div class="cl-areas">${v.areas.map(a => {
+      const pct = Math.round(Math.max(0, Math.min(10, a.score)) * 10);
+      return `
       <div class="cat cl-area" title="${esc(a.ids.join(', '))} · −${a.deduction} point(s)">
-        <div><span class="muted small">${esc(a.code)}</span> ${esc(a.label)}</div>
-        <div class="bar"><span style="width:${a.score * 10}%;background:${scoreColor(a.score)}"></span></div>
-      </div>`).join('')}</div>`;
+        <div>${areaIcon(a.code)}<span class="muted small">${esc(a.code)}</span> ${esc(a.label)}</div>
+        <div class="bar"><span style="width:${pct}%;background:${scoreColor(a.score)}"></span></div>
+        <b class="cl-pct" style="color:${scoreColor(a.score)}">${pct}%</b>
+      </div>`;
+    }).join('')}</div>`;
   }
 
   function clauseRow(r, opts) {
@@ -64,7 +71,7 @@ const ClauseUI = (() => {
       ${ctx.stage ? `<div class="muted small cl-context">Screening stage: <b>${esc(ctx.stage)}</b>${ctx.editor ? ` · editor ${esc(ctx.editor)}` : ''}${ctx.reviewers ? ` · reviewers: ${esc(ctx.reviewers)}` : ''}</div>` : ''}
       <div class="cl-list">
         ${groups.map(g => `<div class="cl-group" data-status="${g.a.status}">
-          <div class="cl-group-h"><span>${esc(g.a.code)} · ${esc(g.a.label)}</span>${statusPill(g.a.status)}</div>
+          <div class="cl-group-h"><span>${areaIcon(g.a.code)}${esc(g.a.code)} · ${esc(g.a.label)}</span>${statusPill(g.a.status)}</div>
           ${g.rows.map(r => clauseRow(r, opts)).join('')}
         </div>`).join('')}
       </div>
@@ -83,5 +90,5 @@ const ClauseUI = (() => {
     }));
   }
 
-  return { render, wire, areaBars, tally, statusPill };
+  return { render, wire, areaBars, tally, statusPill, AREA_ICONS };
 })();

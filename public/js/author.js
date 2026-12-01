@@ -21,6 +21,39 @@
   let journals = [];
   let revisingMsc = null;
   let lastCheck = null;
+  let submitted = false;
+
+  // ----- Submit MSC for review (top of the page) -----
+  // Disabled by default; enabled only when the MSC passes validation AND its score is above 6.
+  const submitBtn = document.getElementById('submitBtn');
+  const submitHint = document.getElementById('submitHint');
+  function canSubmit(check) {
+    const r = check && check.report;
+    return !!(r && r.valid && r.passed && Number(r.score) > 6);
+  }
+  function updateSubmit() {
+    const ok = canSubmit(lastCheck) && !submitted;
+    submitBtn.disabled = !ok;
+    if (submitted) {
+      submitBtn.textContent = 'Submitted ✓';
+      submitHint.textContent = 'The MSC is with the editorial team.';
+    } else {
+      submitBtn.textContent = lastCheck && lastCheck.revisingMscId ? `Submit revision of ${lastCheck.revisingMscId} →` : 'Submit MSC for review →';
+      submitHint.textContent = ok
+        ? `MSC validation passed (${lastCheck.report.score}/10). Ready to submit.`
+        : lastCheck && lastCheck.report
+          ? `Not available: the MSC must pass validation with a score above 6 (current ${lastCheck.report.score}/10).`
+          : 'Enabled once the MSC passes validation with a score above 6';
+    }
+    submitBtn.title = ok ? '' : 'Available once the MSC passes MSC validation with a score above 6';
+  }
+  function resetCheck() {
+    lastCheck = null;
+    submitted = false;
+    updateSubmit();
+    renderFit(null);
+  }
+  submitBtn.addEventListener('click', submit);
 
   journals = await api('/api/journals');
   journalSel.innerHTML = journals.map(j => `<option value="${j.id}">${esc(j.name)} (${esc(j.shortName)})</option>`).join('');
@@ -50,6 +83,7 @@
   function showFile() {
     const f = fileInput.files[0];
     fileName.textContent = f ? `${f.name} (${(f.size / 1024).toFixed(0)} KB)` : '';
+    resetCheck();
     if (f) loadPreview(f);
   }
 
@@ -98,6 +132,7 @@
   function setRevision(msc) {
     revisingMsc = msc;
     if (msc) {
+      resetCheck();
       revisionBanner.innerHTML = `<b>Uploading a revision of ${esc(msc.id)}</b> — “${esc(msc.title)}”. The revised MSC will be re-checked and returned to the reviewer.`;
       revisionBanner.classList.remove('hidden');
       cancelRevision.classList.remove('hidden');
@@ -117,7 +152,7 @@
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    if (previewBusy) return; // wait until the MSC preview has loaded
+    if (previewBusy || validating) return; // wait until the MSC preview has loaded / the current validation finishes
     uploadErr.classList.add('hidden');
     const f = fileInput.files[0];
     if (!f) { uploadErr.textContent = 'Choose an MSC file (.docx) to upload.'; uploadErr.classList.remove('hidden'); return; }
@@ -125,20 +160,102 @@
     fd.append('journalId', journalSel.value);
     fd.append('msc', f);
     if (revisingMsc) fd.append('mscId', revisingMsc.id);
-    checkBtn.disabled = true;
-    checkBtn.textContent = 'Checking…';
+    resetCheck();
+    setValidating(true, f.name);
     try {
-      lastCheck = await api('/api/author/check', { method: 'POST', body: fd });
+      // Keep the spinner up for a moment even when the check is very fast, so it's clear it ran.
+      const started = Date.now();
+      const res = await api('/api/author/check', { method: 'POST', body: fd });
+      await new Promise(ok => setTimeout(ok, Math.max(0, 1200 - (Date.now() - started))));
+      lastCheck = res;
+      setValidating(false);
       renderPreview(lastCheck);
       renderResult(lastCheck);
+      renderFit(lastCheck);
+      updateSubmit();
     } catch (ex) {
+      setValidating(false);
+      if (!result.innerHTML) resultEmpty.classList.remove('hidden');
       uploadErr.textContent = ex.message;
       uploadErr.classList.remove('hidden');
     } finally {
-      checkBtn.disabled = false;
       checkBtn.textContent = revisingMsc ? 'Run MSC validation on revision' : 'Run MSC validation';
     }
   });
+
+  // Spinner card shown while the MSC validation runs in the background.
+  const validationLoading = document.getElementById('validationLoading');
+  let validating = false;
+  function setValidating(busy, name) {
+    validating = busy;
+    validationLoading.classList.toggle('hidden', !busy);
+    if (busy) {
+      validationLoading.querySelector('.vl-name').textContent = name || '';
+      result.classList.add('hidden');
+      result.innerHTML = '';
+      resultEmpty.classList.add('hidden');
+      validationLoading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    [checkBtn, document.getElementById('previewCheckBtn')].forEach(b => {
+      b.disabled = busy;
+      if (busy) b.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span> Validating…';
+    });
+    if (!busy) document.getElementById('previewCheckBtn').textContent = 'Run MSC validation →';
+  }
+
+  // ----- Journal fit (left pane) -----
+  const FIT_GOOD = 60, FIT_MIN = 35;
+  function renderFit(check) {
+    const body = document.getElementById('fitBody');
+    const r = check && check.report;
+    if (!r || !r.valid || !r.fitment) {
+      body.className = 'muted small';
+      body.innerHTML = r && !r.valid
+        ? 'Journal fit is shown once the MSC is in a valid format.'
+        : 'Run the MSC validation to see how well the MSC fits the proposed journal and, if it isn\'t a good fit, the most appropriate journal for it.';
+      return;
+    }
+    const fit = r.fitment;
+    const journal = journals.find(j => j.id === r.journalId) || { name: r.journalId, shortName: r.journalId };
+    const idx = fit.index;
+    const isFit = !fit.transfer && idx >= FIT_MIN;
+    const level = !isFit ? 'poor' : idx >= FIT_GOOD ? 'good' : 'mid';
+    const verdict = { good: 'Good fit', mid: 'Moderate fit', poor: 'Not a good fit' }[level];
+    const ringColor = { good: 'var(--green)', mid: 'var(--amber)', poor: 'var(--red)' }[level];
+    // Best-matching alternative journal when the proposed one is not a fit.
+    const alt = !isFit
+      ? (fit.transfer || (fit.recommended && fit.recommended.journalId !== r.journalId ? fit.recommended : null))
+      : null;
+    const altJ = alt ? journals.find(j => j.id === alt.journalId) : null;
+    body.className = '';
+    body.innerHTML = `
+      <div class="fit-head">
+        <div class="score-ring fit-ring" style="--p:${idx};--c:${ringColor}"><div><b style="color:${ringColor}">${idx}%</b></div></div>
+        <div>
+          <div class="fit-verdict ${level}">${verdict} for ${esc(journal.shortName)}</div>
+          <div class="muted small">Proposed journal: <b>${esc(journal.name)}</b> · fitment ${idx}/100 based on the title, abstract, keywords and body against the journal's scope.</div>
+        </div>
+      </div>
+      ${isFit
+        ? `<div class="alert ok small" style="margin-top:12px">${fit.recommended.journalId === r.journalId
+            ? `${esc(journal.name)} is the best-fit journal in the portfolio for this MSC.`
+            : `${esc(journal.name)} is a suitable journal for this MSC. ${esc(fit.recommended.journalName)} scores slightly higher (${fit.recommended.fitmentIndex}/100), but not by enough to recommend a change.`}</div>`
+        : alt
+          ? `<div class="small" style="margin-top:12px"><b>Most appropriate journal for this MSC:</b></div>
+             <div class="fit-alt">${altJ ? UEP.journalCover(altJ, 'sm') : ''}
+               <div><div><b>${esc(alt.journalName)}</b>${altJ ? ` (${esc(altJ.shortName)})` : ''}</div>
+               <div class="small"><span class="pill green">${alt.fitmentIndex}% fit</span> vs ${idx}% for ${esc(journal.shortName)}</div>
+               ${altJ && altJ.context ? `<div class="muted small" style="margin-top:4px">Scope: ${esc(altJ.context)}</div>` : ''}</div>
+             </div>
+             ${revisingMsc ? '' : `<button type="button" class="secondary small" id="useAltJournal" style="margin-top:10px">Switch to ${esc(altJ ? altJ.shortName : alt.journalName)} and re-run validation</button>`}`
+          : `<div class="alert warn small" style="margin-top:12px">No journal in the portfolio is a clearly better fit. Clarify in the title, abstract and keywords how the work relates to ${esc(journal.shortName)}'s scope.</div>`}`;
+    const useAlt = document.getElementById('useAltJournal');
+    if (useAlt) useAlt.addEventListener('click', () => {
+      journalSel.value = alt.journalId;
+      updateJournal();
+      form.requestSubmit();
+    });
+  }
 
   function sevPill(s) {
     return `<span class="pill ${s === 'critical' ? 'red' : s === 'major' ? 'amber' : s === 'minor' ? 'blue' : 'grey'}">${s}</span>`;
@@ -197,10 +314,9 @@
 
       <div style="margin-top:16px">
         ${r.passed
-          ? `<div class="alert ok"><b>The MSC passed the MSC validation.</b> You can submit it for editorial review now, or address the remaining suggestions first and re-check.</div>
-             <button id="submitBtn">${check.revisingMscId ? `Submit revision of ${esc(check.revisingMscId)}` : 'Submit MSC for review →'}</button>`
-          : `<div class="alert error"><b>The score is 6 or below.</b> Fix the failed and flagged clauses below (start with the largest deductions) and re-submit the MSC.</div>
-             <button disabled title="Score must be above 6">Submit MSC for review</button> <button class="secondary" id="resubmitBtn">Upload corrected MSC</button>`}
+          ? `<div class="alert ok"><b>The MSC passed the MSC validation.</b> Use <b>Submit MSC for review</b> at the top of the page to send it for editorial review now, or address the remaining suggestions first and re-check.</div>`
+          : `<div class="alert error"><b>The score is 6 or below.</b> Fix the failed and flagged clauses below (start with the largest deductions) and re-submit the MSC. Submit MSC for review stays disabled until the MSC passes.</div>
+             <button class="secondary" id="resubmitBtn">Upload corrected MSC</button>`}
       </div>
 
       <div class="tabs" style="margin-top:18px">
@@ -252,8 +368,6 @@
     ClauseUI.wire(result);
     const jump = document.getElementById('jumpPreview');
     if (jump) jump.addEventListener('click', e => { e.stopPropagation(); previewCard.scrollIntoView({ behavior: 'smooth' }); });
-    const submitBtn = document.getElementById('submitBtn');
-    if (submitBtn) submitBtn.addEventListener('click', submit);
     const resubmitBtn = document.getElementById('resubmitBtn');
     if (resubmitBtn) resubmitBtn.addEventListener('click', () => { fileInput.value = ''; showFile(); fileInput.click(); });
     result.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -307,12 +421,14 @@
   }
 
   async function submit() {
-    const btn = document.getElementById('submitBtn');
+    if (!canSubmit(lastCheck) || submitted) return;
+    const btn = submitBtn;
     btn.disabled = true;
     try {
       const res = await api('/api/author/submit', { method: 'POST', body: { checkId: lastCheck.checkId } });
       result.insertAdjacentHTML('afterbegin', `<div class="alert ok"><b>${res.revision ? 'Revision submitted' : 'Submitted'}:</b> ${esc(res.mscId)} is now with the editorial team for review.</div>`);
-      btn.textContent = 'Submitted ✓';
+      submitted = true;
+      updateSubmit();
       toast(`${res.mscId} submitted for review`);
       setRevision(null);
       loadSubs();
