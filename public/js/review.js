@@ -55,7 +55,6 @@
     $('hlCurrent').style.background = hlHex(currentHl);
   }
   renderPalette();
-  $('annFilter').insertAdjacentHTML('beforeend', HL_COLORS.map(c => `<option value="hl:${c.id}">Highlights · ${c.name}</option>`).join(''));
 
   const jName = id => { const j = journals.find(x => x.id === id); return j ? j.name : id; };
 
@@ -135,7 +134,8 @@
 
   function renderAnnList() {
     const filter = $('annFilter').value;
-    const list = msc.annotations.filter(a => !filter || a.type === filter || (filter.startsWith('hl:') && a.type === 'highlight' && hlColor(a) === filter.slice(3)));
+    // Highlight shows every highlight, whatever its colour.
+    const list = msc.annotations.filter(a => !filter || a.type === filter);
     $('annCount').textContent = `(${msc.annotations.length})`;
     $('annList').innerHTML = list.length ? list.map(a => `
       <div class="ann-item" data-id="${a.id}">
