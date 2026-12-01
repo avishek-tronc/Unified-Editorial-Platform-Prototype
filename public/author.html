@@ -15,6 +15,11 @@
         <h1>MSC Upload &amp; Validation</h1>
         <div class="muted">Upload your manuscript (Word .docx), get an MSC validation score from 1 to 10 and actionable feedback. A score above 6 is a PASS.</div>
       </div>
+      <div class="spacer"></div>
+      <div class="top-submit">
+        <button type="button" class="success" id="submitBtn" disabled title="Available once the MSC passes MSC validation with a score above 6">Submit MSC for review →</button>
+        <div class="muted small" id="submitHint">Enabled once the MSC passes validation with a score above 6</div>
+      </div>
     </div>
 
     <div class="grid two">
@@ -46,6 +51,11 @@
           </div>
         </form>
 
+        <div class="card fit-card" id="fitCard">
+          <h3>Journal fit</h3>
+          <div id="fitBody" class="muted small">Run the MSC validation to see how well the MSC fits the proposed journal and, if it isn't a good fit, the most appropriate journal for it.</div>
+        </div>
+
         <div class="card">
           <h3>Try it with sample files</h3>
           <p class="muted small">Demo manuscripts to see a PASS and a FAIL.</p>
@@ -60,6 +70,10 @@
         <div class="card hidden preview-loading" id="previewLoading" role="status" aria-live="polite" style="margin-bottom:16px">
           <div class="spinner" aria-hidden="true"></div>
           <div><b>Loading the MSC preview…</b><div class="muted small"><span class="pl-name"></span> · reading the document and organizing it by section. MSC validation is available once the preview has loaded.</div></div>
+        </div>
+        <div class="card hidden preview-loading validation-loading" id="validationLoading" role="status" aria-live="polite" style="margin-bottom:16px">
+          <div class="spinner" aria-hidden="true"></div>
+          <div><b>Running MSC validation…</b><div class="muted small"><span class="vl-name"></span> · checking the 21 integrity clauses across the 9 evaluation parameters and the journal fit. This can take a few seconds.</div></div>
         </div>
         <div class="card hidden" id="previewCard" style="margin-bottom:16px">
           <div class="row" style="margin-bottom:12px">
@@ -76,16 +90,16 @@
         <div class="card" id="resultEmpty">
           <h2>Evaluation</h2>
           <p class="muted">Choose your MSC file: it is shown here, organized by section, so you can review it first. Then select the journal and run the MSC validation. The evaluation covers:</p>
-          <ul class="muted">
-            <li>V-1 Text similarity and duplicate submission</li>
-            <li>V-2 Image and figure integrity</li>
-            <li>V-3 Citation and reference integrity</li>
-            <li>V-4 Data availability and consistency</li>
-            <li>V-5 AI-use disclosure and content signals</li>
-            <li>V-6 Identity and affiliation</li>
-            <li>V-7 Conflict of interest</li>
-            <li>V-8 Sanctions and restricted parties</li>
-            <li>V-9 Suspicious behaviour</li>
+          <ul class="eval-params">
+            <li><span class="ep-icon" aria-hidden="true">📝</span><span class="ep-code">V-1</span> Text similarity and duplicate submission</li>
+            <li><span class="ep-icon" aria-hidden="true">🖼️</span><span class="ep-code">V-2</span> Image and figure integrity</li>
+            <li><span class="ep-icon" aria-hidden="true">📚</span><span class="ep-code">V-3</span> Citation and reference integrity</li>
+            <li><span class="ep-icon" aria-hidden="true">📊</span><span class="ep-code">V-4</span> Data availability and consistency</li>
+            <li><span class="ep-icon" aria-hidden="true">🤖</span><span class="ep-code">V-5</span> AI-use disclosure and content signals</li>
+            <li><span class="ep-icon" aria-hidden="true">🪪</span><span class="ep-code">V-6</span> Identity and affiliation</li>
+            <li><span class="ep-icon" aria-hidden="true">⚖️</span><span class="ep-code">V-7</span> Conflict of interest</li>
+            <li><span class="ep-icon" aria-hidden="true">🚫</span><span class="ep-code">V-8</span> Sanctions and restricted parties</li>
+            <li><span class="ep-icon" aria-hidden="true">🕵️</span><span class="ep-code">V-9</span> Suspicious behaviour</li>
           </ul>
           <p class="muted small">Each clause passes, is flagged (half deduction) or fails (full deduction by severity). The MSC passes when the score is above 6. Readiness feedback (completeness, language, figures, tables, journal fit) is shown alongside as guidance.</p>
         </div>

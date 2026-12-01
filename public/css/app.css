@@ -451,3 +451,27 @@ button.day-legend.on { border-color: var(--brand, #0039a6); box-shadow: 0 0 0 2p
 #integrityPane .cl-areas .cat { grid-template-columns: 1fr 80px; font-size: 12px; padding: 3px 0; gap: 6px; }
 .preview-loading { display: flex; align-items: center; gap: 16px; padding: 28px 24px; }
 .preview-loading.hidden { display: none; }
+
+/* ---------- MSC Upload & Validation: evaluation parameters, top submit, journal fit ---------- */
+.eval-params { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 8px; }
+.eval-params li { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--ink, #1d2433); padding: 8px 12px; background: #f5f7fb; border: 1px solid var(--line); }
+.eval-params .ep-icon { font-size: 22px; width: 28px; text-align: center; flex: none; }
+.eval-params .ep-code { font-weight: 700; color: var(--brand-2); min-width: 32px; }
+.cl-icon { display: inline-block; width: 20px; margin-right: 4px; text-align: center; }
+.cl-areas .cat { grid-template-columns: 1fr 160px 48px; font-size: 14.5px; }
+.cl-pct { text-align: right; font-size: 13px; }
+#integrityPane .cl-areas .cat { grid-template-columns: 1fr 70px 36px; }
+#integrityPane .cl-pct { font-size: 11.5px; }
+.top-submit { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+button.success { background: var(--green) !important; border-color: var(--green) !important; color: #fff !important; font-weight: 600; padding: 10px 20px; }
+button.success:hover:not(:disabled) { background: #0e6b4c !important; border-color: #0e6b4c !important; }
+button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 !important; }
+.fit-card h3 { margin-top: 0; }
+.fit-head { display: flex; align-items: center; gap: 14px; }
+.fit-ring { width: 72px; height: 72px; font-size: 18px; }
+.fit-verdict { font-weight: 700; font-size: 15px; }
+.fit-verdict.good { color: var(--green); } .fit-verdict.mid { color: var(--amber, #b26a00); } .fit-verdict.poor { color: var(--red); }
+.fit-alt { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); background: #f5f7fb; }
+.fit-ring > div { width: 56px; height: 56px; }
+.fit-ring b { font-size: 18px; }
+.btn-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite; display: inline-block; }
