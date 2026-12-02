@@ -246,9 +246,14 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual((await call('GET', '/vendor/katex/katex.min.js')).status, 200, 'equation renderer is served');
     assert.strictEqual((await call('GET', '/vendor/jspdf/jspdf.umd.min.js')).status, 200, 'PDF export library is served');
     assert.strictEqual((await call('GET', '/vendor/html2canvas/html2canvas.min.js')).status, 200, 'PDF page capture library is served');
+    assert.strictEqual((await call('GET', '/js/math-paste.js')).status, 200, 'equation paste converter is served');
+    for (const bad of ['http://127.0.0.1:1/x.png', 'http://169.254.169.254/latest', 'http://[::1]/x', 'file:///etc/passwd', 'not a url']) {
+      assert.strictEqual((await call('GET', `/api/outline/image?url=${encodeURIComponent(bad)}`)).status, 400, `image fetch refuses ${bad}`);
+    }
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
     assert.strictEqual((await call('GET', '/outline')).status, 302, 'editor is redirected away from the Outline Tool');
+    assert.strictEqual((await call('GET', '/api/outline/image?url=https%3A%2F%2Fexample.com%2Fa.png')).status, 403, 'editor cannot use the image fetch');
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Author' });
     assert.strictEqual((await call('GET', '/outline')).status, 302, 'author is redirected away from the Outline Tool');
