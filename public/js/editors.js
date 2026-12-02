@@ -30,13 +30,8 @@
   let journals = [];
   const charts = {};
 
-  const avatarColor = id => PALETTE[[...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % PALETTE.length];
-  const initials = e => e.displayName.split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-  function avatar(e, size = 'md') {
-    const c = avatarColor(e.id);
-    return `<span class="et-avatar et-avatar-${size}" style="--av:${c}" aria-hidden="true"><span>${esc(initials(e))}</span>
-      <svg class="et-av-badge" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="${c}" stroke="#fff" stroke-width="1.6"/><rect x="5" y="4.2" width="6" height="7.6" rx="1" fill="none" stroke="#fff" stroke-width="1.1"/><path d="M6.4 8.2 L7.6 9.4 L9.8 7" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
-  }
+  const AV_SIZE = { md: 44, lg: 84 };
+  const avatar = (e, size = 'md') => UEP.avatar(e.name, 'Editor', AV_SIZE[size] || size);
   const journalById = id => journals.find(j => j.id === id);
   const jShort = id => (journalById(id) || {}).shortName || id;
 
@@ -81,6 +76,11 @@
     ];
     $('etKpis').innerHTML = tiles.map(([i, l, v, s]) =>
       `<div class="kpi et-kpi"><div class="label"><span aria-hidden="true">${i}</span> ${l}</div><div class="value">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
+  }
+
+  // ---------- team wall (hero): one avatar per editor ----------
+  function renderWall() {
+    $('etWall').innerHTML = data.editors.map(e => `<button type="button" class="et-wall-face ${state.selected === e.id ? 'on' : ''}" data-id="${esc(e.id)}" title="${esc(e.name)}">${UEP.avatar(e.name, 'Editor', 38)}</button>`).join('');
   }
 
   // ---------- A–Z panel ----------
@@ -143,7 +143,11 @@
       <div class="et-msc-id"><a href="/review/${encodeURIComponent(m.id)}" title="Open the review &amp; annotation page">${esc(m.id)}</a><span class="pill blue">${esc(m.journalName)}</span></div>
       <div class="et-msc-main">
         <a class="et-msc-title" href="/review/${encodeURIComponent(m.id)}">${esc(m.title)}</a>
-        <div class="muted small">${esc(m.authorName || 'Unknown author')} · Reviewer: ${esc(m.assignedReviewer || '—')} · ${when}</div>
+        <div class="et-people">
+          ${UEP.personChip(m.authorName || 'Unknown author', 'Author', 'Author')}
+          ${m.assignedReviewer ? UEP.personChip(m.assignedReviewer, 'Reviewer', 'Reviewer') : '<span class="person-chip et-noone"><span class="et-noone-ico" aria-hidden="true">?</span><span class="person-chip-text"><span class="person-chip-name">No reviewer yet</span><span class="person-chip-sub">Reviewer</span></span></span>'}
+        </div>
+        <div class="muted small">${when}</div>
       </div>
       <div class="et-msc-status">${status}</div>
     </li>`;
@@ -244,6 +248,7 @@
   function selectEditor(id, scroll) {
     state.selected = id;
     syncUrl();
+    renderWall();
     renderList();
     renderDetail();
     renderCharts();
@@ -256,6 +261,7 @@
     if (!list.some(e => e.id === state.selected)) state.selected = list.length ? list[0].id : null;
     syncUrl();
     renderAz();
+    renderWall();
     renderList();
     renderDetail();
     renderCharts();
@@ -269,6 +275,13 @@
     state.letter = state.letter === a.dataset.letter ? '' : a.dataset.letter;
     renderAll();
   });
+  $('etWall').addEventListener('click', ev => {
+    const b = ev.target.closest('.et-wall-face');
+    if (!b) return;
+    if (!filtered().some(e => e.id === b.dataset.id)) { state.letter = ''; state.q = ''; $('etSearch').value = ''; state.selected = b.dataset.id; renderAll(); }
+    selectEditor(b.dataset.id, true);
+  });
+  $('etRoles').innerHTML = UEP.roleLegend();
   $('etList').addEventListener('click', ev => {
     const b = ev.target.closest('.et-row');
     if (b) selectEditor(b.dataset.id, window.innerWidth < 900);

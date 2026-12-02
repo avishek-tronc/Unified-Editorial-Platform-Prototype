@@ -163,7 +163,7 @@
       return `<tr>
         <td>${m.canReview ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; annotation page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</td>
         <td class="title-cell" title="${esc(m.intro)}">${esc(m.title)}</td>
-        <td>${esc(m.authorName)}</td>
+        <td>${UEP.personChip(m.authorName, 'Author')}</td>
         <td>${fmtDateShort(m.submittedAt)}</td>
         <td><button type="button" class="btn small analysis-launch" data-analysis="${esc(m.id)}" title="MSC summary, integrity check and journal fitment">🔍 Analyse</button></td>
         <td><span class="pill ${m.integrityPassed ? 'green' : 'red'}">${m.integrityPassed ? 'PASSED' : 'FAILED'}</span></td>
@@ -171,7 +171,7 @@
         <td><b>${m.fitmentIndex ?? '—'}</b> <span class="muted small">${esc(j ? j.shortName : m.journalId)}</span>
           ${m.recommendedJournal && m.recommendedJournal.journalId !== m.journalId && m.recommendedJournal.fitmentIndex >= m.fitmentIndex + 15 ? `<div class="small" style="color:var(--violet)">Better fit: ${esc(m.recommendedJournal.journalId)} (${m.recommendedJournal.fitmentIndex})</div>` : ''}</td>
         <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}</td>
-        <td>${esc(m.assignedEditor || '—')}</td>
+        <td>${UEP.personChip(m.assignedEditor, 'Editor')}</td>
         <td>${reviewerCell(m)}</td>
         ${REVIEWER ? '' : `<td>${active ? `<a href="#" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a>` : '<span class="muted">—</span>'}</td>`}
         <td>${statusPill(m.reviewStatus)}</td>
@@ -243,7 +243,7 @@
   function reviewerCell(m) {
     if (!m.assignedReviewer) return '<span class="pill amber">Unassigned</span>';
     if (REVIEWER) {
-      return `<div class="rv-cell"><div class="rv-name"><b>${esc(m.assignedReviewer)}</b></div>
+      return `<div class="rv-cell"><div class="rv-name">${UEP.avatar(m.assignedReviewer, 'Reviewer', 26)}<b>${esc(m.assignedReviewer)}</b></div>
         ${m.invitationStatus === 'Pending'
           ? `<div><span class="pill amber" title="Invitation received ${esc(UEP.fmtDate(m.invitationSentAt))}">✉ Invitation pending</span></div>
              <div class="row small rv-respond"><button type="button" class="small" data-respond="${esc(m.id)}" data-accept="1">✓ Accept</button><button type="button" class="small secondary" data-respond="${esc(m.id)}" data-accept="0">Decline</button></div>`
@@ -255,7 +255,7 @@
     const refresh = m.invitationStatus === 'Pending'
       ? `<button type="button" class="rv-refresh" data-refresh="${esc(m.id)}" title="Check whether ${esc(m.assignedReviewer)} has accepted the invitation" aria-label="Refresh invitation status"><span>⟳</span></button>`
       : '';
-    return `<div class="rv-cell"><div class="rv-name"><b>${esc(m.assignedReviewer)}</b>${refresh}</div>
+    return `<div class="rv-cell"><div class="rv-name">${UEP.avatar(m.assignedReviewer, 'Reviewer', 26)}<b>${esc(m.assignedReviewer)}</b>${refresh}</div>
       <a class="rv-mail small" href="mailto:${esc(m.assignedReviewerEmail)}" title="${esc(m.assignedReviewerEmail)}">${esc(m.assignedReviewerEmail).replace('@', '<wbr>@')}</a>
       <div>${pill}${m.invitationSentAt ? ` <a href="#" class="small" data-invite="${esc(m.id)}" title="View the invitation e-mail">View invite</a>` : ''}</div></div>`;
   }
@@ -539,7 +539,7 @@
       <div class="reviewer ${r.available || r.current ? '' : 'disabled'} ${r.current ? 'selected' : ''}" data-id="${r.id}" data-ok="${r.available || r.current}">
         <input type="radio" name="rv" value="${r.id}" ${r.available || r.current ? '' : 'disabled'} ${r.current ? 'checked' : ''} aria-label="Select ${esc(r.name)}">
         <div>
-          <div><b>${esc(r.name)}</b> <a class="rv-email" href="mailto:${esc(r.email)}" onclick="event.stopPropagation()">&lt;${esc(r.email)}&gt;</a>
+          <div>${UEP.avatar(r.name, 'Reviewer', 30)} <b>${esc(r.name)}</b> <a class="rv-email" href="mailto:${esc(r.email)}" onclick="event.stopPropagation()">&lt;${esc(r.email)}&gt;</a>
             ${r.recommended ? '<span class="pill green">Recommended</span>' : ''}
             ${r.current ? (r.invitationStatus === 'Pending' ? '<span class="pill amber">✉ Invited · pending</span>' : '<span class="pill blue">✓ Accepted · assigned</span>') : ''}</div>
           <div class="small muted">${esc(r.affiliation)} · ${esc(r.expertise.join(' · '))}</div>

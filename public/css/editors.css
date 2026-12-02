@@ -61,6 +61,17 @@ button.et-row:focus-visible { outline: 2px solid #0039a6; outline-offset: 1px; }
 .et-load.mid { background: #fdf2dc; color: #b45309; }
 .et-load.hi { background: #fde8e6; color: #c0392b; }
 
+/* team wall + role legend in the hero */
+.et-roles { margin-top: 8px; }
+.et-wall { display: flex; flex-wrap: wrap; margin-top: 10px; padding-left: 6px; }
+button.et-wall-face { padding: 0; margin-left: -6px; background: #fff; border: 2px solid #fff; border-radius: 50%; line-height: 0; transition: transform .15s, box-shadow .15s; position: relative; }
+button.et-wall-face:hover, button.et-wall-face:focus-visible { transform: translateY(-4px) scale(1.12); z-index: 2; box-shadow: 0 4px 10px rgba(0,0,0,.18); filter: none; }
+button.et-wall-face.on { box-shadow: 0 0 0 2px #fdc82f; z-index: 1; }
+.et-people { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 2px; font-size: 13px; }
+.et-noone-ico { width: 26px; height: 26px; border-radius: 50%; border: 2px dashed #b5bccb; color: #9aa4b8; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.et-noone .person-chip-name { color: var(--muted); }
+button.et-row .uep-avatar { transition: transform .15s; }
+button.et-row:hover .uep-avatar { transform: scale(1.06); }
 .et-avatar { --av: #0039a6; position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 700; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.35), transparent 55%), var(--av); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .et-avatar-md { width: 40px; height: 40px; font-size: 14px; }
 .et-avatar-lg { width: 72px; height: 72px; font-size: 24px; }

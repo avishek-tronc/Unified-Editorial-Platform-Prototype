@@ -126,6 +126,71 @@ const UEP = (() => {
       </svg></span>`;
   }
 
+  // ----- illustrated avatars: one stable face per person, with the role's logo as a badge -----
+  // Look (skin, hair, clothes, glasses) is picked from a hash of the name only, so the same person
+  // always gets the same avatar on every page. Role decides the ring, background tint and badge.
+  const ROLE_TINT = { Author: '#e3f6ee', Editor: '#e6ebf6', Reviewer: '#efe8fb' };
+  const SKIN = ['#f6d5b8', '#eec39a', '#d9a273', '#b97d4e', '#8d5a36', '#6a4226'];
+  const HAIR = ['#2b1d14', '#4a2f1d', '#7a4b26', '#b8863b', '#8e8e8e', '#1c1c24', '#a0522d'];
+  const CLOTH = ['#0039a6', '#12805c', '#6d3fc0', '#0e6a7d', '#b45309', '#3361b8', '#8e2f8a', '#2d3e50'];
+  let avatarSeq = 0;
+  function nameHash(str) {
+    let h = 2166136261;
+    for (const c of String(str || '').toLowerCase()) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  const plainName = n => String(n || '').replace(/^(prof|dr|mr|mrs|ms)\.?\s+/i, '').replace(/\s*\((author|editor|reviewer)\)\s*$/i, '').trim();
+  function avatarSvg(name, role, size) {
+    const h = nameHash(plainName(name));
+    const pick = (arr, shift) => arr[(h >>> shift) % arr.length];
+    const skin = pick(SKIN, 0); const hair = pick(HAIR, 4); const cloth = pick(CLOTH, 8);
+    const style = (h >>> 12) % 6; const glasses = ((h >>> 16) % 10) < 3;
+    const b = ROLE_BADGE[role] || ROLE_BADGE.Author;
+    const id = `uepav${++avatarSeq}`;
+    const back = style === 1 ? `<path d="M19 26 C18 40 19 50 22 54 H42 C45 50 46 40 45 26 Z" fill="${hair}"/>` : '';
+    const top = [
+      `<path d="M20.5 28 C20 15 44 15 43.5 28 C41 21.5 27 20 20.5 28 Z" fill="${hair}"/>`,
+      `<path d="M20.5 29 C19.5 14 44.5 14 43.5 29 C42 22 34 19.5 28 21 C25 22 22 25 20.5 29 Z" fill="${hair}"/>`,
+      `<circle cx="32" cy="12.5" r="5" fill="${hair}"/><path d="M20.5 28 C20 16 44 16 43.5 28 C41 22 23 22 20.5 28 Z" fill="${hair}"/>`,
+      [[23, 20], [27, 16.5], [32, 15.5], [37, 16.5], [41, 20], [21.5, 25], [42.5, 25]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="${hair}"/>`).join(''),
+      `<path d="M20.6 27 C20.6 23 22 21 23.5 20.5 L23.5 27 Z M43.4 27 C43.4 23 42 21 40.5 20.5 L40.5 27 Z" fill="${hair}"/>`,
+      `<path d="M20.5 28 C20 15 44 15 43.5 28 C42 23 38 19 30 20.5 C26 21.5 23 24 20.5 28 Z" fill="${hair}"/><path d="M30 20.5 C35 20 40 22 43.5 27" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/>`
+    ][style];
+    const specs = glasses ? '<g fill="none" stroke="#2b2b33" stroke-width="1.2"><circle cx="27.5" cy="29.5" r="3.4"/><circle cx="36.5" cy="29.5" r="3.4"/><path d="M30.9 29.5 H33.1"/></g>' : '';
+    return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible">
+      <defs><clipPath id="${id}"><circle cx="32" cy="32" r="30"/></clipPath></defs>
+      <circle cx="32" cy="32" r="30" fill="${ROLE_TINT[role] || '#eef0f4'}"/>
+      <g clip-path="url(#${id})">${back}
+        <path d="M10 64 C11 50 20 44 32 44 C44 44 53 50 54 64 Z" fill="${cloth}"/>
+        <path d="M28 40 H36 V46 C34 48 30 48 28 46 Z" fill="${skin}"/>
+        <path d="M28.5 44 L32 48 L35.5 44" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+        <ellipse cx="32" cy="29" rx="11.5" ry="13" fill="${skin}"/>
+        <ellipse cx="20.6" cy="30" rx="1.8" ry="2.6" fill="${skin}"/><ellipse cx="43.4" cy="30" rx="1.8" ry="2.6" fill="${skin}"/>
+        ${top}
+        <circle cx="27.5" cy="29.5" r="1.35" fill="#2b2b33"/><circle cx="36.5" cy="29.5" r="1.35" fill="#2b2b33"/>
+        ${specs}
+        <path d="M28.6 35.4 Q32 38.2 35.4 35.4" fill="none" stroke="#8a4a3a" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+      <circle cx="32" cy="32" r="30" fill="none" stroke="${b.color}" stroke-width="2.4"/>
+      <g transform="translate(53 53) scale(1.55)"><circle r="6" fill="${b.color}" stroke="#fff" stroke-width="1.3"/>${b.glyph}</g>
+    </svg>`;
+  }
+  /** Illustrated avatar for a person, with their role's logo as a badge. size in px. */
+  function avatar(name, role, size = 32) {
+    const label = `${plainName(name) || role}${role ? ` (${role})` : ''}`;
+    return `<span class="uep-avatar" style="width:${size}px;height:${size}px" title="${esc(label)}" role="img" aria-label="${esc(label)}">${avatarSvg(name, role, size)}</span>`;
+  }
+  /** Avatar + name, for table cells and lists. */
+  function personChip(name, role, sub) {
+    if (!name) return '<span class="muted">—</span>';
+    return `<span class="person-chip">${avatar(name, role, 26)}<span class="person-chip-text"><span class="person-chip-name">${esc(name)}</span>${sub ? `<span class="person-chip-sub">${sub}</span>` : ''}</span></span>`;
+  }
+  /** Small legend of the three role logos. */
+  function roleLegend() {
+    const what = { Author: 'writes & submits MSCs', Editor: 'assigns & decides', Reviewer: 'reviews & annotates' };
+    return `<span class="role-legend">${Object.keys(ROLE_BADGE).map(r => `<span class="role-legend-item">${personIcon(r)}<b>${r}</b><small>${what[r]}</small></span>`).join('')}</span>`;
+  }
+
   async function initTopbar(active) {
     const me = await api('/api/me');
     const bar = document.querySelector('.topbar');
@@ -141,7 +206,7 @@ const UEP = (() => {
       <div class="utility">
         <span class="site active">Unified Editorial Platform</span>
         <span class="spacer"></span>
-        <span class="user">${personIcon(me.role)}Signed in as&nbsp;<b>${esc(me.displayName)}</b></span>
+        <span class="user">${me.role === 'Reviewer' ? avatar(me.displayName, me.role, 28) : personIcon(me.role)}Signed in as&nbsp;<b>${esc(me.displayName)}</b></span>
         <span class="sep"></span>
         <a href="/metrics" class="metrics-link ${active === 'metrics' ? 'active' : ''}" title="Usage analytics &amp; audit trail">Usage Metrics</a>
         <span class="sep"></span>
@@ -202,5 +267,5 @@ const UEP = (() => {
     img.closest('.jcover').classList.add('fallback');
   }
 
-  return { api, esc, fmtDate, fmtElapsed, scoreColor, toast, initTopbar, personIcon, journalCover, coverFallback, busy: UEPBusy.wrap };
+  return { api, esc, fmtDate, fmtElapsed, scoreColor, toast, initTopbar, personIcon, avatar, personChip, roleLegend, journalCover, coverFallback, busy: UEPBusy.wrap };
 })();

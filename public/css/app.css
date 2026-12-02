@@ -475,3 +475,20 @@ button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 
 .fit-ring > div { width: 56px; height: 56px; }
 .fit-ring b { font-size: 18px; }
 .btn-spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite; display: inline-block; }
+
+/* illustrated person avatars with role badge (UEP.avatar / UEP.personChip / UEP.roleLegend) */
+.uep-avatar { display: inline-flex; flex: none; vertical-align: middle; border-radius: 50%; line-height: 0; }
+.uep-avatar svg { display: block; overflow: visible; }
+.topbar .utility .uep-avatar { margin-right: 7px; }
+.person-chip { display: inline-flex; align-items: center; gap: 7px; min-width: 0; vertical-align: middle; }
+.person-chip-text { display: inline-flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.person-chip-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-chip-sub { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.role-legend { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.role-legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.role-legend-item .person-logo { display: inline-flex; line-height: 0; }
+.role-legend-item small { color: var(--muted); }
+.rv-cell .rv-name { gap: 6px; }
+#mscTable td .person-chip-name { white-space: normal; }
+.review-people { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.reviewer-face { margin-top: 8px; min-height: 30px; }
