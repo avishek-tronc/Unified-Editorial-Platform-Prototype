@@ -75,7 +75,7 @@
         <dl class="kv" style="grid-template-columns:auto auto;min-width:420px">
           <dt>Submitted</dt><dd>${fmtDate(msc.submittedAt)} <span class="pill ${msc.elapsedBand}">${fmtElapsed(msc.elapsedHours)}</span></dd>
           <dt>MSC validation</dt><dd><span class="pill ${msc.integrityPassed ? 'green' : 'red'}">${msc.integrityPassed ? 'PASSED' : 'FAILED'}</span> <b style="color:${scoreColor(msc.integrityScore)}">${msc.integrityScore}</b>/10${msc.integrityFlags ? ` · <span class="muted small">${msc.integrityFlags.fail} failed, ${msc.integrityFlags.flag} flagged clause(s)</span>` : ''} · fitment ${msc.fitmentIndex}/100</dd>
-          <dt>Editor / reviewer</dt><dd>${esc(msc.assignedEditor || '—')} / ${msc.assignedReviewer ? `${esc(msc.assignedReviewer)} <span class="muted small">&lt;${esc(msc.assignedReviewerEmail)}&gt;</span>` : '<span class="pill amber">Unassigned</span>'}</dd>
+          <dt>People</dt><dd class="review-people">${msc.authorName ? UEP.personChip(msc.authorName, 'Author', 'Author') : ''}${UEP.personChip(msc.assignedEditor, 'Editor', 'Editor')}${msc.assignedReviewer ? UEP.personChip(msc.assignedReviewer, 'Reviewer', `Reviewer · ${esc(msc.assignedReviewerEmail)}`) : '<span class="pill amber">Reviewer unassigned</span>'}</dd>
           <dt>Review</dt><dd><span class="pill ${msc.reviewStatus === 'Complete' ? 'green' : msc.reviewStatus === 'In Progress' ? 'amber' : 'blue'}">${msc.reviewStatus}</span> started ${fmtDate(msc.reviewStartAt)} · <b id="progressLabel">${msc.reviewProgress}%</b></dd>
           <dt>Revisions</dt><dd>${msc.revisions ? `Yes (${msc.revisions}) — version ${msc.versions.length}` : 'No'}</dd>
         </dl>
