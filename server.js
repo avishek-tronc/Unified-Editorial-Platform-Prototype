@@ -23,6 +23,7 @@ const service = require('./src/service');
 const { buildOutline } = require('./src/outline');
 const usage = require('./src/usage');
 const analysis = require('./src/analysis');
+const { fetchImage } = require('./src/image-fetch');
 const crypto = require('crypto');
 
 /** IP and device fingerprint of the current request, logged for the I-20 integrity clause. */
@@ -144,6 +145,17 @@ app.get('/dashboard', requireRole('Editor', 'Reviewer'), page('dashboard'));
 app.get('/review/:id', requireRole('Editor', 'Reviewer'), page('review'));
 app.get('/metrics', requireRole(), page('metrics'));
 app.get('/outline', requireRole('Reviewer'), page('outline'));
+// Outline Tool: fetch a web image pasted into a note (other sites block cross-site reads), so the
+// browser can keep it inside the note and draw it into the PDF export. Reviewers only.
+app.get('/api/outline/image', requireRole('Reviewer'), async (req, res) => {
+  try {
+    const img = await fetchImage(req.query.url);
+    res.set({ 'Content-Type': img.type, 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'", 'Content-Disposition': 'inline' });
+    res.send(img.buffer);
+  } catch (e) {
+    res.status(e.status || 502).json({ error: e.message || 'The image could not be downloaded.' });
+  }
+});
 // Reviewer-facing invitation page: reached from the invitation e-mail, no login needed.
 app.get('/invite/:token', page('invite'));
 
