@@ -21,6 +21,7 @@ const { buildTemplate } = require('./src/template');
 const { JOURNALS, getJournal } = require('./src/journals');
 const service = require('./src/service');
 const { buildOutline } = require('./src/outline');
+const editorDirectory = require('./src/editor-directory');
 const usage = require('./src/usage');
 const analysis = require('./src/analysis');
 const { fetchImage } = require('./src/image-fetch');
@@ -145,6 +146,8 @@ app.get('/dashboard', requireRole('Editor', 'Reviewer'), page('dashboard'));
 app.get('/review/:id', requireRole('Editor', 'Reviewer'), page('review'));
 app.get('/metrics', requireRole(), page('metrics'));
 app.get('/outline', requireRole('Reviewer'), page('outline'));
+// Editorial Team directory: Editors only. Authors and Reviewers who open the link are sent to their home page.
+app.get('/editors', requireRole('Editor'), page('editors'));
 // Outline Tool: fetch a web image pasted into a note (other sites block cross-site reads), so the
 // browser can keep it inside the note and draw it into the PDF export. Reviewers only.
 app.get('/api/outline/image', requireRole('Reviewer'), async (req, res) => {
@@ -383,6 +386,9 @@ app.get('/api/editor/mscs', requireRole('Editor', 'Reviewer'), (req, res) => {
       .map(service.dashboardRow).sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
   });
 });
+
+// Editorial Team directory data (Editors only).
+app.get('/api/editors/directory', requireRole('Editor'), (req, res) => res.json(editorDirectory.directory()));
 
 // The signed-in reviewer accepts or declines the invitation for an MSC from the dashboard.
 app.post('/api/reviewer/mscs/:id/respond', requireRole('Reviewer'), (req, res) => {

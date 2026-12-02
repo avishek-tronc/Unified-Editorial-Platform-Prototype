@@ -19,7 +19,7 @@ const service = require('./service');
 
 const H = 36e5;
 // Bump when the record shape changes; the server re-seeds older databases.
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 const SEED_DIR = path.join(__dirname, '..', 'samples', 'seed');
 
 const CONTENT = [
@@ -32,7 +32,24 @@ const EDITORS = [
   { id: 'ED-1', name: 'Dr. Helen Carter', email: 'h.carter@editorial.example', affiliation: 'University of Cambridge', journals: ['JACS', 'INORGCHEM'] },
   { id: 'ED-2', name: 'Dr. Rajesh Menon', email: 'r.menon@editorial.example', affiliation: 'Indian Institute of Technology Bombay', journals: ['JACS', 'ORGLETT', 'JMEDCHEM'] },
   { id: 'ED-3', name: 'Dr. Sofia Lindqvist', email: 's.lindqvist@editorial.example', affiliation: 'University of Antwerp', journals: ['ACSNANO', 'JPCC', 'JACS'] },
-  { id: 'ED-4', name: 'Dr. Kwame Asante', email: 'k.asante@editorial.example', affiliation: 'University of Ghana', journals: ['ESTECH', 'ANALCHEM', 'JPCC'] }
+  { id: 'ED-4', name: 'Dr. Kwame Asante', email: 'k.asante@editorial.example', affiliation: 'University of Ghana', journals: ['ESTECH', 'ANALCHEM', 'JPCC'] },
+  // Wider editorial team (seed v4) so the Editorial Team directory has a realistic A–Z spread.
+  { id: 'ED-5', name: 'Prof. Amelia Brooks', email: 'a.brooks@editorial.example', affiliation: 'University of Oxford', journals: ['JACS', 'ORGLETT'] },
+  { id: 'ED-6', name: 'Dr. Ahmed Farouk', email: 'a.farouk@editorial.example', affiliation: 'Cairo University', journals: ['INORGCHEM', 'JACS'] },
+  { id: 'ED-7', name: 'Dr. Benjamin Okoye', email: 'b.okoye@editorial.example', affiliation: 'University of Lagos', journals: ['JPCC', 'ACSNANO'] },
+  { id: 'ED-8', name: 'Prof. Clara Fischer', email: 'c.fischer@editorial.example', affiliation: 'Heidelberg University', journals: ['JACS', 'JPCC'] },
+  { id: 'ED-9', name: 'Dr. Daniel Moreau', email: 'd.moreau@editorial.example', affiliation: 'Sorbonne University', journals: ['ORGLETT', 'JMEDCHEM'] },
+  { id: 'ED-10', name: 'Prof. Elena Petrova', email: 'e.petrova@editorial.example', affiliation: 'Lomonosov Moscow State University', journals: ['INORGCHEM', 'ACSNANO'] },
+  { id: 'ED-11', name: 'Dr. Gabriel Santos', email: 'g.santos@editorial.example', affiliation: 'University of Lisbon', journals: ['ACSNANO', 'JACS'] },
+  { id: 'ED-12', name: 'Dr. Isabel Navarro', email: 'i.navarro@editorial.example', affiliation: 'University of Barcelona', journals: ['JACS', 'ANALCHEM'] },
+  { id: 'ED-13', name: 'Prof. James Whitfield', email: 'j.whitfield@editorial.example', affiliation: 'University of Edinburgh', journals: ['JACS', 'INORGCHEM'] },
+  { id: 'ED-14', name: 'Dr. Lucia Bianchi', email: 'l.bianchi@editorial.example', affiliation: 'University of Bologna', journals: ['JPCC', 'ESTECH'] },
+  { id: 'ED-15', name: 'Dr. Marcus Lee', email: 'm.lee@editorial.example', affiliation: 'National University of Singapore', journals: ['ACSNANO', 'JPCC'] },
+  { id: 'ED-16', name: 'Prof. Mei Lin Zhou', email: 'm.zhou@editorial.example', affiliation: 'Tsinghua University', journals: ['JACS', 'ORGLETT'] },
+  { id: 'ED-17', name: 'Dr. Nadia Haddad', email: 'n.haddad@editorial.example', affiliation: 'American University of Beirut', journals: ['JMEDCHEM', 'ORGLETT', 'JACS'] },
+  { id: 'ED-18', name: 'Prof. Priya Natarajan', email: 'p.natarajan@editorial.example', affiliation: 'Indian Institute of Science', journals: ['JPCC', 'JACS'] },
+  { id: 'ED-19', name: 'Dr. Tomas Novak', email: 't.novak@editorial.example', affiliation: 'Charles University', journals: ['INORGCHEM', 'JPCC'] },
+  { id: 'ED-20', name: 'Prof. Yuki Sato', email: 'y.sato@editorial.example', affiliation: 'Osaka University', journals: ['ACSNANO', 'JACS'] }
 ];
 
 const REVIEWERS = [
@@ -142,17 +159,28 @@ async function buildSeed() {
     }
   };
 
-  // ---- ~25 review-complete MSCs over the last five months (oldest first) ----
+  // ---- ~60 review-complete MSCs over the last six months (oldest first) ----
   const decisions = ['Accept', 'Accept', 'Revise', 'Reject', 'Transfer', 'Assign to PE', 'Accept', 'Revise', 'Assign to PE', 'Reject'];
-  for (let k = 0; k < 25; k++) {
-    const daysAgo = Math.round(150 - k * 5.8 + between(-2, 2));
+  // Some editors handle more MSCs than others, so the Editorial Team charts show a realistic spread.
+  const editorWeight = id => 1 + (Number(id.slice(3)) * 7 % 5) * 0.6;
+  const weightedEditor = (journalId) => {
+    const pool = db.editors.filter(e => e.journals.includes(journalId));
+    const total = pool.reduce((s, e) => s + editorWeight(e.id), 0);
+    let x = rand() * total;
+    for (const e of pool) { x -= editorWeight(e.id); if (x <= 0) return e.id; }
+    return pool[pool.length - 1].id;
+  };
+  const COMPLETE_COUNT = 60;
+  for (let k = 0; k < COMPLETE_COUNT; k++) {
+    const daysAgo = Math.round(175 - k * (170 / COMPLETE_COUNT) + between(-1.5, 1.5));
     const report = reportFor(k);
     const msc = create(report, daysAgo * 24);
+    msc.assignedEditor = weightedEditor(report.journalId);
     const reviewer = pick(db.reviewers.filter(r => r.journals.includes(report.journalId))).id;
     const fulfil = between(20, 110);
     const submitted = new Date(msc.submittedAt).getTime();
     const decidedAt = new Date(submitted + fulfil * H).toISOString();
-    const type = decisions[k % decisions.length];
+    const type = k % 3 ? pick(decisions) : decisions[k % decisions.length];
     const best = report.fitment.recommended.journalId;
     const transferTo = best !== report.journalId ? best : (report.journalId === 'JACS' ? 'JPCC' : 'JACS');
     Object.assign(msc, {

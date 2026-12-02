@@ -259,6 +259,27 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual((await call('GET', '/outline')).status, 302, 'author is redirected away from the Outline Tool');
     step('Outline Tool notes page is open to reviewers only');
 
+    // Editorial Team directory: editor only
+    assert.strictEqual((await call('GET', '/editors')).status, 302, 'author is redirected away from the Editorial Team');
+    assert.strictEqual((await call('GET', '/api/editors/directory')).status, 403, 'author cannot read the editor directory');
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Reviewer', reviewerId: profiles[0].id });
+    assert.strictEqual((await call('GET', '/editors')).status, 302, 'reviewer is redirected away from the Editorial Team');
+    assert.strictEqual((await call('GET', '/api/editors/directory')).status, 403, 'reviewer cannot read the editor directory');
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
+    assert.strictEqual((await call('GET', '/editors')).status, 200, 'editor can open the Editorial Team');
+    const dir = (await call('GET', '/api/editors/directory')).body;
+    assert.ok(dir.editors.length >= 10, 'directory lists the editorial team');
+    const names = dir.editors.map(e => e.displayName);
+    assert.deepStrictEqual(names, names.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })), 'editors are sorted A–Z');
+    for (const e of dir.editors) {
+      assert.strictEqual(e.counts.received, e.msc.open.length + e.msc.inProgress.length + e.msc.completed.length, `${e.id} buckets add up`);
+      assert.strictEqual(Object.values(e.decisions).reduce((s, n) => s + n, 0), e.counts.completed, `${e.id} decisions add up`);
+      assert.ok(e.msc.inProgress.every(m => m.reviewStatus === 'In Progress') && e.msc.completed.every(m => m.reviewStatus === 'Complete'), `${e.id} buckets are by status`);
+    }
+    step(`Editorial Team directory (${dir.editors.length} editors, A–Z) is open to editors only`);
+
     console.log('\nAll smoke tests passed.');
   } catch (e) {
     console.error('\n✗ Smoke test failed:', e.message);
