@@ -329,11 +329,14 @@
       data: { labels: ['Assigned', 'Unassigned'], datasets: [{ data: [rows.filter(m => m.assignedReviewerId).length, rows.filter(m => !m.assignedReviewerId).length], backgroundColor: [COLORS.blue, COLORS.amber] }] },
       options: { onClick: (e, els) => { if (els.length) { $('fAssigned').value = els[0].index ? 'Unassigned' : 'Assigned'; render(); } } }
     });
+    // The busiest editors only, so the small chart stays readable (the full team is on the Editorial Team tab).
+    const edLoad = e => active.filter(m => m.assignedEditorId === e.id).length;
+    const topEditors = data.editors.slice().sort((a, b) => edLoad(b) - edLoad(a) || a.name.localeCompare(b.name)).slice(0, 6);
     chart('chEditor', {
       type: 'bar',
-      data: { labels: data.editors.map(e => e.name.replace(/^Dr\.\s*/, '').split(' ').pop()), datasets: [
-        { label: 'Open', backgroundColor: COLORS.blue, data: data.editors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'Open').length) },
-        { label: 'In Progress', backgroundColor: COLORS.amber, data: data.editors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'In Progress').length) }
+      data: { labels: topEditors.map(e => e.name.replace(/^(Dr|Prof)\.\s*/, '').split(' ').pop()), datasets: [
+        { label: 'Open', backgroundColor: COLORS.blue, data: topEditors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'Open').length) },
+        { label: 'In Progress', backgroundColor: COLORS.amber, data: topEditors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'In Progress').length) }
       ] },
       options: { indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true } } }
     });

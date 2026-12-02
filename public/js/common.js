@@ -134,7 +134,9 @@ const UEP = (() => {
       ? `<a href="/author" class="${active === 'author' ? 'active' : ''}">MSC Upload</a>`
       : `<a href="/dashboard" class="${active === 'dashboard' ? 'active' : ''}">${me.role === 'Reviewer' ? 'My assigned MSCs' : 'MSC Dashboard'}</a>`
         // Outline Tool: the reviewer's private notes. Reviewers only, never shown to Author or Editor.
-        + (me.role === 'Reviewer' ? `<a href="/outline" class="${active === 'outline' ? 'active' : ''}" title="Your private review notes">Outline Tool</a>` : '');
+        + (me.role === 'Reviewer' ? `<a href="/outline" class="${active === 'outline' ? 'active' : ''}" title="Your private review notes">Outline Tool</a>` : '')
+        // Editorial Team: directory of editors and their MSCs. Editors only, never shown to Author or Reviewer.
+        + (me.role === 'Editor' ? `<a href="/editors" class="${active === 'editors' ? 'active' : ''}" title="All editors, their assigned MSCs and decisions">Editorial Team</a>` : '');
     bar.innerHTML = `
       <div class="utility">
         <span class="site active">Unified Editorial Platform</span>
