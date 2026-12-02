@@ -149,6 +149,8 @@ app.get('/invite/:token', page('invite'));
 
 app.use('/vendor/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsource', 'roboto', 'files'), { maxAge: '30d' }));
 app.use('/vendor/katex', express.static(path.join(__dirname, 'node_modules', 'katex', 'dist'), { maxAge: '30d' }));
+app.use('/vendor/jspdf', express.static(path.join(__dirname, 'node_modules', 'jspdf', 'dist'), { maxAge: '30d' }));
+app.use('/vendor/html2canvas', express.static(path.join(__dirname, 'node_modules', 'html2canvas', 'dist'), { maxAge: '30d' }));
 app.use('/vendor/chart.js', express.static(path.join(__dirname, 'node_modules', 'chart.js', 'dist')));
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 app.use('/samples', requireRole(), express.static(path.join(__dirname, 'samples')));

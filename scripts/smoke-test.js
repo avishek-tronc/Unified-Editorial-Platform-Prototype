@@ -244,6 +244,8 @@ const samples = path.join(__dirname, '..', 'samples');
     const ol = await call('GET', '/outline');
     assert.strictEqual(ol.status, 200, 'reviewer can open the Outline Tool');
     assert.strictEqual((await call('GET', '/vendor/katex/katex.min.js')).status, 200, 'equation renderer is served');
+    assert.strictEqual((await call('GET', '/vendor/jspdf/jspdf.umd.min.js')).status, 200, 'PDF export library is served');
+    assert.strictEqual((await call('GET', '/vendor/html2canvas/html2canvas.min.js')).status, 200, 'PDF page capture library is served');
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
     assert.strictEqual((await call('GET', '/outline')).status, 302, 'editor is redirected away from the Outline Tool');
