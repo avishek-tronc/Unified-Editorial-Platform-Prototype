@@ -143,10 +143,12 @@ app.get('/author', requireRole('Author'), page('author'));
 app.get('/dashboard', requireRole('Editor', 'Reviewer'), page('dashboard'));
 app.get('/review/:id', requireRole('Editor', 'Reviewer'), page('review'));
 app.get('/metrics', requireRole(), page('metrics'));
+app.get('/outline', requireRole('Reviewer'), page('outline'));
 // Reviewer-facing invitation page: reached from the invitation e-mail, no login needed.
 app.get('/invite/:token', page('invite'));
 
 app.use('/vendor/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsource', 'roboto', 'files'), { maxAge: '30d' }));
+app.use('/vendor/katex', express.static(path.join(__dirname, 'node_modules', 'katex', 'dist'), { maxAge: '30d' }));
 app.use('/vendor/chart.js', express.static(path.join(__dirname, 'node_modules', 'chart.js', 'dist')));
 app.use(express.static(path.join(__dirname, 'public'), { index: false }));
 app.use('/samples', requireRole(), express.static(path.join(__dirname, 'samples')));

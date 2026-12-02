@@ -132,7 +132,9 @@ const UEP = (() => {
     if (!bar) return me;
     const nav = me.role === 'Author'
       ? `<a href="/author" class="${active === 'author' ? 'active' : ''}">MSC Upload</a>`
-      : `<a href="/dashboard" class="${active === 'dashboard' ? 'active' : ''}">${me.role === 'Reviewer' ? 'My assigned MSCs' : 'MSC Dashboard'}</a>`;
+      : `<a href="/dashboard" class="${active === 'dashboard' ? 'active' : ''}">${me.role === 'Reviewer' ? 'My assigned MSCs' : 'MSC Dashboard'}</a>`
+        // Outline Tool: the reviewer's private notes. Reviewers only, never shown to Author or Editor.
+        + (me.role === 'Reviewer' ? `<a href="/outline" class="${active === 'outline' ? 'active' : ''}" title="Your private review notes">Outline Tool</a>` : '');
     bar.innerHTML = `
       <div class="utility">
         <span class="site active">Unified Editorial Platform</span>

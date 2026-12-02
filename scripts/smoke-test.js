@@ -240,6 +240,18 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual((await call('GET', `/api/editor/mscs/${mscId}/reviewers`)).status, 403, 'reviewer cannot assign reviewers');
     step(`Reviewer login (${profiles[0].name}) sees only their ${rvDash.mscs.length} assigned MSCs and can review them`);
 
+    // Outline Tool (private notes): reviewer only
+    const ol = await call('GET', '/outline');
+    assert.strictEqual(ol.status, 200, 'reviewer can open the Outline Tool');
+    assert.strictEqual((await call('GET', '/vendor/katex/katex.min.js')).status, 200, 'equation renderer is served');
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
+    assert.strictEqual((await call('GET', '/outline')).status, 302, 'editor is redirected away from the Outline Tool');
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Author' });
+    assert.strictEqual((await call('GET', '/outline')).status, 302, 'author is redirected away from the Outline Tool');
+    step('Outline Tool notes page is open to reviewers only');
+
     console.log('\nAll smoke tests passed.');
   } catch (e) {
     console.error('\n✗ Smoke test failed:', e.message);

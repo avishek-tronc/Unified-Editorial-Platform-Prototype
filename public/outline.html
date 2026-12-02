@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outline Tool · Unified Editorial Platform</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="alternate icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/acs-theme.css">
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="/css/outline.css">
+</head>
+<body>
+  <header class="topbar"></header>
+  <main>
+    <div class="row" style="margin-bottom:14px">
+      <div>
+        <h1>Outline Tool</h1>
+        <div class="muted">Your private review notes, organised by date. Only you can see them: they are not shared with the author, the editor or other reviewers.</div>
+      </div>
+      <div class="spacer"></div>
+      <span class="ol-private pill violet" title="Notes are stored for your reviewer profile only">🔒 Private to <span id="olOwner">you</span></span>
+    </div>
+
+    <div class="ol-layout">
+      <!-- left: search + date-wise notebook -->
+      <aside class="ol-side card">
+        <div class="ol-side-head">
+          <button id="olNew" class="ol-new" title="Start a new note for today (Alt+N)">＋ New note</button>
+        </div>
+        <div class="ol-search">
+          <input type="search" id="olSearch" placeholder="Search notes…" aria-label="Search notes" autocomplete="off">
+        </div>
+        <div class="ol-filter row small">
+          <select id="olMscFilter" aria-label="Filter by MSC" title="Show notes for one MSC"><option value="">All MSCs</option></select>
+        </div>
+        <div class="ol-count muted small" id="olCount"></div>
+        <nav class="ol-list" id="olList" aria-label="Notes by date"></nav>
+      </aside>
+
+      <!-- right: the page -->
+      <section class="ol-page card" id="olPage">
+        <div class="ol-empty" id="olEmpty">
+          <div class="ol-empty-icon" aria-hidden="true">📓</div>
+          <h2>No note selected</h2>
+          <p class="muted">Create a note to start outlining your review. Notes are saved automatically as you type.</p>
+          <button id="olNew2">＋ New note</button>
+        </div>
+
+        <div class="ol-editor hidden" id="olEditor">
+          <div class="ol-meta row">
+            <label class="ol-meta-item"><span>Date</span><input type="date" id="olDate"></label>
+            <label class="ol-meta-item"><span>MSC</span><select id="olMsc"><option value="">— Not linked —</option></select></label>
+            <span class="spacer"></span>
+            <span class="muted small" id="olSaved" aria-live="polite"></span>
+            <button class="secondary small" id="olExport" title="Download this note as an HTML file">⬇ Export</button>
+            <button class="secondary small ol-danger" id="olDelete" title="Delete this note">🗑 Delete</button>
+          </div>
+          <input type="text" id="olTitle" class="ol-title" placeholder="Untitled note" aria-label="Note title" maxlength="200">
+          <div class="muted small ol-stamp" id="olStamp"></div>
+
+          <div class="ol-toolbar" id="olToolbar" role="toolbar" aria-label="Formatting">
+            <div class="ol-group">
+              <select id="olBlock" title="Paragraph style" aria-label="Paragraph style">
+                <option value="p">Normal text</option>
+                <option value="h1">Heading 1</option>
+                <option value="h2">Heading 2</option>
+                <option value="h3">Heading 3</option>
+                <option value="blockquote">Quote</option>
+                <option value="pre">Code</option>
+              </select>
+            </div>
+            <div class="ol-group">
+              <button type="button" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+              <button type="button" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+              <button type="button" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+              <button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+              <button type="button" data-cmd="superscript" title="Superscript">x²</button>
+              <button type="button" data-cmd="subscript" title="Subscript">x₂</button>
+            </div>
+            <div class="ol-group">
+              <label class="ol-color" title="Text colour"><span style="border-bottom:3px solid #c0392b">A</span><input type="color" id="olFore" value="#c0392b"></label>
+              <label class="ol-color" title="Highlight"><span class="ol-hl">✎</span><input type="color" id="olBack" value="#fff2a8"></label>
+              <button type="button" data-cmd="removeFormat" title="Clear formatting">⌫</button>
+            </div>
+            <div class="ol-group">
+              <button type="button" data-cmd="insertUnorderedList" title="Bulleted list">•≡</button>
+              <button type="button" data-cmd="insertOrderedList" title="Numbered list">1≡</button>
+              <button type="button" id="olTodo" title="To-do checkbox">☑</button>
+              <button type="button" data-cmd="outdent" title="Decrease indent">⇤</button>
+              <button type="button" data-cmd="indent" title="Increase indent">⇥</button>
+            </div>
+            <div class="ol-group">
+              <button type="button" data-cmd="justifyLeft" title="Align left">⯇</button>
+              <button type="button" data-cmd="justifyCenter" title="Centre">≡</button>
+              <button type="button" data-cmd="justifyRight" title="Align right">⯈</button>
+            </div>
+            <div class="ol-group ol-insert">
+              <button type="button" id="olLink" title="Insert link">🔗 Link</button>
+              <button type="button" id="olTable" title="Insert table">▦ Table</button>
+              <button type="button" id="olImage" title="Insert figure or image (you can also paste or drop images)">🖼 Figure</button>
+              <button type="button" id="olChart" title="Insert chart or graph">📊 Chart</button>
+              <button type="button" id="olEq" title="Insert equation (LaTeX)">∑ Equation</button>
+              <button type="button" data-cmd="insertHorizontalRule" title="Divider">―</button>
+            </div>
+            <div class="ol-group">
+              <button type="button" data-cmd="undo" title="Undo (Ctrl+Z)">↶</button>
+              <button type="button" data-cmd="redo" title="Redo (Ctrl+Y)">↷</button>
+            </div>
+            <input type="file" id="olFile" accept="image/*" class="hidden">
+          </div>
+
+          <div class="ol-tablebar hidden" id="olTableBar">
+            <span class="small muted">Table:</span>
+            <button type="button" class="secondary small" data-t="rowAbove">+ Row above</button>
+            <button type="button" class="secondary small" data-t="rowBelow">+ Row below</button>
+            <button type="button" class="secondary small" data-t="colLeft">+ Column left</button>
+            <button type="button" class="secondary small" data-t="colRight">+ Column right</button>
+            <button type="button" class="secondary small" data-t="delRow">− Row</button>
+            <button type="button" class="secondary small" data-t="delCol">− Column</button>
+            <button type="button" class="secondary small ol-danger" data-t="delTable">Delete table</button>
+          </div>
+
+          <div class="ol-body" id="olBody" contenteditable="true" spellcheck="true" aria-label="Note body" data-placeholder="Start typing your notes… Paste or drop images, or use the toolbar to add tables, charts and equations."></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer"><span><b>ACS Publications</b> · Unified Editorial Platform</span><span>Prototype for internal evaluation</span></footer>
+
+  <!-- dialogs -->
+  <div class="modal-back hidden" id="olDialog">
+    <div class="modal ol-dialog" role="dialog" aria-modal="true" aria-labelledby="olDlgTitle">
+      <header><h2 id="olDlgTitle"></h2><span class="spacer"></span><button class="secondary small" data-close>✕</button></header>
+      <div class="body" id="olDlgBody"></div>
+      <footer><button class="secondary" data-close>Cancel</button><button id="olDlgOk">Insert</button></footer>
+    </div>
+  </div>
+
+  <script src="/vendor/chart.js/chart.umd.min.js"></script>
+  <script src="/vendor/katex/katex.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/outline-notes.js"></script>
+</body>
+</html>
