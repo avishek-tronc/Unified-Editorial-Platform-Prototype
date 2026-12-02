@@ -32,6 +32,6 @@ ul{{margin:6px 0 0 0;padding-left:20px;font-size:13.5px;line-height:1.4;color:#3
 <h1>MSC Summary POC: primary tasks and sub-tasks</h1>
 <div class="sub">Eleven tasks from the deck's provisioning and execution levers, grouped into four tracks that run in sequence</div>
 <div class="row">{body}</div>
-<div class="foot">Numbers match the levers on the "Levers for Environment Provisioning and Use Case Execution" slide and the SL NO# in the status tracking table. Final result 18 Dec 2026; decommission or hand over to POC 2–3 by 8 Jan 2027.</div>
+<div class="foot">Numbers match levers 1–11 on the deck slide "Workflow steps for Environment provisioning and use case execution" and the SL NO# in the status tracking table. Deck phases: Prepare 1–3, Build 4–6, Execute 7–10, Close 11. Final result 18 Dec 2026; decommission or hand over to POC 2–3 by 8 Jan 2027.</div>
 </div></body></html>'''
 open(sys.argv[1], 'w').write(page)

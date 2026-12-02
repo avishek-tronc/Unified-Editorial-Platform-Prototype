@@ -1,19 +1,19 @@
-# Tracks, tasks (deck levers) and sub-tasks for the MSC Summary POC. Source: Base AI Framework deck, slides 7-8 (content slides 5-6).
+# Tracks, tasks (deck levers) and sub-tasks for the MSC Summary POC. Source: Base AI Framework deck v3 (2 Dec 2026), slides 4-7.
 TRACKS = [
  ("A", "Env Provisioning", "#0033A0", "Week 1 · 30 Nov – 4 Dec 2026", "04 Dec 2026", [
    (1, "Select an environment", ["Confirm DEV account for the POC", "Sandbox only for spikes; Stage later for hardening", "Decide the AWS region (still TBD)"],
        "DEV account for the POC; Sandbox only for spikes; Stage later for hardening."),
-   (2, "Environment provisioning in DEV", ["SSO and IAM roles", "Region, VPC, subnets, VPC endpoints", "Bedrock model access (Claude)", "Tags and budget alarm"],
+   (2, "Environment provisioning in DEV", ["SSO and IAM roles", "Region, VPC, subnets, VPC endpoints (no NAT)", "Bedrock model access (Claude)", "Tags and budget alarm"],
        "SSO and IAM roles, region, VPC, Bedrock model access (Claude), tags and budget alarm."),
-   (3, "AWS services to be used", ["API Gateway (Cognito or TR auth)", "ECS Fargate (Runs API + Summary worker)", "SQS run queue + DLQ, EventBridge", "S3, Aurora PostgreSQL (pgvector)", "Bedrock: Claude, Guardrails, Knowledge Bases", "CloudWatch, X-Ray, SNS, KMS, Secrets Manager"],
-       "API Gateway, Fargate, SQS, S3, Aurora PostgreSQL, Bedrock, EventBridge, CloudWatch (full list in Section 2)."),
+   (3, "AWS services to be used", ["API Gateway + Cognito, VPC Link, ALBs", "ECS on EC2 (t3.medium) + ECR", "SQS + DLQ, EventBridge, SNS", "Aurora PostgreSQL (pgvector), S3, KMS", "Bedrock Converse + Guardrails", "CloudWatch, X-Ray (Phoenix for LLM traces)"],
+       "API GW, ECS on EC2, ECR, SQS, S3, Aurora, Bedrock, EventBridge, CloudWatch (full list in Section 2.2)."),
    (4, "Terraform script creation", ["One module per concern: network, data, queue, compute, AI, observability", "Remote state in S3"],
        "One module per concern: network, data, queue, compute, AI, observability; state in S3."),
    (5, "Terraform script execution", ["plan, review, apply from CI", "Outputs (queue URL, bucket, DB endpoint, role ARNs) become app config"],
        "plan, review, apply from CI; outputs (queue URL, bucket, DB, role ARNs) become app config."),
  ]),
  ("B", "Service Implementation and Execution", "#2F6EBA", "Week 2 · 7 – 11 Dec 2026", "11 Dec 2026", [
-   (6, "Environment readiness and sample data", ["Deploy Runs API and Summary worker on Fargate", "Smoke test each service", "Run 5 sample MSCs end to end (workflow steps 1–8)", "Load the 25–30 MSC golden set"],
+   (6, "Environment readiness and sample data", ["Push react-ui, api-service, worker-service images to ECR; deploy to ECS", "Smoke test each service", "Run 5 sample MSCs end to end (workflow steps 1–8)", "Load the 25–30 MSC golden set"],
        "Smoke test each service; 5 sample MSCs end to end; load the 25–30 MSC golden set."),
    (7, "POC execution and result validation", ["Run the golden set through the 10-step workflow", "Schema and grounding checks (Guardrails)", "Editor rating in TR and LLM judge", "Exception handling: retries, DLQ, FAILED runs"],
        "Run the golden set; schema and grounding checks; editor rating and LLM judge."),
@@ -33,40 +33,68 @@ TRACKS = [
 ]
 
 STEPS = [
- (1, "MSC upload", ".docx via presigned URL; POST /runs returns 202 + run_id", "API Gateway · Fargate · S3"),
- (2, "Parse", "python-docx in body order; parse warnings logged", "SQS · Fargate worker"),
- (3, "Content extraction", "Sections, abstract, tables, captions, refs to JSON", "Fargate worker"),
+ (1, "MSC upload", ".docx via presigned URL; POST /runs returns 202 + run_id", "API Gateway · ECS · S3"),
+ (2, "Parse", "python-docx in body order; parse warnings logged", "SQS · ECS worker"),
+ (3, "Content extraction", "Sections, abstract, tables, captions, refs to JSON", "ECS worker"),
  (4, "Store", "Metadata in Postgres; material in S3 (KMS)", "Aurora PostgreSQL · S3"),
- (5, "Apply AI agent", "Summary agent runs the business logic, versioned prompt", "Bedrock (Claude) · Knowledge Bases"),
+ (5, "Apply AI agent", "Summary agent runs the business logic, versioned prompt", "Bedrock (Claude) · Knowledge Bases (later)"),
  (6, "Review and validate", "Schema, grounding, Guardrails; editor review in TR", "Bedrock Guardrails · TR UI"),
  (7, "Improve outcome", "Repair retry, LLM judge, editor edits fed back", "Bedrock · Aurora"),
  (8, "Report and store", "Result by MSC version; SummaryReady event to TR", "Aurora · EventBridge"),
- (9, "Exception handling and logging (every step)", "SQS retries with backoff, DLQ after N tries, run marked FAILED; structured logs with run_id, no manuscript text; alarms", "SQS DLQ · CloudWatch · SNS"),
+ (9, "Exception handling and logging (every step)", "SQS retries with backoff, DLQ after N tries, run marked FAILED; structured logs with run_id, no manuscript text; alarms", "SQS DLQ · CloudWatch · X-Ray · SNS"),
  (10, "Knowledge base building (loop from 6–8 back to 5)", "Approved summaries, editor feedback and journal scope are embedded into a KB that the agent retrieves from in step 5", "Bedrock Knowledge Bases · Aurora pgvector"),
 ]
 
+# Solution architecture components (deck slide 4). Call order labels 1-11 as on the figure.
 ARCH = [
- ("Entry and API", "API Gateway", "/runs endpoint; Cognito or TR auth", "1"),
- ("Entry and API", "ECS Fargate · Runs API", "FastAPI /runs, presigned upload URL", "1"),
- ("Queueing and events", "Amazon SQS (+ DLQ)", "Run queue; retries with backoff; failed runs to DLQ for replay", "2, 9"),
- ("Compute", "ECS Fargate · Summary worker", "Parse, extract, run agent, validate, improve. Fargate chosen for long runs without Lambda's 15-minute limit or EKS effort", "2, 3, 5, 6, 7"),
- ("Data stores", "Amazon S3 (KMS)", "Original .docx, extracted JSON, figures, reports", "1, 4, 8"),
- ("Data stores", "Aurora PostgreSQL Serverless v2", "MSC metadata, runs, results, pgvector", "4, 8, 10"),
- ("AI", "Amazon Bedrock: Claude via Converse", "Summary agent, versioned prompts, LLM judge", "5, 7"),
- ("AI", "Bedrock Guardrails", "PII, grounding, content filters", "6"),
- ("AI", "Bedrock Knowledge Bases", "Titan embeddings into pgvector", "10"),
- ("Queueing and events", "Amazon EventBridge", "SummaryReady event to TR", "8"),
- ("Operations and security", "CloudWatch, X-Ray, SNS", "Logs, metrics, alarms; traces per run; alerts to ops", "9"),
- ("Operations and security", "AWS KMS, Secrets Manager, private VPC + endpoints", "S3 and DB encryption; DB credentials; no public data path", "all"),
+ ("Users and UI", "Editors in TR · S3 + CloudFront", "React build served as a static UI; editors upload manuscripts and review results", "1 JWT", "1, 6, 7"),
+ ("Entry and auth", "API Gateway + Cognito JWT authorizer", "Single entry point; VPC Link to the internal ALB in the private VPC", "1 JWT, 2 VPC Link", "1"),
+ ("Control", "Workflow Lookup (YAML in git)", "Resolves solution + version from the workflow registry; picks runtime, retrieval (none, RAG, SQL or hybrid) and human review", "5", "5"),
+ ("Compute", "API · ECS service (FastAPI)", "/runs endpoint, presigned upload URL, enqueues the run. Later: authz, decisions, streaming", "3 enqueue", "1"),
+ ("Compute", "Worker · ECS service", "Claims the run; parse, extract, run agent, validate, improve. Later: planner, runtimes, retrieval, breaker", "4 claim, 6 files, 7 AI + RAG, 8 publish", "2, 3, 5, 6, 7"),
+ ("Data", "Aurora PostgreSQL · pgvector", "Run state and results. Later: reference data, registries, hashes, audit log, sessions", "", "4, 8, 10"),
+ ("Regional services", "SQS + DLQ", "One queue per solution; retries with backoff; failed runs to the DLQ", "3, 4", "2, 9"),
+ ("Regional services", "S3 + KMS", "Documents and results, encrypted at rest. Later: source docs", "6 files", "1, 4, 8"),
+ ("Regional services", "Bedrock: Converse + Guardrails", "Claude summary agent and LLM judge; Guardrails for grounding and PII. Later: Knowledge Bases", "7 AI + RAG", "5, 6, 7, 10"),
+ ("Regional services", "EventBridge", "AgentRunCompleted event back to TR. Later: Scheduler", "8 publish, 9 back to TR", "8"),
+ ("Operations", "CloudWatch, X-Ray, Phoenix", "Logs, metrics, alarms and traces per run; Phoenix for LLM traces", "", "9"),
+ ("Later phases", "Publishing Intelligence Services (in-house)", "Researcher's metadata, journals and review history, read-only over a private link; synced by an ingestion task to S3, KB and Aurora", "10 sync, 11 load", "10"),
+ ("Later phases", "ElastiCache, Eval runner, A2A agents", "Valkey cache and sessions; nightly DeepEval runs; remote skill agents", "", "–"),
 ]
 
+# AWS services, libraries and tools by layer (deck slide 5): (layer, Phase 1 POC, later phases)
+SERVICES = [
+ ("Entry, auth", "API Gateway, Cognito, VPC Link, Internal ALB", "Authz policy, SSE streaming"),
+ ("Compute", "ECS, ECR", "Worker pools, Ingestion task, Eval task, A2A agents"),
+ ("Queue, events", "SQS + DLQ, EventBridge, SNS", "EventBridge Scheduler"),
+ ("Data", "Aurora PostgreSQL, S3, KMS", "Reference data, Registries, Audit log, ElastiCache, Workflow state"),
+ ("AI services", "Bedrock Converse, Guardrails", "Knowledge Bases, Fallback models"),
+ ("Retrieval", "None (workflow flag)", "RAG, SQL lookup, Hybrid, Metadata filters"),
+ ("In-house sources", "TR events", "Source registry, Private link / VPN, Scheduled sync"),
+ ("Runtimes", "Sequential runner", "Parallel runner, LangGraph, a2a-sdk"),
+ ("Registries", "Workflows (YAML), Prompt", "Agents, Sources, Capabilities"),
+ ("Reliability", "tenacity, Timeouts, DLQ, Result reuse", "Circuit breaker, Planner, Change detection"),
+ ("Observability", "structlog, OpenTelemetry, CloudWatch, X-Ray, Phoenix", "Audit log, Cost analytics, Alerts"),
+ ("Evaluation", "pytest, DeepEval, Golden set, Bedrock judge", "Eval runner, Regression set"),
+ ("Libraries", "FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, boto3, python-docx, Jinja2", "langgraph, a2a-sdk, valkey-py, sse-starlette"),
+ ("Dev, delivery", "Docker Compose, LocalStack, MinIO, pytest, moto, ruff, uv, Terraform, CI", "Nightly eval in CI"),
+]
+
+# Deployment (deck slide 6): (service, task, ECR repo, exposed via, size)
+DEPLOY = [
+ ("React app", "Nginx task", "react-ui", "Public ALB", "0.25 vCPU · 0.5 GB"),
+ ("API", "FastAPI task", "api-service", "API Gateway + Cognito → VPC Link → internal ALB", "0.5 vCPU · 1 GB"),
+ ("Worker", "Python worker, polls SQS", "worker-service", "Not exposed; SQS only", "1 vCPU · 2 GB"),
+]
+
+# Lever 12 cost (deck slide 7)
 COST = [
- ("API Gateway, SQS, EventBridge", "Low POC volume", "< $5"),
- ("ECS Fargate (API + worker)", "2 tasks, 1 vCPU / 2 GB", "~$40"),
- ("Aurora PostgreSQL Serverless v2", "0.5–2 ACU, pgvector", "~$80"),
- ("S3, KMS, Secrets Manager", "< 50 GB, 1 key, 2 secrets", "~$5"),
- ("Bedrock: Claude", "~1,000 runs incl. retries, judge", "~$150"),
- ("Bedrock Knowledge Bases", "Embeddings of outcomes", "< $5"),
- ("VPC: NAT gateway, endpoints", "1 NAT, 4 endpoints", "~$65"),
- ("CloudWatch, X-Ray", "Logs, metrics, traces", "~$15"),
+ ("ECS on EC2 host", "t3.medium 730 h + 30 GB", "~$33"),
+ ("Aurora Serverless v2", "~1 ACU, 6 h/day, 20 GB", "~$24"),
+ ("Bedrock: Claude + Guardrails", "800 runs, ~37K in / 3K out", "~$92"),
+ ("Load balancers (2 ALBs)", "low LCU, 2 public IPv4", "~$43"),
+ ("VPC interface endpoints", "6 × 1 AZ; S3 gateway free", "~$44"),
+ ("ECR, S3, KMS, Secrets", "5 GB images, 50 GB docs", "~$4"),
+ ("API GW, SQS, EventBridge", "< 100K req; Cognito free", "~$3"),
+ ("CloudWatch, X-Ray", "15 GB logs, alarms, traces", "~$12"),
 ]
