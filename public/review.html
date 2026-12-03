@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/acs-theme.css">
+  <link rel="stylesheet" href="/css/integrity.css">
 </head>
 <body>
   <header class="topbar"></header>
@@ -25,6 +26,7 @@
           <button class="active" data-tab="feedback">Feedback</button>
           <button data-tab="decision">Decision</button>
           <button data-tab="integrity">MSC validation</button>
+          <button data-tab="pio" class="hidden" id="pioTabBtn" title="Integrity Office: conflicts, sanctions, PIO review and communications">🛡 Integrity Office <span class="pill amber hidden" id="pioTabBadge"></span></button>
         </div>
 
         <div data-pane="feedback">
@@ -42,6 +44,7 @@
 
         <div data-pane="decision" class="hidden" id="decisionPane"></div>
         <div data-pane="integrity" class="hidden" id="integrityPane"></div>
+        <div data-pane="pio" class="hidden" id="pioPane"></div>
       </aside>
 
       <section>
@@ -94,6 +97,7 @@
   <script src="/vendor/chart.js/chart.umd.min.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/clause-breakdown.js"></script>
+  <script src="/js/pio-panel.js"></script>
   <script src="/js/msc-analysis.js"></script>
   <script src="/js/review.js"></script>
 </body>

@@ -8,6 +8,8 @@
  *                 → MSC review & annotation page (comments, highlight, decision)
  *   Reviewer    : login as one of the reviewers → dashboard of the MSCs assigned
  *                 to that reviewer (no KPIs & Metrics) → same review & decision flow
+ *   PIO         : Publishing Integrity Office (IA v1, IA-01 … IA-10) → quarantine
+ *                 queue, Restricted Accept, tools, communications, post-publication
  */
 const path = require('path');
 const express = require('express');
@@ -25,6 +27,7 @@ const editorDirectory = require('./src/editor-directory');
 const usage = require('./src/usage');
 const analysis = require('./src/analysis');
 const { fetchImage } = require('./src/image-fetch');
+const pio = require('./src/pio');
 const crypto = require('crypto');
 
 /** IP and device fingerprint of the current request, logged for the I-20 integrity clause. */
@@ -33,7 +36,9 @@ function telemetryOf(req) {
   const ua = req.get('user-agent') || '';
   const h = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
   const masked = /^\d+\.\d+\.\d+\.\d+$/.test(ip) ? ip.replace(/\.\d+$/, '.x') : ip.replace(/:[^:]*$/, ':x');
-  return { ip: masked, ipHash: h(ip), device: h(`${ip}|${ua}`), at: new Date().toISOString() };
+  // IA-02: the browser's device ID (UUID v4, same method as S1), sent with every API call.
+  const uuid = String(req.get('x-uep-device') || '').toLowerCase();
+  return { ip: masked, ipHash: h(ip), device: h(`${ip}|${ua}`), deviceUuid: pio.UUID_V4.test(uuid) ? uuid : null, at: new Date().toISOString() };
 }
 
 /** Logs a reviewer's IP/device against the MSC when the reviewer acts on it. */
@@ -67,11 +72,14 @@ app.get('/healthz', (req, res) => res.json({ ok: true, mscs: store.load() ? stor
 
 // ---------- auth ----------
 
-const ROLES = ['Author', 'Editor', 'Reviewer'];
-const homeFor = u => (u.role === 'Author' ? '/author' : '/dashboard');
+const ROLES = ['Author', 'Editor', 'Reviewer', 'PIO'];
+const homeFor = u => (u.role === 'Author' ? '/author' : u.role === 'PIO' ? '/integrity' : '/dashboard');
+const DISPLAY = { Editor: 'Admin (Editor)', Author: 'Admin (Author)', PIO: 'Admin (Publishing Integrity Office)' };
 const isReviewer = req => req.session.user && req.session.user.role === 'Reviewer';
 /** A reviewer only sees and works on the MSCs assigned to them. */
 function canAccessMsc(req, msc) {
+  // IA-04: quarantined / Publisher Rejected MSCs are not visible to the editorial office.
+  if (msc && pio.hiddenFromEditors(msc) && req.session.user && req.session.user.role !== 'PIO') return false;
   return !isReviewer(req) || (!!msc && msc.assignedReviewer === req.session.user.reviewerId);
 }
 
@@ -102,7 +110,7 @@ app.post('/api/login', (req, res) => {
     return res.status(401).json({ error: 'Invalid username or password.' });
   }
   if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: 'Choose the Author, Editor or Reviewer view.' });
+    return res.status(400).json({ error: 'Choose the Author, Editor, Reviewer or Integrity Office view.' });
   }
   let reviewer = null;
   if (role === 'Reviewer') {
@@ -115,7 +123,7 @@ app.post('/api/login', (req, res) => {
     if (err) return res.status(500).json({ error: 'Could not start a session.' });
     req.session.user = reviewer
       ? { username, role, reviewerId: reviewer.id, displayName: `${reviewer.name} (Reviewer)` }
-      : { username, role, displayName: role === 'Editor' ? 'Admin (Editor)' : 'Admin (Author)' };
+      : { username, role, displayName: DISPLAY[role] };
     const s = usage.startSession(req, client || {});
     usage.audit(req, 'login', { footprint: s.footprint, location: s.location.label, browser: s.browser, device: s.device });
     res.json({ ok: true, redirect: homeFor(req.session.user) });
@@ -148,6 +156,8 @@ app.get('/metrics', requireRole(), page('metrics'));
 app.get('/outline', requireRole('Reviewer'), page('outline'));
 // Editorial Team directory: Editors only. Authors and Reviewers who open the link are sent to their home page.
 app.get('/editors', requireRole('Editor'), page('editors'));
+// Integrity Office: Publishing Integrity Office staff only (IA-01).
+app.get('/integrity', requireRole('PIO'), page('integrity'));
 // Outline Tool: fetch a web image pasted into a note (other sites block cross-site reads), so the
 // browser can keep it inside the note and draw it into the PDF export. Reviewers only.
 app.get('/api/outline/image', requireRole('Reviewer'), async (req, res) => {
@@ -309,6 +319,8 @@ app.post('/api/author/check', requireRole('Author'), (req, res, next) => {
       telemetry,
       report
     };
+    // IA-02 / IA-03 / IA-04: device ID recorded, tools that auto-run, pre-screen outcome
+    check.screening = report.valid ? pio.authorPreScreen(report, telemetry) : null;
     db.checks.push(check);
     // keep only the latest 50 checks to bound file size
     if (db.checks.length > 50) db.checks.splice(0, db.checks.length - 50);
@@ -320,6 +332,7 @@ app.post('/api/author/check', requireRole('Author'), (req, res, next) => {
       revisingMscId: check.revisingMscId,
       fileName: req.file.originalname,
       report: service.compactReport(report),
+      screening: check.screening,
       preview: report.html ? buildOutline(report.html, report) : null
     });
   } catch (e) { next(e); }
@@ -355,12 +368,15 @@ app.post('/api/author/submit', requireRole('Author'), (req, res) => {
   } else {
     msc = service.createMsc({ report: check.report, fileName: check.fileName, owner: check.owner, telemetry: check.telemetry });
   }
+  // IA-04: automatic screening; a hit holds the MSC in quarantine for the PIO
+  const screened = pio.onSubmitted(msc, check.report);
   check.submittedMscId = msc.id;
   delete check.report.html;
   delete check.report.text;
   store.save();
   usage.audit(req, check.revisingMscId ? 'msc.resubmitted' : 'msc.submitted', { mscId: msc.id, journalId: msc.journalId, score: check.report.score });
-  res.json({ ok: true, mscId: msc.id, revision: !!check.revisingMscId });
+  if (screened.hold) usage.audit(req, 'msc.quarantined', { mscId: msc.id, reasons: screened.reasons.length });
+  res.json({ ok: true, mscId: msc.id, revision: !!check.revisingMscId, held: screened.hold });
 });
 
 app.get('/api/author/submissions', requireRole('Author'), (req, res) => {
@@ -382,7 +398,7 @@ app.get('/api/editor/mscs', requireRole('Editor', 'Reviewer'), (req, res) => {
     reviewerId,
     editors: db.editors.map(e => ({ id: e.id, name: e.name, activeLoad: service.editorLoad(e.id) })),
     reviewers: db.reviewers.filter(r => !reviewerId || r.id === reviewerId).map(r => ({ id: r.id, name: r.name })),
-    mscs: db.mscs.filter(m => !reviewerId || m.assignedReviewer === reviewerId)
+    mscs: db.mscs.filter(m => !pio.hiddenFromEditors(m) && (!reviewerId || m.assignedReviewer === reviewerId))
       .map(service.dashboardRow).sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
   });
 });
@@ -486,9 +502,19 @@ function reviewerName(msc, req) {
   return r ? r.name : req.session.user.displayName;
 }
 
+/**
+ * Review payload for the signed-in role: PIO-only tool results are hidden
+ * (IA-03), and reviewers don't get the editorial office ↔ PIO record (IA-09).
+ */
+function payloadFor(req, msc) {
+  const p = pio.redactForEditorial(service.reviewPayload(msc));
+  if (isReviewer(req)) p.pio = { state: p.pio.state, restrictedAccept: p.pio.restrictedAccept, postPublication: p.pio.postPublication, flags: [], messages: [], resolutions: {}, linked: [] };
+  return p;
+}
+
 app.get('/api/mscs/:id', requireRole('Editor', 'Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
-  if (msc) res.json(service.reviewPayload(msc));
+  if (msc) res.json(payloadFor(req, msc));
 });
 
 // MSC analysis for the reviewer: summary, integrity check (same rules as the
@@ -497,7 +523,7 @@ app.get('/api/mscs/:id/analysis', requireRole('Editor', 'Reviewer'), (req, res, 
   try {
     const msc = findMsc(req, res);
     if (!msc) return;
-    const out = analysis.analyze(msc, service.getContent(msc));
+    const out = pio.redactForEditorial(analysis.analyze(msc, service.getContent(msc)));
     usage.audit(req, 'review.msc-analysis', { mscId: msc.id, score: out.integrity.score, fitment: out.fitment.index });
     res.json(out);
   } catch (e) { next(e); }
@@ -513,7 +539,7 @@ app.post('/api/mscs/:id/start', requireRole('Editor', 'Reviewer'), (req, res) =>
     store.save();
     usage.audit(req, 'review.started', { mscId: msc.id, reviewerId: msc.assignedReviewer });
   }
-  res.json(service.reviewPayload(msc));
+  res.json(payloadFor(req, msc));
 });
 
 app.post('/api/mscs/:id/progress', requireRole('Editor', 'Reviewer'), (req, res) => {
@@ -598,6 +624,10 @@ app.post('/api/mscs/:id/decision', requireRole('Editor', 'Reviewer'), (req, res)
   if (!msc || !requireReviewable(msc, res)) return;
   const { type, revisionType, alternateJournalId, publishingEditorId, summary } = req.body || {};
   if (!service.DECISIONS.includes(type)) return res.status(400).json({ error: 'Choose a decision: Accept, Reject, Transfer, Revise or Assign to PE.' });
+  // IA-05: Restricted Accept — the MSC can't be accepted while the PIO review runs.
+  if (['Accept', 'Assign to PE'].includes(type) && pio.restrictedAccept(msc)) {
+    return res.status(409).json({ error: 'Accept is restricted on this MSC while the Publishing Integrity Office reviews it. You can keep working with the reviewers, or choose another decision.' });
+  }
   if (type === 'Assign to PE') {
     if (!service.peName(publishingEditorId)) return res.status(400).json({ error: 'Select the Publishing Editor (PE) to assign the MSC to.' });
   } else if (publishingEditorId) {
@@ -629,8 +659,11 @@ app.post('/api/mscs/:id/decision', requireRole('Editor', 'Reviewer'), (req, res)
   if (type === 'Transfer') msc.transferredFrom = msc.journalId;
   store.save();
   usage.audit(req, 'review.decision', { mscId: msc.id, decision: type, revisionType: msc.decision.revisionType, alternateJournalId: msc.decision.alternateJournalId, publishingEditorId: msc.decision.publishingEditorId });
-  res.json(service.reviewPayload(msc));
+  res.json(payloadFor(req, msc));
 });
+
+// ---------- Integrity Office (IA v1: IA-01 … IA-10) ----------
+require('./src/pio-routes')({ app, requireRole, upload, store, service, pio, usage, canAccessMsc, telemetryOf });
 
 // ---------- errors ----------
 
@@ -650,6 +683,8 @@ async function init() {
     if (store.clearContents) store.clearContents();
     await buildSeed();
   }
+  // IA v1 Integrity Office configuration and demo cases (added once; existing MSCs keep their workflow)
+  if (pio.ensureDemo()) store.save();
 }
 
 if (require.main === module) {

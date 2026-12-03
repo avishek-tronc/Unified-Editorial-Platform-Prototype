@@ -47,7 +47,7 @@ function mscCard(row) {
 
 function directory() {
   const db = store.get();
-  const rows = db.mscs.map(service.dashboardRow);
+  const rows = db.mscs.filter(m => !(m.pio && ['Quarantined', 'Publisher Rejected'].includes(m.pio.state))).map(service.dashboardRow);
   const editors = db.editors.map(e => {
     const { title, plain } = splitName(e.name);
     const mine = rows.filter(r => r.assignedEditorId === e.id)

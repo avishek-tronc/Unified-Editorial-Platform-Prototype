@@ -117,6 +117,18 @@
     return `<span class="pill ${s === 'Open' ? 'blue' : s === 'In Progress' ? 'amber' : 'green'}">${s}</span>`;
   }
 
+  // IA v1 Integrity Office markers: Restricted Accept, post-publication review, PIO flags, linked submissions.
+  function pioBadges(m) {
+    const p = m.pio;
+    if (!p) return '';
+    const b = [];
+    if (p.restrictedAccept) b.push('<span class="pill amber pio-badge" title="Restricted Accept (IA-05): Accept is blocked while the Integrity Office reviews the MSC">🔒 Restricted Accept</span>');
+    if (p.postPublication) b.push('<span class="pill violet pio-badge" title="Re-activated for post-publication review (IA-10)">↺ Post-pub review</span>');
+    if (!REVIEWER && p.openFlags) b.push(`<span class="pill red pio-badge" title="Open Integrity Office flags (IA-09)">⚑ PIO ${p.openFlags}</span>`);
+    if (!REVIEWER && p.linked) b.push(`<span class="pill grey pio-badge" title="Linked submissions (IA-10)">🔗 ${p.linked}</span>`);
+    return b.length ? `<div class="pio-badges">${b.join('')}</div>` : '';
+  }
+
   function decisionCell(m) {
     if (!m.finalDecision) return '<span class="muted">Pending</span>';
     const cls = { Accept: 'green', Reject: 'red', Transfer: 'violet', Revise: 'amber', 'Assign to PE': 'teal' }[m.finalDecision];
@@ -174,7 +186,7 @@
         <td>${UEP.personChip(m.assignedEditor, 'Editor')}</td>
         <td>${reviewerCell(m)}</td>
         ${REVIEWER ? '' : `<td>${active ? `<a href="#" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a>` : '<span class="muted">—</span>'}</td>`}
-        <td>${statusPill(m.reviewStatus)}</td>
+        <td>${statusPill(m.reviewStatus)}${pioBadges(m)}</td>
         <td><span class="pill ${m.elapsedBand}" title="${m.reviewStatus === 'Complete' ? 'Time from receipt to decision' : 'Time since receipt'}">${fmtElapsed(m.elapsedHours)}</span></td>
         <td>${fmtDateShort(m.reviewStartAt)}</td>
         <td><div class="progress"><div class="bar"><span style="width:${m.reviewProgress}%;background:${m.reviewProgress >= 100 ? COLORS.green : COLORS.blue}"></span></div><small>${m.reviewProgress}%</small></div></td>

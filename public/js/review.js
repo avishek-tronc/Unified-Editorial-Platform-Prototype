@@ -71,6 +71,7 @@
             <button class="analysis-launch" id="openAnalysis" title="Open the MSC summary, integrity check and journal fitment">🔍 MSC Analysis</button>
             <span class="muted small">Summary · Integrity check · Journal fitment</span>
           </div>
+          ${msc.pio && (msc.pio.restrictedAccept || msc.pio.postPublication) ? `<div style="margin-top:10px">${PioPanel.banners(msc.pio)}</div>` : ''}
         </div>
         <dl class="kv" style="grid-template-columns:auto auto;min-width:420px">
           <dt>Submitted</dt><dd>${fmtDate(msc.submittedAt)} <span class="pill ${msc.elapsedBand}">${fmtElapsed(msc.elapsedHours)}</span></dd>
@@ -313,14 +314,18 @@
     }
     const fit = msc.integrity.fitment || { index: 0, scores: {} };
     const proposed = msc.alternates[0];
+    // IA-05: Restricted Accept blocks Accept and Assign to PE while the PIO review runs.
+    const restricted = !!(msc.pio && msc.pio.restrictedAccept);
+    const lock = restricted ? 'disabled title="Accept is restricted by the Integrity Office (IA-05)"' : '';
     pane.innerHTML = `
       <p class="muted small">Based on the review, record the final decision. Completing the decision closes the review.</p>
+      ${restricted ? `<div class="alert warn small"><b>🔒 Restricted Accept.</b> ${esc(msc.pio.restrictedAccept.reason)} Accept and Assign to PE are unavailable until the Integrity Office lifts the restriction.</div>` : ''}
       <div class="decision-opts">
-        <input type="radio" name="dec" id="dA" value="Accept"><label for="dA" class="accept">ACCEPT</label>
+        <input type="radio" name="dec" id="dA" value="Accept" ${lock}><label for="dA" class="accept ${restricted ? 'locked' : ''}">ACCEPT${restricted ? ' 🔒' : ''}</label>
         <input type="radio" name="dec" id="dR" value="Reject"><label for="dR" class="reject">REJECT</label>
         <input type="radio" name="dec" id="dT" value="Transfer"><label for="dT" class="transfer">TRANSFER</label>
         <input type="radio" name="dec" id="dV" value="Revise"><label for="dV" class="revise">REVISE</label>
-        <input type="radio" name="dec" id="dP" value="Assign to PE"><label for="dP" class="pe">ASSIGN TO PE (PUBLISHING EDITOR)</label>
+        <input type="radio" name="dec" id="dP" value="Assign to PE" ${lock}><label for="dP" class="pe ${restricted ? 'locked' : ''}">ASSIGN TO PE (PUBLISHING EDITOR)${restricted ? ' 🔒' : ''}</label>
       </div>
 
       <div id="peOpts" class="hidden">
@@ -416,8 +421,20 @@
   }
   document.querySelectorAll('#side .tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
+  // ---------- Integrity Office (IA v1) — editors only ----------
+  const isEditor = UEP.me && UEP.me.role === 'Editor';
+  function renderPio() {
+    if (!isEditor) return;
+    $('pioTabBtn').classList.remove('hidden');
+    const open = ((msc.pio && msc.pio.flags) || []).filter(f => f.status !== 'Closed').length + ((msc.integritySignals || []).filter(s => !(msc.pio && msc.pio.resolutions && msc.pio.resolutions[s.id])).length);
+    $('pioTabBadge').textContent = open;
+    $('pioTabBadge').classList.toggle('hidden', !open);
+    PioPanel.render($('pioPane'), msc.id, { onChange: d => { msc.pio = { ...msc.pio, ...d }; } });
+  }
+
   function renderAll() {
     renderHead();
+    renderPio();
     renderPaper();
     renderAnnList();
     renderDecision();
