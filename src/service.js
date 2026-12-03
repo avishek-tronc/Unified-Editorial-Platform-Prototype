@@ -6,6 +6,7 @@
 const store = require('./store');
 const { getJournal, proposeAlternates, JOURNALS } = require('./journals');
 const clauses = require('./clauses');
+const pio = require('./pio');
 
 const ACTIVE = s => s !== 'Complete';
 
@@ -441,7 +442,9 @@ function dashboardRow(m) {
     publishingEditor: m.decision && m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null,
     canReview: canReview(m),
     completedAt: m.completedAt,
-    annotationCount: m.annotations.length
+    annotationCount: m.annotations.length,
+    // IA v1: Restricted Accept, PIO flags, post-publication review, linked submissions
+    pio: pio.rowBadges(m)
   };
 }
 
@@ -465,7 +468,10 @@ function reviewPayload(m) {
     decisionHistory: m.decisionHistory,
     alternates: proposeAlternates(m.journalId, fitScores),
     publishingEditors: publishingEditors(),
-    reviewerDetails: db.reviewers.find(r => r.id === m.assignedReviewer) || null
+    reviewerDetails: db.reviewers.find(r => r.id === m.assignedReviewer) || null,
+    // IA v1: the editorial office's view of the Integrity Office record (no PIO-only notes)
+    pio: pio.editorialView(m),
+    integritySignals: pio.signals(integrityView(m).validation)
   };
 }
 
@@ -481,8 +487,11 @@ function authorView(m) {
     integrityScore: integrityView(m).score,
     integrityPassed: integrityView(m).passed,
     revisions: m.revisions,
-    reviewStatus: m.reviewStatus,
-    decision: m.decision ? { ...m.decision, publishingEditor: m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null } : null,
+    // IA-04: a quarantined MSC shows as being screened; the author is never told why.
+    reviewStatus: pio.isQuarantined(m) ? 'Integrity screening' : m.reviewStatus,
+    integrityScreening: pio.isQuarantined(m),
+    // IA-06: authors have no visibility of the peer review process — no reviewer identity.
+    decision: m.decision ? { type: m.decision.type, revisionType: m.decision.revisionType, alternateJournalId: m.decision.alternateJournalId, summary: m.decision.summary, decidedAt: m.decision.decidedAt, publisherReject: !!m.decision.publisherReject, publishingEditor: m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null } : null,
     feedbackStatus: m.feedbackStatus,
     canRevise: !!(m.decision && m.decision.type === 'Revise' && m.feedbackStatus === 'In Progress'),
     reviewerFeedback: m.decision ? {

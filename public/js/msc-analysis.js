@@ -162,6 +162,9 @@ const MscAnalysis = (() => {
       <details class="an-abstract"><summary>Show the full abstract</summary><p>${esc(s.abstract) || '<span class="muted">No abstract found.</span>'}</p></details>`;
   }
 
+  // Integrity Office panel (IA v1): editors only, never reviewers.
+  const showPio = () => !!(window.PioPanel && UEP.me && UEP.me.role === 'Editor');
+
   // ---------- Tab 2: integrity (MSC validation on clauses I-01 … I-21) ----------
   const STATUS_PILL = { pass: 'green', flag: 'amber', fail: 'red' };
   function renderIntegrity(body, r) {
@@ -217,8 +220,10 @@ const MscAnalysis = (() => {
           ${g.suggestions.map(sg => `<div class="issue ${sg.status === 'fail' ? 'critical' : 'major'} small"><b>${sg.id} · ${sg.status === 'flag' ? 'flagged' : 'fail'}</b> · ${esc(sg.text)}</div>`).join('')}
         </details>`).join('')}
       </div>
-      ${feedbackBox('integrity', 'Turn findings into feedback for the author', fbItems)}`;
+      ${feedbackBox('integrity', 'Turn findings into feedback for the author', fbItems)}
+      ${showPio() ? '<div class="section-title">🛡 Integrity Office — conflicts, sanctions, PIO review (IA v1)</div><div class="an-card" id="anPio"></div>' : ''}`;
     ClauseUI.wire(body);
+    if (showPio()) PioPanel.render($('anPio'), state.msc.id, { compact: true });
 
     if (window.Chart && areas.length) {
       state.charts.push(new Chart($('anRadar'), {

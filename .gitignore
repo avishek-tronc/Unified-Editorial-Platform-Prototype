@@ -6,3 +6,4 @@ data/contents/
 data/usage-sessions.json
 data/audit-log.jsonl
 data/*.tmp
+data/pio-files/

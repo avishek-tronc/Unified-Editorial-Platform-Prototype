@@ -19,10 +19,11 @@ const samples = path.join(__dirname, '..', 'samples');
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   let cookie = '';
+  let device = ''; // IA-02: browser device ID (UUID v4) sent as X-UEP-Device
   const call = async (method, url, body, isForm) => {
     const res = await fetch(base + url, {
       method,
-      headers: { cookie, ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { cookie, ...(device ? { 'X-UEP-Device': device } : {}), ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
       redirect: 'manual'
     });
@@ -279,6 +280,125 @@ const samples = path.join(__dirname, '..', 'samples');
       assert.ok(e.msc.inProgress.every(m => m.reviewStatus === 'In Progress') && e.msc.completed.every(m => m.reviewStatus === 'Complete'), `${e.id} buckets are by status`);
     }
     step(`Editorial Team directory (${dir.editors.length} editors, A–Z) is open to editors only`);
+
+    // ---------- Integrity Office (IA v1: IA-01 … IA-10) ----------
+    const login = (role, extra) => call('POST', '/api/login', { username: 'Admin', password: 'Admin', role, ...(extra || {}) });
+    await call('POST', '/api/logout');
+    assert.strictEqual((await call('GET', '/api/pio/overview')).status, 401);
+    await login('Editor');
+    assert.strictEqual((await call('GET', '/api/pio/overview')).status, 403, 'editors cannot open the Integrity Office API');
+    assert.strictEqual((await call('GET', '/integrity')).status, 302, 'editors are redirected away from the Integrity Office');
+    const edRows = (await call('GET', '/api/editor/mscs')).body.mscs;
+    await call('POST', '/api/logout');
+    const pl = await login('PIO');
+    assert.strictEqual(pl.status, 200);
+    assert.strictEqual(pl.body.redirect, '/integrity');
+    assert.strictEqual((await call('GET', '/integrity')).status, 200);
+    let ov = (await call('GET', '/api/pio/overview')).body;
+    const quarantined = ov.mscs.filter(m => m.pioState === 'Quarantined');
+    assert.ok(quarantined.length >= 2, 'demo quarantine queue');
+    assert.ok(quarantined.every(q => !edRows.some(r => r.id === q.id)), 'quarantined MSCs are not on the editor dashboard');
+    const restricted = ov.mscs.find(m => m.restrictedAccept);
+    assert.ok(restricted, 'demo MSC with Restricted Accept');
+    step(`PIO role (IA-01) sees ${quarantined.length} quarantined MSCs hidden from editors (IA-04)`);
+
+    // release one, publisher-reject needs a note
+    assert.strictEqual((await call('POST', `/api/pio/mscs/${quarantined[0].id}/publisher-reject`, { note: '' })).status, 400);
+    assert.strictEqual((await call('POST', `/api/pio/mscs/${quarantined[0].id}/release`, { note: 'Device match was a shared lab PC.' })).status, 200);
+
+    // watch-list: this test client's device → the next submission is quarantined (IA-02)
+    device = '3b2f1c4d-8e9a-4b7c-9d1e-2f3a4b5c6d7e';
+    assert.strictEqual((await call('POST', '/api/pio/watchlist', { kind: 'devices', value: 'not-a-uuid' })).status, 400);
+    assert.strictEqual((await call('POST', '/api/pio/watchlist', { kind: 'devices', value: device, reason: 'smoke test' })).status, 200);
+    await call('POST', '/api/logout');
+    await login('Author');
+    const held = await upload('seed/ja6c20962.docx', 'JACS');
+    assert.ok(held.body.report.passed, `seed MSC passes (${held.body.report.score})`);
+    assert.ok(held.body.screening && held.body.screening.deviceRecorded && held.body.screening.deviceId === device, 'device ID recorded at upload');
+    assert.strictEqual(held.body.screening.hold, true, 'author told the MSC will get an integrity review');
+    const heldSub = await call('POST', '/api/author/submit', { checkId: held.body.checkId });
+    assert.strictEqual(heldSub.body.held, true);
+    const heldId = heldSub.body.mscId;
+    let ownSubs = (await call('GET', '/api/author/submissions')).body;
+    assert.strictEqual(ownSubs.find(m => m.id === heldId).reviewStatus, 'Integrity screening');
+    assert.ok(ownSubs.every(m => !m.decision || !('decidedBy' in m.decision)), 'authors never see who reviewed (IA-06)');
+    step(`Device ID (UUID v4) recorded; submission from a watch-listed device quarantined as ${heldId} (IA-02, IA-04)`);
+
+    await call('POST', '/api/logout');
+    await login('Editor');
+    device = '';
+    assert.ok(!(await call('GET', '/api/editor/mscs')).body.mscs.some(m => m.id === heldId), 'held MSC not on the dashboard');
+    assert.strictEqual((await call('GET', `/api/mscs/${heldId}`)).status, 404, 'held MSC not readable by editors');
+    assert.ok((await call('GET', '/api/editor/mscs')).body.mscs.some(m => m.id === quarantined[0].id), 'released MSC is back on the dashboard');
+    // Restricted Accept (IA-05)
+    const ra = await call('GET', `/api/mscs/${restricted.id}`);
+    assert.ok(ra.body.pio.restrictedAccept, 'review payload carries Restricted Accept');
+    const raDec = await call('POST', `/api/mscs/${restricted.id}/decision`, { type: 'Accept', summary: 'ok' });
+    assert.strictEqual(raDec.status, 409, 'Accept blocked by Restricted Accept');
+    assert.strictEqual((await call('POST', `/api/mscs/${restricted.id}/decision`, { type: 'Assign to PE', publishingEditorId: 'PE-1', summary: 'ok' })).status, 409);
+    assert.ok(!ra.body.pio.messages.some(x => x.pioOnly), 'PIO-only notes hidden from editors');
+    step('Restricted Accept blocks Accept and Assign to PE; PIO-only notes hidden from editors (IA-05, IA-09)');
+
+    // flag + message with a file (IA-09)
+    assert.strictEqual((await call('POST', `/api/mscs/${row.id}/pio/flag`, { category: 'Image concern', text: '' })).status, 400);
+    const fl = await call('POST', `/api/mscs/${row.id}/pio/flag`, { category: 'Image concern', text: 'Figure 3 looks reused.' });
+    assert.strictEqual(fl.status, 200);
+    const mfd = new FormData();
+    mfd.append('text', 'Attaching the comparison.');
+    mfd.append('file', new Blob(['comparison']), 'compare.txt');
+    const msg = await call('POST', `/api/mscs/${row.id}/pio/messages`, mfd, true);
+    assert.strictEqual(msg.status, 200);
+    const fileId = msg.body.messages[msg.body.messages.length - 1].files[0].id;
+    assert.strictEqual((await call('GET', `/api/pio/files/${fileId}`)).status, 200);
+    step('Editor flags an MSC for PIO review and records a message with a file (IA-09)');
+
+    // COI / sanctions resolution on an MSC that has a signal (IA-07, IA-08)
+    let withSignal = null; let sigs = [];
+    for (const m of (await call('GET', '/api/editor/mscs')).body.mscs.filter(x => x.integrityFlags && (x.integrityFlags.fail || x.integrityFlags.flag))) {
+      const got = (await call('GET', `/api/mscs/${m.id}/pio`)).body.signals;
+      if (got.length) { withSignal = m; sigs = got; break; }
+    }
+    if (sigs.length) {
+      assert.strictEqual((await call('POST', `/api/mscs/${withSignal.id}/pio/resolution`, { clauseId: sigs[0].id, decision: 'Escalated', rationale: '' })).status, 400);
+      const rs = await call('POST', `/api/mscs/${withSignal.id}/pio/resolution`, { clauseId: sigs[0].id, decision: 'Escalated', rationale: 'Needs PIO view' });
+      assert.strictEqual(rs.body.resolutions[sigs[0].id].decision, 'Escalated');
+      assert.ok(rs.body.flags.some(f => f.text.startsWith(sigs[0].id)), 'escalation opens a PIO flag');
+    }
+    step(`Conflict / sanctions signals can be confirmed, dismissed or escalated with a rationale (IA-07, IA-08)${sigs.length ? '' : ' (no signal in data)'}`);
+
+    // PIO: publisher reject, tools, visibility, post-publication, linked, NERDS
+    await call('POST', '/api/logout');
+    await login('PIO');
+    assert.strictEqual((await call('POST', `/api/pio/mscs/${heldId}/publisher-reject`, { note: 'Paper-mill device.' })).status, 200);
+    ov = (await call('GET', '/api/pio/overview')).body;
+    const accepted = ov.mscs.find(m => m.decisionType === 'Accept' || m.decisionType === 'Assign to PE');
+    const run = await call('POST', `/api/pio/mscs/${accepted.id}/run-tools`, { tools: ['ithenticate'] });
+    assert.ok(run.body.record.toolRuns.some(t => /final decision/.test(t.trigger)), 'tools run on an MSC with a final decision');
+    const re = await call('POST', `/api/pio/mscs/${accepted.id}/reactivate`, { reason: 'Reader report' });
+    assert.strictEqual(re.body.row.reviewStatus, 'Open');
+    const lk = await call('POST', `/api/pio/mscs/${accepted.id}/linked`, { type: 'Expression of Concern', note: 'pending review' });
+    assert.ok(lk.body.record.linked.some(l => l.type === 'Expression of Concern'));
+    const tools = ov.config.tools.map(t => (t.id === 'sanctions' ? { id: t.id, visibility: 'pio' } : { id: t.id }));
+    assert.strictEqual((await call('PUT', '/api/pio/config', { tools })).status, 200);
+    const nerdsCsv = await call('GET', '/api/pio/export/nerds?format=csv');
+    assert.strictEqual(nerdsCsv.status, 200);
+    assert.ok(Buffer.from(nerdsCsv.body).toString().startsWith('msc_id,'), 'NERDS CSV');
+    const note = new FormData(); note.append('text', 'internal'); note.append('pioOnly', 'true');
+    await call('POST', `/api/mscs/${row.id}/pio/messages`, note, true);
+    step('PIO: Publisher Reject, tools on demand (incl. final decisions), post-publication re-activation, linked EoC, NERDS feed (IA-03, IA-10)');
+
+    await call('POST', '/api/logout');
+    await login('Author');
+    ownSubs = (await call('GET', '/api/author/submissions')).body;
+    assert.ok(ownSubs.find(m => m.id === heldId).decision.publisherReject, 'author sees the Publisher Reject');
+    await call('POST', '/api/logout');
+    await login('Editor');
+    const back = (await call('GET', '/api/editor/mscs')).body.mscs.find(m => m.id === accepted.id);
+    assert.ok(back && back.reviewStatus === 'Open' && back.pio.postPublication, 're-activated MSC back in the editor queue');
+    const pioAn = await call('GET', `/api/mscs/${row.id}/analysis`);
+    assert.ok(pioAn.body.integrity.results.find(r => r.id === 'I-17').restricted, 'PIO-only tool results are restricted for editors');
+    assert.ok(!(await call('GET', `/api/mscs/${row.id}/pio`)).body.messages.some(x => x.pioOnly), 'PIO-only note not shown to the editor');
+    step('Editors see the re-activated MSC, and PIO-only tool results and notes stay hidden (IA-03, IA-09, IA-10)');
 
     console.log('\nAll smoke tests passed.');
   } catch (e) {

@@ -16,7 +16,7 @@
     <form class="card login-card" id="loginForm" autocomplete="off">
       <div class="brand-lockup"><span class="name">Unified Editorial Platform</span><span class="tagline">ACS Publications · Editorial Office</span></div>
       <h1>Sign in</h1>
-      <p class="muted">Sign in to submit manuscripts or manage reviews.</p>
+      <p class="muted">Sign in to submit manuscripts, manage reviews or screen for research integrity.</p>
       <label for="username">Username</label>
       <input type="text" id="username" name="username" placeholder="Admin" required autofocus>
       <label for="password">Password</label>
@@ -29,6 +29,8 @@
         <label for="roleEditor">Editor<small>Dashboard &amp; review</small></label>
         <input type="radio" name="role" id="roleReviewer" value="Reviewer">
         <label for="roleReviewer">Reviewer<small>Assigned MSCs</small></label>
+        <input type="radio" name="role" id="rolePIO" value="PIO">
+        <label for="rolePIO">Integrity Office<small>PIO screening</small></label>
       </div>
       <div id="reviewerPick" class="hidden">
         <label for="reviewerId">Sign in as reviewer</label>

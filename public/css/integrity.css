@@ -1,0 +1,62 @@
+/* Integrity Office (IA v1): PIO page, editor panel, dashboard badges */
+button.success { background: var(--green, #12805c); }
+
+/* page */
+.pio-hero { display: flex; gap: 18px; align-items: center; margin-bottom: 14px; border-top: 4px solid #9a3412; }
+.pio-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.pio-kpi { border: 1px solid var(--line); border-left: 4px solid #9fb3dd; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; }
+.pio-kpi b { font-size: 24px; line-height: 1.1; }
+.pio-kpi span { font-weight: 600; font-size: 13px; }
+.pio-kpi small { color: var(--muted); font-size: 11.5px; }
+.pio-kpi.red { border-left-color: var(--red); } .pio-kpi.amber { border-left-color: var(--amber); }
+.pio-kpi.blue { border-left-color: #2f6fde; } .pio-kpi.violet { border-left-color: var(--violet); } .pio-kpi.grey { border-left-color: #9aa3b2; }
+.pio-tabs { margin-bottom: 0; flex-wrap: wrap; }
+.pio-table td { vertical-align: top; }
+.pio-reasons { margin: 4px 0 4px 16px; padding: 0; }
+.pio-tools td, .pio-tools th { text-align: center; }
+.pio-tools td:first-child, .pio-tools th:first-child { text-align: left; }
+.pio-rules { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 12px; background: #fbf6f2; border: 1px solid #f1dccd; }
+.pio-rules label { margin: 0; font-weight: 400; display: inline-flex; gap: 6px; align-items: center; }
+.pio-this-device { margin: 10px 0; }
+.pio-watch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.pio-watch { border: 1px solid var(--line); padding: 4px 12px 12px; }
+.pio-watch-item { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.pio-watch-item code { word-break: break-all; }
+.pio-watch-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; margin-top: 8px; }
+.pio-modal { width: 1040px; }
+.pio-actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.pio-act { border: 1px solid var(--line); padding: 2px 12px 12px; background: #fafbfe; }
+.pio-act textarea, .pio-act input:not([type=checkbox]) { min-height: 0; height: 54px; margin: 6px 0; }
+.pio-act input:not([type=checkbox]) { height: auto; width: 100%; }
+.pio-toolpick { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 6px 0; }
+.pio-toolpick label { margin: 0; font-weight: 400; }
+.pio-screens { display: grid; gap: 4px; }
+
+/* shared: signals, flags, thread */
+.pio-banner { margin-bottom: 8px; }
+.pio-signal { border: 1px solid var(--line); border-left: 4px solid var(--amber); padding: 8px 10px; margin-bottom: 8px; background: #fff; }
+.pio-signal textarea { min-height: 44px; height: 44px; margin: 6px 0; }
+.pio-basis { margin-top: 3px; }
+.pio-res { margin-top: 4px; color: #333; }
+.pio-flag-form { display: grid; gap: 6px; }
+.pio-flag-form textarea { min-height: 54px; }
+.pio-flag-form button { justify-self: start; }
+.pio-flags { margin-top: 8px; display: grid; gap: 6px; }
+.pio-flag { border: 1px solid var(--line); padding: 6px 8px; background: #fff; }
+.pio-thread { display: grid; gap: 8px; max-height: 360px; overflow: auto; padding: 2px; }
+.pio-msg { border: 1px solid var(--line); padding: 8px 10px; background: #fff; max-width: 92%; }
+.pio-msg.from-pio { border-left: 4px solid #9a3412; background: #fdf8f5; }
+.pio-msg.from-ed { border-left: 4px solid #0039a6; justify-self: end; }
+.pio-msg.pio-only { border-style: dashed; background: #fff5f5; }
+.pio-msg-head { display: flex; align-items: center; gap: 6px; }
+.pio-msg-text { white-space: pre-wrap; margin-top: 4px; }
+.pio-file { display: inline-block; margin-top: 4px; }
+.pio-compose { margin-top: 8px; display: grid; gap: 6px; }
+.pio-compose textarea { min-height: 60px; }
+
+/* dashboard + review */
+.pio-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.pio-badge { font-size: 10.5px; white-space: nowrap; }
+.decision-opts label.locked { opacity: .5; cursor: not-allowed; }
+.blind-note { margin-bottom: 6px; }
+@media (max-width: 900px) { .pio-kpis { grid-template-columns: repeat(2, 1fr); } .pio-watch-grid { grid-template-columns: 1fr; } }

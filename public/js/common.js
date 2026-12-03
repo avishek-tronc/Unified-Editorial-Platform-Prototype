@@ -62,8 +62,27 @@ const UEPBusy = (() => {
 
 if (window.Chart) { Chart.defaults.font.family = 'Roboto, Helvetica, Arial, sans-serif'; Chart.defaults.color = '#4a4a52'; }
 const UEP = (() => {
+  // IA-02: a device ID per browser, a UUID v4 like S1 uses, sent with every API call so the
+  // Integrity Office can correlate devices with activity (and with known paper-mill devices).
+  function deviceId() {
+    const KEY = 'uep.device.v1';
+    try {
+      let id = localStorage.getItem(KEY);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id || '')) {
+        id = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+          return (c === 'x' ? r : (r & 3) | 8).toString(16);
+        });
+        localStorage.setItem(KEY, id);
+      }
+      return id;
+    } catch (e) { return ''; }
+  }
+
   async function api(url, opts = {}) {
     const o = { credentials: 'same-origin', ...opts };
+    const dev = deviceId();
+    if (dev) o.headers = { 'X-UEP-Device': dev, ...(o.headers || {}) };
     if (o.body && !(o.body instanceof FormData)) {
       o.headers = { 'Content-Type': 'application/json', ...(o.headers || {}) };
       o.body = JSON.stringify(o.body);
@@ -113,7 +132,9 @@ const UEP = (() => {
     // clipboard tick: the editor manages and decides
     Editor: { color: '#0039a6', glyph: '<rect x="-3.2" y="-3.4" width="6.4" height="7.6" rx="1" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M-1.7 0.6 L-0.4 1.9 L1.9 -0.8" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>' },
     // magnifier: the reviewer examines the MSC
-    Reviewer: { color: '#6d3fc0', glyph: '<circle cx="-0.8" cy="-0.8" r="2.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M1.2 1.2 L3.6 3.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' }
+    Reviewer: { color: '#6d3fc0', glyph: '<circle cx="-0.8" cy="-0.8" r="2.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M1.2 1.2 L3.6 3.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' },
+    // shield: the Publishing Integrity Office screens and protects the record (IA-01)
+    PIO: { color: '#9a3412', glyph: '<path d="M0 -4.2 L3.6 -2.8 V0.4 C3.6 2.6 2 4 0 4.8 C-2 4 -3.6 2.6 -3.6 0.4 V-2.8 Z" fill="none" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M-1.5 0.2 L-0.3 1.4 L1.7 -0.9" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>' }
   };
   function personIcon(role) {
     const b = ROLE_BADGE[role] || ROLE_BADGE.Author;
@@ -129,7 +150,7 @@ const UEP = (() => {
   // ----- illustrated avatars: one stable face per person, with the role's logo as a badge -----
   // Look (skin, hair, clothes, glasses) is picked from a hash of the name only, so the same person
   // always gets the same avatar on every page. Role decides the ring, background tint and badge.
-  const ROLE_TINT = { Author: '#e3f6ee', Editor: '#e6ebf6', Reviewer: '#efe8fb' };
+  const ROLE_TINT = { Author: '#e3f6ee', Editor: '#e6ebf6', Reviewer: '#efe8fb', PIO: '#fbeee6' };
   const SKIN = ['#f6d5b8', '#eec39a', '#d9a273', '#b97d4e', '#8d5a36', '#6a4226'];
   const HAIR = ['#2b1d14', '#4a2f1d', '#7a4b26', '#b8863b', '#8e8e8e', '#1c1c24', '#a0522d'];
   const CLOTH = ['#0039a6', '#12805c', '#6d3fc0', '#0e6a7d', '#b45309', '#3361b8', '#8e2f8a', '#2d3e50'];
@@ -139,7 +160,7 @@ const UEP = (() => {
     for (const c of String(str || '').toLowerCase()) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
     return h >>> 0;
   }
-  const plainName = n => String(n || '').replace(/^(prof|dr|mr|mrs|ms)\.?\s+/i, '').replace(/\s*\((author|editor|reviewer)\)\s*$/i, '').trim();
+  const plainName = n => String(n || '').replace(/^(prof|dr|mr|mrs|ms)\.?\s+/i, '').replace(/\s*\((author|editor|reviewer|publishing integrity office)\)\s*$/i, '').trim();
   function avatarSvg(name, role, size) {
     const h = nameHash(plainName(name));
     const pick = (arr, shift) => arr[(h >>> shift) % arr.length];
@@ -188,15 +209,18 @@ const UEP = (() => {
   /** Small legend of the three role logos. */
   function roleLegend() {
     const what = { Author: 'writes & submits MSCs', Editor: 'assigns & decides', Reviewer: 'reviews & annotates' };
-    return `<span class="role-legend">${Object.keys(ROLE_BADGE).map(r => `<span class="role-legend-item">${personIcon(r)}<b>${r}</b><small>${what[r]}</small></span>`).join('')}</span>`;
+    return `<span class="role-legend">${Object.keys(what).map(r => `<span class="role-legend-item">${personIcon(r)}<b>${r}</b><small>${what[r]}</small></span>`).join('')}</span>`;
   }
 
   async function initTopbar(active) {
     const me = await api('/api/me');
+    UEP.me = me;
     const bar = document.querySelector('.topbar');
     if (!bar) return me;
     const nav = me.role === 'Author'
       ? `<a href="/author" class="${active === 'author' ? 'active' : ''}">MSC Upload</a>`
+      // Integrity Office: Publishing Integrity Office staff only (IA-01).
+      : me.role === 'PIO' ? `<a href="/integrity" class="${active === 'integrity' ? 'active' : ''}" title="Quarantine queue, Restricted Accept, tools and communications">Integrity Office</a>`
       : `<a href="/dashboard" class="${active === 'dashboard' ? 'active' : ''}">${me.role === 'Reviewer' ? 'My assigned MSCs' : 'MSC Dashboard'}</a>`
         // Outline Tool: the reviewer's private notes. Reviewers only, never shown to Author or Editor.
         + (me.role === 'Reviewer' ? `<a href="/outline" class="${active === 'outline' ? 'active' : ''}" title="Your private review notes">Outline Tool</a>` : '')
@@ -214,7 +238,7 @@ const UEP = (() => {
       </div>
       <div class="mainbar">
         <div class="logo"><span class="name">Unified Editorial Platform</span><span class="tagline">ACS Publications · Editorial Office</span></div>
-        <span class="role">${esc(me.role)} view</span>
+        <span class="role">${esc(me.role === 'PIO' ? 'Publishing Integrity Office' : me.role)} view</span>
         <span class="spacer"></span>
         <nav>${nav}</nav>
       </div>`;
@@ -267,5 +291,5 @@ const UEP = (() => {
     img.closest('.jcover').classList.add('fallback');
   }
 
-  return { api, esc, fmtDate, fmtElapsed, scoreColor, toast, initTopbar, personIcon, avatar, personChip, roleLegend, journalCover, coverFallback, busy: UEPBusy.wrap };
+  return { me: null, deviceId, api, esc, fmtDate, fmtElapsed, scoreColor, toast, initTopbar, personIcon, avatar, personChip, roleLegend, journalCover, coverFallback, busy: UEPBusy.wrap };
 })();
