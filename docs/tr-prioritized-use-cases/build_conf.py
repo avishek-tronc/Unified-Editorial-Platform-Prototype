@@ -24,7 +24,7 @@ esc = lambda t: t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'
 
 
 def dep_cell(dep):
-    codes = [m for m in MODS if re.search(rf'\b{m}\b', dep)]
+    codes = sorted([m for m in MODS if re.search(rf'\b{m}\b', dep)], key=lambda m: re.search(rf'\b{m}\b', dep).start())
     icons = ' '.join(img(f'UEP-Icon-{m}.png', 18, m) for m in codes)
     return (icons + ' ' if icons else '') + esc(dep)
 
