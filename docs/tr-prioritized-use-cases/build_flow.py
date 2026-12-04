@@ -81,7 +81,7 @@ o.append('<defs>' + ''.join(
     f'<marker id="{k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{c}"/></marker>'
     for k, c in [("a", '#334155'), ("p", PUR), ("k", PNK), ("g", GRN), ("b", BLU)]) + '</defs>')
 o.append(f'<rect width="{W}" height="{H}" fill="#fff"/>')
-o.append(f'<text x="30" y="48" font-size="30" font-weight="800" fill="{INK}">Triage and Routing: End-to-End TO-BE Workflow</text>')
+o.append(f'<text x="30" y="48" font-size="30" font-weight="800" fill="{INK}">Triage and Routing: Proposed Workflow</text>')
 o.append(f'<text x="30" y="78" font-size="17" fill="{MUT}">How a manuscript moves through the 19 use cases. Each numbered box is the use case with the same number in the table.</text>')
 
 # ---------- setup band (UC 1) ----------

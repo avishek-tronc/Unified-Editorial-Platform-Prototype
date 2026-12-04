@@ -71,9 +71,9 @@ def build():
                  '<td><p /></td></tr>')
     t.append('</tbody></table>')
     o.append(''.join(t))
-    o.append('<h2>' + img('TR-UseCase-Workflow.png', 36, 'workflow icon') + ' <strong><span style="color: rgb(0,82,204);">2. High-level end-to-end TO-BE workflow</span></strong></h2>')
-    o.append('<ac:image ac:align="center" ac:layout="full-width" ac:alt="TR TO-BE end-to-end workflow"><ri:attachment ri:filename="TR-TO-BE-E2E-Workflow.png" /></ac:image>')
-    o.append('<p style="text-align: center;"><em>Figure TB-1: Triage and Routing, high-level end-to-end TO-BE workflow</em></p>')
+    o.append('<h2>' + img('TR-UseCase-Workflow.png', 36, 'workflow icon') + ' <strong><span style="color: rgb(0,82,204);">2. Triage and Routing: Proposed Workflow</span></strong></h2>')
+    o.append('<ac:image ac:align="center" ac:layout="full-width" ac:alt="Triage and Routing proposed workflow"><ri:attachment ri:filename="TR-TO-BE-E2E-Workflow.png" /></ac:image>')
+    o.append('<p style="text-align: center;"><em>Figure TB-1: Triage and Routing, proposed workflow</em></p>')
     steps = [
         ("Setup", "1", "Each journal's stages, roles, permissions and decision rights are configured once; these rules drive every later stage."),
         ("Triage", "2 to 5", "A manuscript ready for triage is flagged with its status (invited, resubmitted, transferred, special issue) (2), placed in a prioritized queue with the reason for each priority (3), and shown to the editor with decision-ready context (4) and scope, fit and related-research evidence (5)."),
