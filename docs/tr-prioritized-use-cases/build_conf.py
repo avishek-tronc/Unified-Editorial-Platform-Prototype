@@ -13,7 +13,7 @@ STAGE_LOZ = {"TRI": "Blue", "ASG": "Purple", "TRF": "Red", "GOV": "Green"}
 def loz(title, colour, subtle=False):
     sub = '<ac:parameter ac:name="subtle">true</ac:parameter>' if subtle else ''
     return (f'<ac:structured-macro ac:name="status" ac:schema-version="1" ac:macro-id="{uuid.uuid4()}">{sub}'
-            f'<ac:parameter ac:name="colour">{colour}</ac:parameter><ac:parameter ac:name="title">{title}</ac:parameter></ac:structured-macro>')
+            f'<ac:parameter ac:name="colour">{colour}</ac:parameter><ac:parameter ac:name="title">{title.replace("&", "&amp;")}</ac:parameter></ac:structured-macro>')
 
 
 def img(fn, h, alt=''):
