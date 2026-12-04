@@ -400,6 +400,38 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.ok(!(await call('GET', `/api/mscs/${row.id}/pio`)).body.messages.some(x => x.pioOnly), 'PIO-only note not shown to the editor');
     step('Editors see the re-activated MSC, and PIO-only tool results and notes stay hidden (IA-03, IA-09, IA-10)');
 
+    // Editorial Assistant chatbot: Editors only, answers the six sample questions from live data.
+    for (const role of ['Author', 'PIO']) {
+      await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role });
+      assert.strictEqual((await call('POST', '/api/assistant/ask', { q: 'Which Editor is overloaded?' })).status, 403, `${role} cannot use the assistant`);
+      assert.strictEqual((await call('GET', '/api/assistant/kb')).status, 403);
+    }
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Reviewer', reviewerId: profiles[0].id });
+    assert.strictEqual((await call('POST', '/api/assistant/ask', { q: 'hi' })).status, 403, 'Reviewer cannot use the assistant');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
+    const kbRes = await call('GET', '/api/assistant/kb');
+    assert.strictEqual(kbRes.body.samples.length, 6);
+    const samples = {
+      "How many MSC's have been received today?": 'received_today',
+      'How may are review complete and Review in Progress': 'review_status',
+      'What is the current throughput of the system': 'throughput',
+      'Which Editor is overloaded': 'overloaded',
+      'Which Editor is underloaded': 'underloaded',
+      'What is the area of Potential delay in the critical path that needs to be addressed': 'critical_path',
+      'who has spare capacity among editors': 'underloaded',
+      'where is the bottleneck': 'critical_path'
+    };
+    for (const [q, intent] of Object.entries(samples)) {
+      const r = await call('POST', '/api/assistant/ask', { q, tzOffset: 0 });
+      assert.strictEqual(r.status, 200);
+      assert.strictEqual(r.body.intent, intent, `"${q}" -> ${r.body.intent}`);
+      assert.ok(r.body.text && r.body.title);
+    }
+    const look = await call('POST', '/api/assistant/ask', { q: `status of ${row.id}` });
+    assert.strictEqual(look.body.intent, 'msc_lookup');
+    assert.ok(look.body.title.startsWith(row.id));
+    step(`Editorial Assistant (Editors only) answers the 6 sample questions from a ${kbRes.body.entries.length}-entry knowledge base; Author, Reviewer and PIO get 403`);
+
     console.log('\nAll smoke tests passed.');
   } catch (e) {
     console.error('\n✗ Smoke test failed:', e.message);

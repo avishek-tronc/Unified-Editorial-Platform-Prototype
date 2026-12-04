@@ -117,6 +117,8 @@ Two or more critical issues cap the score at 5.
 * **Today's MSC processing status** panel at the top right: total MSCs received today, pending (Open & In Progress) and complete (processing complete & decision made). It follows the active filters.
 * **MSC analysis** column: **🔍 Analyse** opens a modal overlay (background disabled) with three tabs: **MSC Summary**, **MSC Integrity Check** (same rules as the Author upload page, 1–10 score with PASS/FAIL and reviewer guidance) and **Journal Fitment** (% compatibility with the journal the author chose, plus feedback). Picked points are appended to the MSC's general feedback once the review is open with an accepted reviewer.
 
+* **Editorial Assistant (chatbot), Editors only:** a floating assistant (🤖, bottom right) answers questions about the live dashboard data and gives a next-step *Direction*. It opens with the six sample questions (MSCs received today; Review Complete vs In Progress; current throughput; overloaded editor; underloaded editor; potential delay on the critical path) and understands other phrasings, typos, an MSC ID (`status of 1105`), an editor's name and a journal (`delayed MSCs in JACS`). Answers carry stat tiles, bars with avatars, MSC links and buttons that filter the dashboard table (*Editorial Assistant view*). The **📖 Knowledge base** button lists all 19 entries by topic, also in [docs/EDITORIAL_ASSISTANT_KNOWLEDGE_BASE.md](docs/EDITORIAL_ASSISTANT_KNOWLEDGE_BASE.md). Voice input where the browser supports it; the conversation is kept for the browser tab. Authors, Reviewers and the Integrity Office never get the script's UI, and the API returns 403 for them. Code: `src/assistant-kb.js` (knowledge base), `src/assistant.js` (matching + answers), `public/js/editor-assistant.js`, `public/css/assistant.css`.
+
 ### Reviewer view (`/dashboard`, `/review/:id`)
 * After login the reviewer lands on **My assigned MSCs**: the same dashboard, listing **only the MSCs assigned to that reviewer** (unassigned MSCs and other reviewers' MSCs are hidden, also at API level).
 * The **KPIs & Metrics** panel and the reviewer lookup column are Editor-only; the reviewer keeps the KPI tiles, today's status panel, journal selector, filters and MSC analysis.
@@ -215,6 +217,7 @@ docs/screenshots/     Screenshots of the prototype
 | `POST/PUT/DELETE /api/mscs/:id/annotations[/:aid]`, `PUT …/feedback` | Editor | Annotations (highlights take a `color`) and general feedback |
 | `GET /api/mscs/:id/analysis` | Editor | MSC analysis for the reviewer: summary, integrity check, journal fitment |
 | `POST /api/mscs/:id/decision` | Editor | Final decision (Accept / Assign to PE blocked by Restricted Accept) |
+| `GET /api/assistant/kb`, `POST /api/assistant/ask` `{q, tzOffset}` | Editor | Editorial Assistant knowledge base and answers |
 | `GET /api/pio/overview`, `GET /api/pio/mscs/:id` | PIO | Integrity Office queue, counts, config and MSC detail |
 | `POST /api/pio/mscs/:id/{quarantine,release,publisher-reject,restrict-accept,run-tools,reactivate,linked,flag-status}` | PIO | Integrity Office actions |
 | `PUT /api/pio/config`, `POST/DELETE /api/pio/watchlist…`, `GET /api/pio/export/nerds?format=csv` | PIO | Tool settings, quarantine rules, watch-lists, NERDS feed |
