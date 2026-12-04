@@ -77,10 +77,14 @@
     render();
     if (dayView) $('mscTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => setDayView(b.dataset.day)));
+  document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { assistView = null; setDayView(b.dataset.day); }));
+
+  // List of MSC IDs opened from the Editor Assistant (chatbot), e.g. "MSCs at the bottleneck stage".
+  let assistView = null; // { label, ids: Set }
 
   function filtered(opts = {}) {
-    const rows = filteredBase();
+    let rows = filteredBase();
+    if (assistView && !opts.skipDay) rows = rows.filter(m => assistView.ids.has(m.id));
     const def = !opts.skipDay && dayViewDef(dayView);
     return def ? rows.filter(m => isToday(m) && def.test(m)) : rows;
   }
@@ -449,7 +453,11 @@
     $('dayDecisions').querySelectorAll('[data-dayd]').forEach(b => b.addEventListener('click', () => setDayView(b.dataset.dayd)));
     document.querySelectorAll('.day-legend[data-day]').forEach(b => { b.classList.toggle('on', dayView === b.dataset.day); b.setAttribute('aria-pressed', dayView === b.dataset.day); });
     const def = dayViewDef(dayView);
-    $('dayFilterNote').classList.toggle('hidden', !def);
+    $('dayFilterNote').classList.toggle('hidden', !def && !assistView);
+    if (assistView && !def) {
+      $('dayFilterNote').innerHTML = `<span class="ea-note-ico" aria-hidden="true">🤖</span> Editorial Assistant view: <b>${esc(assistView.label)}</b> (${assistView.ids.size} MSC${assistView.ids.size === 1 ? '' : 's'}). <a href="#" id="clearAssist">Show all MSCs</a>`;
+      $('clearAssist').addEventListener('click', e => { e.preventDefault(); assistView = null; page = 1; render(); });
+    }
     if (def) {
       $('dayFilterNote').innerHTML = `Showing only MSCs <b>${esc(def.label)}</b> (from Today's MSC processing status). <a href="#" id="clearDay">Show all MSCs</a>`;
       $('clearDay').addEventListener('click', e => { e.preventDefault(); setDayView(dayView); });
@@ -484,7 +492,25 @@
   function clearFilters() {
     document.querySelectorAll('#filters input, #filters select').forEach(el => { el.value = ''; });
     dayView = null;
+    assistView = null;
   }
+
+  // Hook for the Editor Assistant: applies a view (filters, tab, today's status, or an MSC ID list) to the table.
+  window.UEPDashboard = {
+    applyView(v = {}) {
+      clearFilters();
+      Object.entries(v.filters || {}).forEach(([id, val]) => { if ($(id)) $(id).value = val; });
+      if (v.ids) assistView = { label: v.label || 'selected by the assistant', ids: new Set(v.ids) };
+      if (v.tab) {
+        tab = v.tab;
+        document.querySelectorAll('#mscTabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+      }
+      page = 1;
+      if (v.day) { dayView = null; setDayView(v.day); return; }
+      render();
+      $('mscTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   document.querySelectorAll('#filters input, #filters select').forEach(el => el.addEventListener(el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change', () => { page = 1; render(); }));
   document.querySelectorAll('#mscTabs button').forEach(b => b.addEventListener('click', () => {

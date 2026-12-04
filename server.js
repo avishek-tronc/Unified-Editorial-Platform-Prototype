@@ -23,6 +23,7 @@ const { buildTemplate } = require('./src/template');
 const { JOURNALS, getJournal } = require('./src/journals');
 const service = require('./src/service');
 const { buildOutline } = require('./src/outline');
+const assistant = require('./src/assistant');
 const editorDirectory = require('./src/editor-directory');
 const usage = require('./src/usage');
 const analysis = require('./src/analysis');
@@ -401,6 +402,14 @@ app.get('/api/editor/mscs', requireRole('Editor', 'Reviewer'), (req, res) => {
     mscs: db.mscs.filter(m => !pio.hiddenFromEditors(m) && (!reviewerId || m.assignedReviewer === reviewerId))
       .map(service.dashboardRow).sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
   });
+});
+
+// Editor Assistant (dashboard chatbot): Editors only. Authors, Reviewers and the Integrity Office get 403.
+app.get('/api/assistant/kb', requireRole('Editor'), (req, res) => res.json(assistant.kb()));
+app.post('/api/assistant/ask', requireRole('Editor'), (req, res) => {
+  const { q, tzOffset } = req.body || {};
+  if (!String(q || '').trim()) return res.status(400).json({ error: 'Type a question.' });
+  res.json(assistant.ask({ q, tzOffset: Number(tzOffset) }));
 });
 
 // Editorial Team directory data (Editors only).
