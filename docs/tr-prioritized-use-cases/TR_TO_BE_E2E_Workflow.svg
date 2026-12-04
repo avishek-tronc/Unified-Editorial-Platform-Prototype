@@ -60,7 +60,7 @@
   <path d="M4 9h2" />
   <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" />
 </g>
-<text x="334" y="443.95" font-size="17" font-weight="600" fill="#0f172a">Prioritised queue, with</text>
+<text x="334" y="443.95" font-size="17" font-weight="600" fill="#0f172a">Prioritized queue, with</text>
 <text x="334" y="463.95" font-size="17" font-weight="600" fill="#0f172a">the reason for each item</text>
 <path d="M410 496 V522" fill="none" stroke="#334155" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#a)"/>
 <rect x="236" y="524" width="348" height="92" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>

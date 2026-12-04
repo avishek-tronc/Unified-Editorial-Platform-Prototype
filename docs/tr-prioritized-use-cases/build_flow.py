@@ -109,7 +109,7 @@ TX = 220
 lane(TX, LY, 380, LH, 'TRI', 'inbox')
 arrow(f'M180 {MID} H{TX-4}')
 tri = [(2, ["Flag status: invited,", "resubmitted, transferred,", "special issue"]),
-       (3, ["Prioritised queue, with", "the reason for each item"]),
+       (3, ["Prioritized queue, with", "the reason for each item"]),
        (4, ["Decision-ready context", "in one view"]),
        (5, ["Scope, fit and related-", "research evidence"])]
 ty0, TH, TG = LY + 74, 92, 30
