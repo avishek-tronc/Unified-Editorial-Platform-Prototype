@@ -13,7 +13,7 @@ for sl, t, *_, st, ic in UC + [('Workflow', '', '', '', '', '', 'TRI', 'workflow
            f'<rect width="96" height="96" rx="22" fill="{col}"/>'
            f'<g transform="translate(22,22) scale(2.1667)" fill="none" stroke="#fff" stroke-width="2.1" '
            f'stroke-linecap="round" stroke-linejoin="round">{inner}</g></svg>')
-    p = os.path.abspath(f'icons/TR-UC-{sl}.svg'); open(p, 'w').write(out)
+    p = os.path.abspath(f'icons/TR-UseCase-{sl}.svg'); open(p, 'w').write(out)
     jobs.append([p, p[:-4] + '.png'])
 json.dump(jobs, open('/tmp/icon_jobs.json', 'w'))
 subprocess.run(['node', '-e', """
