@@ -291,5 +291,41 @@ const UEP = (() => {
     img.closest('.jcover').classList.add('fallback');
   }
 
-  return { me: null, deviceId, api, esc, fmtDate, fmtElapsed, scoreColor, toast, initTopbar, personIcon, avatar, personChip, roleLegend, journalCover, coverFallback, busy: UEPBusy.wrap };
+
+  // ---- Final decisions: one colour + icon per decision, used on every page ----
+  const DEC_SVG = {
+    Accept: '<path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    Reject: '<path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
+    Revise: '<path d="M4 20h4.5L19 9.5 14.5 5 4 15.5V20z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12.5 7l4.5 4.5" stroke="currentColor" stroke-width="2.2"/>',
+    'Assign to PE': '<circle cx="9" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19.5c.6-3.4 3-5.3 6-5.3 1.4 0 2.6.4 3.6 1.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14.5 17.5h6.5M18.2 14.6l2.9 2.9-2.9 2.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    Transfer: '<path d="M4 8h13M14 4.8L17.2 8 14 11.2M20 16H7M10 12.8L6.8 16l3.2 3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    Pending: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
+  };
+  const DECISION_META = {
+    Accept: { cls: 'accept', label: 'Accept', color: '#12805c' },
+    Reject: { cls: 'reject', label: 'Reject', color: '#c0392b' },
+    Revise: { cls: 'revise', label: 'Revise', color: '#b45309' },
+    'Assign to PE': { cls: 'pe', label: 'Assign to PE', color: '#0e6a7d' },
+    Transfer: { cls: 'transfer', label: 'Transfer', color: '#6d3fc0' },
+    Pending: { cls: 'pending', label: 'Pending', color: '#7b8496' }
+  };
+  /** Inline SVG icon for a decision (inherits the text colour). */
+  function decisionIcon(type, size = 14) {
+    const svg = DEC_SVG[type] || DEC_SVG.Pending;
+    return `<svg class="dec-ico" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`;
+  }
+  /** Coloured decision badge with icon, e.g. decisionBadge('Revise', ' (Minor)'). */
+  function decisionBadge(type, extra = '', opts = {}) {
+    const meta = DECISION_META[type] || DECISION_META.Pending;
+    const text = opts.label || meta.label;
+    return `<span class="dec-badge dec-${meta.cls}" title="${esc(opts.title || `Final decision: ${text}${extra}`)}">${decisionIcon(type, 13)}<span>${esc(text)}${esc(extra)}</span></span>`;
+  }
+  /** Inner HTML for a decision choice button / radio label. */
+  function decisionChoice(type, label, suffix = '') {
+    return `<span class="dec-choice-ico">${decisionIcon(type, 18)}</span><span>${label || esc((DECISION_META[type] || {}).label || type).toUpperCase()}${suffix}</span>`;
+  }
+  /** Journal acronym (e.g. JACS) for compact tables; full name stays in tooltips. */
+  function journalAcronym(j) { return j ? (j.acronym || j.shortName || j.id) : ''; }
+
+  return { me: null, deviceId, api, esc, fmtDate, fmtElapsed, scoreColor, toast, initTopbar, personIcon, avatar, personChip, roleLegend, journalCover, coverFallback, decisionIcon, decisionBadge, decisionChoice, journalAcronym, DECISION_META, busy: UEPBusy.wrap };
 })();

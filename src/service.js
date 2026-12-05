@@ -622,6 +622,7 @@ function dashboardRow(m) {
     submittedAt: m.submittedAt,
     journalId: m.journalId,
     journalName: journal ? journal.shortName : m.journalId,
+    journalAcronym: journal ? (journal.acronym || journal.shortName) : m.journalId,
     integrityPassed: iv.passed,
     integrityScore: iv.score,
     integrityFlags: iv.validation ? { fail: iv.validation.counts.fail, flag: iv.validation.counts.flag } : null,
