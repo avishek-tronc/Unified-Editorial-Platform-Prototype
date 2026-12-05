@@ -5,6 +5,8 @@
   const mscId = decodeURIComponent(location.pathname.split('/').pop());
   const paper = $('paper');
   const journals = await api('/api/journals');
+  // Reviewers annotate and submit feedback; Editors read it and take the decision.
+  const IS_REVIEWER = !!(UEP.me && UEP.me.role === 'Reviewer');
   let msc;
 
   try {
@@ -32,12 +34,14 @@
       document.querySelector('.review-layout').classList.add('hidden');
       return;
     }
-    if (msc.reviewStatus !== 'Complete') msc = await api(`/api/mscs/${encodeURIComponent(mscId)}/start`, { method: 'POST' });
+    if (IS_REVIEWER && msc.reviewStatus !== 'Complete' && !msc.feedbackSubmitted) msc = await api(`/api/mscs/${encodeURIComponent(mscId)}/start`, { method: 'POST' });
   } catch (ex) {
     $('head').innerHTML = `<div class="alert error">${esc(ex.message)}</div>`;
     return;
   }
-  const readOnly = () => msc.reviewStatus === 'Complete';
+  // Feedback is editable by the assigned reviewer until it is submitted to the editor.
+  const readOnly = () => !IS_REVIEWER || msc.reviewStatus === 'Complete' || !!msc.feedbackSubmitted;
+  const typeLabel = t => (t === 'comment' ? 'note' : t);
   // ---------- highlight palette ----------
   const HL_COLORS = [
     { id: 'yellow', name: 'Yellow', hex: '#fff3a3' },
@@ -77,11 +81,11 @@
           <dt>Submitted</dt><dd>${fmtDate(msc.submittedAt)} <span class="pill ${msc.elapsedBand}">${fmtElapsed(msc.elapsedHours)}</span></dd>
           <dt>MSC validation</dt><dd><span class="pill ${msc.integrityPassed ? 'green' : 'red'}">${msc.integrityPassed ? 'PASSED' : 'FAILED'}</span> <b style="color:${scoreColor(msc.integrityScore)}">${msc.integrityScore}</b>/10${msc.integrityFlags ? ` · <span class="muted small">${msc.integrityFlags.fail} failed, ${msc.integrityFlags.flag} flagged clause(s)</span>` : ''} · fitment ${msc.fitmentIndex}/100</dd>
           <dt>People</dt><dd class="review-people">${msc.authorName ? UEP.personChip(msc.authorName, 'Author', 'Author') : ''}${UEP.personChip(msc.assignedEditor, 'Editor', 'Editor')}${msc.assignedReviewer ? UEP.personChip(msc.assignedReviewer, 'Reviewer', `Reviewer · ${esc(msc.assignedReviewerEmail)}`) : '<span class="pill amber">Reviewer unassigned</span>'}</dd>
-          <dt>Review</dt><dd><span class="pill ${msc.reviewStatus === 'Complete' ? 'green' : msc.reviewStatus === 'In Progress' ? 'amber' : 'blue'}">${msc.reviewStatus}</span> started ${fmtDate(msc.reviewStartAt)} · <b id="progressLabel">${msc.reviewProgress}%</b></dd>
+          <dt>Review</dt><dd><span class="pill ${msc.reviewStatus === 'Complete' ? 'green' : msc.reviewStatus === 'In Progress' ? 'amber' : 'blue'}">${msc.reviewStatus}</span> started ${fmtDate(msc.reviewStartAt)} · <b id="progressLabel">${msc.reviewProgress}%</b>${msc.decisionPending ? ' <span class="pill star-pill" title="The reviewer submitted the feedback; the editor\'s decision is pending">★ Review complete · decision pending</span>' : msc.feedbackSubmitted ? ` <span class="pill green" title="Reviewer feedback submitted">✓ Feedback submitted ${fmtDate(msc.feedbackSubmittedAt)}</span>` : ''}</dd>
           <dt>Revisions</dt><dd>${msc.revisions ? `Yes (${msc.revisions}) — version ${msc.versions.length}` : 'No'}</dd>
         </dl>
       </div>`;
-    $('openAnalysis').addEventListener('click', () => MscAnalysis.open(msc, { readOnly: readOnly(), onAddFeedback: addToGeneralFeedback }));
+    $('openAnalysis').addEventListener('click', () => MscAnalysis.open(msc, { readOnly: readOnly(), onAddFeedback: addToGeneralFeedback, transfer: transferOpt() }));
     $('immutableBar').innerHTML = `🔒 <b>Immutable manuscript</b> — version ${msc.versions.length}, ${esc(msc.fileName || '')} · SHA-256 <code title="${esc(msc.contentHash)}">${esc(msc.contentHash.slice(0, 16))}…</code> · annotations are stored separately`;
   }
 
@@ -143,7 +147,7 @@
         <blockquote>${esc(a.quote.length > 160 ? a.quote.slice(0, 160) + '…' : a.quote)}</blockquote>
         ${a.comment ? `<div>${esc(a.comment)}</div>` : ''}
         ${a.type === 'highlight' && !readOnly() ? `<div class="recolor small"><span class="muted">Colour</span>${HL_COLORS.map(c => `<button type="button" class="swatch ${c.id === hlColor(a) ? 'active' : ''}" data-recolor="${a.id}" data-hl="${c.id}" title="${c.name}" aria-label="Change to ${c.name}" style="background:${c.hex}"></button>`).join('')}</div>` : ''}
-        <div class="meta"><span class="pill ${a.type === 'comment' ? 'blue' : a.type === 'highlight' ? 'grey' : 'red'}" ${a.type === 'highlight' ? `style="background:${hlHex(hlColor(a))};color:#1d2433"` : ''}>${a.type}</span>
+        <div class="meta"><span class="pill ${a.type === 'comment' ? 'blue' : a.type === 'highlight' ? 'grey' : 'red'}" ${a.type === 'highlight' ? `style="background:${hlHex(hlColor(a))};color:#1d2433"` : ''}>${typeLabel(a.type)}</span>
           ${esc(a.author)} · ${fmtDate(a.createdAt)} ${a._found === false ? '<span class="pill grey">text not found</span>' : ''}
           <span class="spacer"></span>
           ${readOnly() ? '' : `<button class="ghost small" data-edit="${a.id}">${a.comment ? 'Edit' : 'Add note'}</button><button class="ghost small" data-del="${a.id}" style="color:var(--red)">Delete</button>`}
@@ -161,7 +165,7 @@
     $('annList').querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
       await api(`/api/mscs/${encodeURIComponent(msc.id)}/annotations/${b.dataset.del}`, { method: 'DELETE' });
       msc.annotations = msc.annotations.filter(a => a.id !== b.dataset.del);
-      renderPaper(); renderAnnList();
+      renderPaper(); renderAnnList(); markSaved();
     }));
     $('annList').querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
       const a = msc.annotations.find(x => x.id === b.dataset.edit);
@@ -171,7 +175,7 @@
       item.querySelector('.row button').addEventListener('click', async () => {
         const updated = await api(`/api/mscs/${encodeURIComponent(msc.id)}/annotations/${a.id}`, { method: 'PUT', body: { comment: item.querySelector('textarea').value } });
         Object.assign(a, updated);
-        renderPaper(); renderAnnList();
+        renderPaper(); renderAnnList(); markSaved();
       });
     }));
   }
@@ -229,8 +233,9 @@
     toolbar.classList.add('hidden');
     commentBox.classList.add('hidden');
     if (msc.reviewStatus === 'Open') msc.reviewStatus = 'In Progress';
-    renderPaper(); renderAnnList();
-    toast(`${type[0].toUpperCase() + type.slice(1)} added`);
+    if (type === 'comment') clearDraft();
+    renderPaper(); renderAnnList(); renderSubmit(); markSaved();
+    toast(`${typeLabel(type)[0].toUpperCase() + typeLabel(type).slice(1)} added · saved automatically`);
   }
 
   // keep the text selection while using the toolbar
@@ -252,6 +257,7 @@
       commentBox.style.left = toolbar.style.left;
       $('commentQuote').textContent = `“${pending.quote.slice(0, 120)}${pending.quote.length > 120 ? '…' : ''}”`;
       $('commentText').value = '';
+      saveDraft();
       toolbar.classList.add('hidden');
       commentBox.classList.remove('hidden');
       $('commentText').focus();
@@ -259,7 +265,8 @@
       try { await addAnnotation(act, ''); } catch (ex) { toast(ex.message); }
     }
   }));
-  $('commentCancel').addEventListener('click', () => commentBox.classList.add('hidden'));
+  $('commentCancel').addEventListener('click', () => { commentBox.classList.add('hidden'); clearDraft(); });
+  $('commentText').addEventListener('input', saveDraft);
   $('commentSave').addEventListener('click', async () => {
     const text = $('commentText').value.trim();
     if (!text) { $('commentText').focus(); return; }
@@ -268,11 +275,90 @@
 
   // ---------- general feedback ----------
   $('general').value = msc.generalFeedback || '';
-  async function saveGeneral() {
+  // ---------- auto-save: every change is stored on the server as it is made ----------
+  let dirty = false;
+  function markSaved(at) {
+    const t = at ? new Date(at) : new Date();
+    $('saveState').innerHTML = `<span class="autosave-ok">✓</span> All feedback saved automatically · ${esc(t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}`;
+  }
+  async function saveGeneral(opts = {}) {
     if (readOnly()) return;
-    await api(`/api/mscs/${encodeURIComponent(msc.id)}/feedback`, { method: 'PUT', body: { generalFeedback: $('general').value } });
-    msc.generalFeedback = $('general').value;
-    $('saveState').textContent = `Saved ${new Date().toLocaleTimeString()}`;
+    const value = $('general').value;
+    try {
+      const r = await api(`/api/mscs/${encodeURIComponent(msc.id)}/feedback`, { method: 'PUT', body: { generalFeedback: value }, keepalive: !!opts.keepalive });
+      msc.generalFeedback = value;
+      if ($('general').value === value) dirty = false;
+      markSaved(r.savedAt);
+      renderSubmit();
+    } catch (ex) {
+      $('saveState').innerHTML = `<span style="color:var(--red)">Not saved: ${esc(ex.message)}</span> — retrying when you type again`;
+      throw ex;
+    }
+  }
+  // Leaving the page (or closing the tab) flushes unsaved general feedback.
+  window.addEventListener('pagehide', () => { if (dirty && !readOnly()) saveGeneral({ keepalive: true }).catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty && !readOnly()) saveGeneral({ keepalive: true }).catch(() => {}); });
+
+  // A note being typed is kept as a draft in this browser until it is added.
+  const DRAFT_KEY = `uep.noteDraft.${msc.id}`;
+  function saveDraft() {
+    if (readOnly() || !pending) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ start: pending.start, end: pending.end, quote: pending.quote, text: $('commentText').value, at: Date.now() })); } catch { /* storage full */ }
+  }
+  function clearDraft() { localStorage.removeItem(DRAFT_KEY); $('draftNote').classList.add('hidden'); }
+  function offerDraft() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { d = null; }
+    if (!d || readOnly() || !d.quote) { $('draftNote').classList.add('hidden'); return; }
+    $('draftNote').innerHTML = `<b>Unfinished note</b> on “${esc(d.quote.slice(0, 90))}${d.quote.length > 90 ? '…' : ''}”${d.text ? `: <i>${esc(d.text.slice(0, 120))}</i>` : ''}
+      <div class="row" style="margin-top:6px;justify-content:flex-end"><button class="small secondary" id="draftDiscard">Discard</button><button class="small" id="draftResume">Continue this note</button></div>`;
+    $('draftNote').classList.remove('hidden');
+    $('draftDiscard').addEventListener('click', clearDraft);
+    $('draftResume').addEventListener('click', () => {
+      pending = { start: d.start, end: d.end, quote: d.quote };
+      const mark = [...textNodes(paper)].length ? paper : null;
+      commentBox.style.top = `${window.scrollY + (mark ? paper.getBoundingClientRect().top : 120) + 20}px`;
+      commentBox.style.left = `${window.scrollX + paper.getBoundingClientRect().left + 40}px`;
+      $('commentQuote').textContent = `“${d.quote.slice(0, 120)}${d.quote.length > 120 ? '…' : ''}”`;
+      $('commentText').value = d.text || '';
+      commentBox.classList.remove('hidden');
+      $('commentText').focus();
+    });
+  }
+
+  // ---------- submit the feedback to the editor (reviewer) ----------
+  function renderSubmit() {
+    const card = $('submitCard');
+    if (!IS_REVIEWER) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    const n = t => msc.annotations.filter(a => a.type === t).length;
+    const counts = `<span class="fb-count hl">🖍 ${n('highlight')} highlight${n('highlight') === 1 ? '' : 's'}</span><span class="fb-count nt">📝 ${n('comment')} note${n('comment') === 1 ? '' : 's'}</span><span class="fb-count ul">U̲ ${n('underline')} underline${n('underline') === 1 ? '' : 's'}</span>`;
+    if (msc.feedbackSubmitted || msc.reviewStatus === 'Complete') {
+      card.innerHTML = `<div class="fb-submit-head"><b>✓ Feedback submitted</b><span class="muted small">${fmtDate(msc.feedbackSubmittedAt || msc.completedAt)}</span></div>
+        <div class="fb-counts">${counts}</div>
+        <div class="small muted">${msc.finalDecision ? `The editor has taken the final decision on this MSC.` : 'The editor is reviewing your feedback and will take the decision (Accept, Reject, Revise or Transfer). Your feedback is now read-only.'}</div>`;
+      return;
+    }
+    const empty = !msc.annotations.length && !String($('general').value || '').trim();
+    card.innerHTML = `<div class="fb-submit-head"><b>Your feedback</b><span class="muted small">Draft · auto-saved</span></div>
+      <div class="fb-counts">${counts}</div>
+      <div class="small muted">As a reviewer you annotate and comment; the editor takes the decision. When you have finished, submit the feedback to the editor. After submitting, it can no longer be changed.</div>
+      <div id="submitConfirm" class="hidden alert warn small" style="margin:8px 0 0">Submit this feedback to the editor now? You will not be able to change it afterwards.
+        <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="small secondary" id="submitNo">Keep editing</button><button class="small" id="submitYes">Yes, submit</button></div></div>
+      <button id="submitFeedback" class="fb-submit-btn" ${empty ? 'disabled title="Add at least one highlight, note, underline or general feedback"' : ''}>Submit feedback to the editor</button>`;
+    $('submitFeedback').addEventListener('click', () => { $('submitConfirm').classList.remove('hidden'); $('submitFeedback').classList.add('hidden'); });
+    $('submitNo').addEventListener('click', () => { $('submitConfirm').classList.add('hidden'); $('submitFeedback').classList.remove('hidden'); });
+    $('submitYes').addEventListener('click', async () => {
+      $('submitYes').disabled = true;
+      try {
+        if (dirty) await saveGeneral();
+        const updated = await api(`/api/mscs/${encodeURIComponent(msc.id)}/submit-feedback`, { method: 'POST' });
+        msc = { ...updated, annotations: updated.annotations || msc.annotations };
+        clearDraft();
+        toast('✓ Feedback submitted to the editor', 4000);
+        renderAll();
+      } catch (ex) { toast(ex.message, 5000); $('submitYes').disabled = false; }
+    });
   }
   $('saveGeneral').addEventListener('click', saveGeneral);
   // Points picked in the MSC analysis overlay are appended to the general feedback.
@@ -284,7 +370,14 @@
     await saveGeneral();
   }
   let genTimer;
-  $('general').addEventListener('input', () => { $('saveState').textContent = 'Unsaved changes…'; clearTimeout(genTimer); genTimer = setTimeout(saveGeneral, 1500); });
+  $('general').addEventListener('input', () => { dirty = true; $('saveState').textContent = 'Saving…'; clearTimeout(genTimer); genTimer = setTimeout(() => saveGeneral().catch(() => {}), 1200); renderSubmitSoon(); });
+  let subTimer;
+  function renderSubmitSoon() { clearTimeout(subTimer); subTimer = setTimeout(() => { if (!$('submitConfirm') || $('submitConfirm').classList.contains('hidden')) renderSubmit(); }, 300); }
+
+  // ---------- continue where you left off (scroll position in this browser) ----------
+  const POS_KEY = `uep.reviewPos.${msc.id}`;
+  let posTimer;
+  paper.addEventListener('scroll', () => { clearTimeout(posTimer); posTimer = setTimeout(() => localStorage.setItem(POS_KEY, String(Math.round(paper.scrollTop))), 400); });
 
   // ---------- reading progress ----------
   let lastSent = msc.reviewProgress; let progTimer;
@@ -307,25 +400,30 @@
       const d = msc.decision;
       const cls = { Accept: 'ok', Reject: 'error', Transfer: 'info', Revise: 'warn', 'Assign to PE': 'info' }[d.type];
       const pe = (msc.publishingEditors || []).find(p => p.id === d.publishingEditorId);
-      pane.innerHTML = `<div class="alert ${cls}"><b>Final decision: ${d.type.toUpperCase()}${d.type === 'Revise' ? ` (${d.revisionType} revision)` : ''}${d.type === 'Transfer' ? ` → ${esc(jName(d.alternateJournalId))}` : ''}${d.type === 'Assign to PE' && pe ? ` → ${esc(pe.name)} (Publishing Editor)` : ''}</b><br>${esc(d.summary)}<div class="small" style="margin-top:4px">Decided ${fmtDate(d.decidedAt)}</div></div>
+      pane.innerHTML = `<div class="alert ${cls}"><b>Final decision: ${d.type.toUpperCase()}${d.type === 'Revise' ? ` (${d.revisionType} revision)` : ''}${d.type === 'Transfer' ? ` → ${esc(jName(d.alternateJournalId))}${d.transferStage ? ` <span class="small">(${esc(d.transferStage.toLowerCase())})</span>` : ''}` : ''}${d.type === 'Assign to PE' && pe ? ` → ${esc(pe.name)} (Publishing Editor)` : ''}</b><br>${esc(d.summary)}<div class="small" style="margin-top:4px">Decided ${fmtDate(d.decidedAt)}</div></div>
         ${d.type === 'Revise' ? `<p class="muted small">The MSC has been sent back to the author for revision. Feedback incorporation: <b>${esc(msc.feedbackStatus)}</b>.</p>` : ''}
         <a class="btn secondary" href="/dashboard">Back to dashboard</a>`;
       return;
     }
+    if (IS_REVIEWER) { pane.innerHTML = ''; return; }
     const fit = msc.integrity.fitment || { index: 0, scores: {} };
     const proposed = msc.alternates[0];
     // IA-05: Restricted Accept blocks Accept and Assign to PE while the PIO review runs.
     const restricted = !!(msc.pio && msc.pio.restrictedAccept);
     const lock = restricted ? 'disabled title="Accept is restricted by the Integrity Office (IA-05)"' : '';
+    // Accept, Reject, Revise and Assign to PE are taken on the reviewer's submitted feedback; Transfer at any time.
+    const waiting = !msc.feedbackSubmitted;
+    const wlock = waiting ? 'disabled title="Available once the reviewer submits the feedback"' : '';
     pane.innerHTML = `
-      <p class="muted small">Based on the review, record the final decision. Completing the decision closes the review.</p>
+      <p class="muted small">Review the reviewer's feedback (highlights, notes, underlines and general feedback) and record the final decision. The decision completes the MSC review.</p>
+      ${waiting ? `<div class="alert info small"><b>Waiting for the reviewer's feedback.</b> Accept, Reject and Revise open once the reviewer submits the feedback. A <b>Transfer</b> to another journal can be made at any time.</div>` : '<div class="alert ok small">★ The reviewer has submitted the feedback. Your decision is pending.</div>'}
       ${restricted ? `<div class="alert warn small"><b>🔒 Restricted Accept.</b> ${esc(msc.pio.restrictedAccept.reason)} Accept and Assign to PE are unavailable until the Integrity Office lifts the restriction.</div>` : ''}
       <div class="decision-opts">
-        <input type="radio" name="dec" id="dA" value="Accept" ${lock}><label for="dA" class="accept ${restricted ? 'locked' : ''}">ACCEPT${restricted ? ' 🔒' : ''}</label>
-        <input type="radio" name="dec" id="dR" value="Reject"><label for="dR" class="reject">REJECT</label>
+        <input type="radio" name="dec" id="dA" value="Accept" ${lock || wlock}><label for="dA" class="accept ${restricted || waiting ? 'locked' : ''}">ACCEPT${restricted ? ' 🔒' : ''}</label>
+        <input type="radio" name="dec" id="dR" value="Reject" ${wlock}><label for="dR" class="reject ${waiting ? 'locked' : ''}">REJECT</label>
         <input type="radio" name="dec" id="dT" value="Transfer"><label for="dT" class="transfer">TRANSFER</label>
-        <input type="radio" name="dec" id="dV" value="Revise"><label for="dV" class="revise">REVISE</label>
-        <input type="radio" name="dec" id="dP" value="Assign to PE" ${lock}><label for="dP" class="pe ${restricted ? 'locked' : ''}">ASSIGN TO PE (PUBLISHING EDITOR)${restricted ? ' 🔒' : ''}</label>
+        <input type="radio" name="dec" id="dV" value="Revise" ${wlock}><label for="dV" class="revise ${waiting ? 'locked' : ''}">REVISE</label>
+        <input type="radio" name="dec" id="dP" value="Assign to PE" ${lock || wlock}><label for="dP" class="pe ${restricted || waiting ? 'locked' : ''}">ASSIGN TO PE (PUBLISHING EDITOR)${restricted ? ' 🔒' : ''}</label>
       </div>
 
       <div id="peOpts" class="hidden">
@@ -379,7 +477,6 @@
       if (type === 'Transfer') body.alternateJournalId = alt.value;
       if (type === 'Assign to PE') body.publishingEditorId = $('peSelect').value;
       try {
-        await saveGeneral();
         const updated = await api(`/api/mscs/${encodeURIComponent(msc.id)}/decision`, { method: 'POST', body });
         msc = { ...updated, annotations: msc.annotations };
         toast(`Decision recorded: ${type}`);
@@ -412,7 +509,19 @@
     const f = $('integrityPane').querySelector('[data-clfilter="open"]');
     if (f && (msc.integrity.validation || {}).counts && (msc.integrity.validation.counts.flag + msc.integrity.validation.counts.fail)) f.click();
     const b = $('openIntegrityModal');
-    if (b) b.addEventListener('click', () => MscAnalysis.open(msc, { tab: 'integrity', readOnly: readOnly(), onAddFeedback: addToGeneralFeedback }));
+    if (b) b.addEventListener('click', () => MscAnalysis.open(msc, { tab: 'integrity', readOnly: readOnly(), onAddFeedback: addToGeneralFeedback, transfer: transferOpt() }));
+  }
+
+  // Editor: Transfer decision from the MSC analysis (any stage of the review).
+  function transferOpt() {
+    if (IS_REVIEWER || msc.reviewStatus === 'Complete') return null;
+    return {
+      onTransfer: async (journalId, summary) => {
+        const updated = await api(`/api/mscs/${encodeURIComponent(msc.id)}/decision`, { method: 'POST', body: { type: 'Transfer', alternateJournalId: journalId, summary } });
+        msc = { ...updated, annotations: msc.annotations };
+        renderAll();
+      }
+    };
   }
 
   function showTab(name) {
@@ -440,13 +549,25 @@
     renderDecision();
     renderIntegrity();
     wireIntegrity();
+    renderSubmit();
     const ro = readOnly();
     $('general').disabled = ro;
     $('saveGeneral').classList.toggle('hidden', ro);
     $('howto').classList.toggle('hidden', ro);
+    $('decisionTabBtn').classList.toggle('hidden', IS_REVIEWER);
     $('readonlyNote').classList.toggle('hidden', !ro);
-    $('readonlyNote').textContent = 'The review of this MSC is complete. Annotations and feedback are read-only.';
+    $('readonlyNote').textContent = msc.reviewStatus === 'Complete' ? 'The review of this MSC is complete. Annotations and feedback are read-only.'
+      : !IS_REVIEWER ? (msc.feedbackSubmitted ? `The reviewer submitted this feedback on ${fmtDate(msc.feedbackSubmittedAt)}. Read it here and record your decision on the Decision tab.` : 'Annotations and feedback are added by the reviewer. They are shown here as the reviewer saves them; the decision opens once the reviewer submits the feedback (Transfer is available at any time).')
+      : 'Your feedback has been submitted to the editor and is read-only.';
     if (ro) toolbar.classList.add('hidden');
+    if (!ro && msc.feedbackSavedAt) markSaved(msc.feedbackSavedAt);
+    offerDraft();
   }
   renderAll();
+  // Continue where the reviewer left off
+  const savedPos = Number(localStorage.getItem(`uep.reviewPos.${msc.id}`));
+  if (IS_REVIEWER && savedPos > 200 && !readOnly()) {
+    paper.scrollTop = savedPos;
+    toast('Continuing where you left off · your feedback so far is restored', 3500);
+  }
 })();

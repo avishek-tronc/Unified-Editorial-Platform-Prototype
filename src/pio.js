@@ -305,6 +305,7 @@ function reactivate(msc, by, reason) {
   msc.reviewProgress = 0;
   msc.completedAt = null;
   msc.feedbackStatus = null;
+  msc.reviewSubmittedAt = null;
   if (msc.annotations && msc.annotations.length) {
     msc.archivedAnnotations = (msc.archivedAnnotations || []).concat(msc.annotations.map(a => ({ ...a, version: msc.versions.length })));
   }

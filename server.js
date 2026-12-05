@@ -448,6 +448,7 @@ app.post('/api/editor/mscs/:id/assign', requireRole('Editor'), (req, res) => {
   const msc = db.mscs.find(m => m.id === req.params.id);
   if (!msc) return res.status(404).json({ error: 'MSC not found' });
   if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'Review is complete; the reviewer can no longer be changed.' });
+  if (msc.reviewSubmittedAt) return res.status(409).json({ error: 'The reviewer has submitted the feedback; the reviewer can no longer be changed.' });
   const option = service.suggestReviewers(msc).find(r => r.id === (req.body || {}).reviewerId);
   if (!option) return res.status(404).json({ error: 'Reviewer not found' });
   if (!option.available && !option.current) return res.status(409).json({ error: `${option.name} is not available: ${option.reason}.` });
@@ -506,6 +507,16 @@ function requireReviewable(msc, res) {
   return true;
 }
 
+/** Annotation and feedback changes: the assigned reviewer only, until the feedback is submitted. */
+function requireEditableFeedback(msc, res) {
+  if (!requireReviewable(msc, res)) return false;
+  if (msc.reviewSubmittedAt) {
+    res.status(409).json({ error: 'The reviewer feedback for this MSC has been submitted; it is read-only.' });
+    return false;
+  }
+  return true;
+}
+
 function reviewerName(msc, req) {
   const r = store.get().reviewers.find(x => x.id === msc.assignedReviewer);
   return r ? r.name : req.session.user.displayName;
@@ -538,10 +549,11 @@ app.get('/api/mscs/:id/analysis', requireRole('Editor', 'Reviewer'), (req, res, 
   } catch (e) { next(e); }
 });
 
-app.post('/api/mscs/:id/start', requireRole('Editor', 'Reviewer'), (req, res) => {
+// The review starts when the reviewer opens the MSC (Open → In Progress).
+app.post('/api/mscs/:id/start', requireRole('Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
   if (!msc || !requireReviewable(msc, res)) return;
-  if (msc.reviewStatus === 'Open') {
+  if (msc.reviewStatus === 'Open' && !msc.reviewSubmittedAt) {
     msc.reviewStatus = 'In Progress';
     msc.reviewStartAt = msc.reviewStartAt || new Date().toISOString();
     msc.reviewProgress = Math.max(msc.reviewProgress, 5);
@@ -551,9 +563,9 @@ app.post('/api/mscs/:id/start', requireRole('Editor', 'Reviewer'), (req, res) =>
   res.json(payloadFor(req, msc));
 });
 
-app.post('/api/mscs/:id/progress', requireRole('Editor', 'Reviewer'), (req, res) => {
+app.post('/api/mscs/:id/progress', requireRole('Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
-  if (!msc || !requireReviewable(msc, res)) return;
+  if (!msc || !requireEditableFeedback(msc, res)) return;
   const pct = Math.round(Number((req.body || {}).percent));
   if (Number.isFinite(pct)) {
     // reading progress counts up to 90%; the decision completes the review
@@ -563,9 +575,9 @@ app.post('/api/mscs/:id/progress', requireRole('Editor', 'Reviewer'), (req, res)
   res.json({ reviewProgress: msc.reviewProgress });
 });
 
-app.post('/api/mscs/:id/annotations', requireRole('Editor', 'Reviewer'), (req, res) => {
+app.post('/api/mscs/:id/annotations', requireRole('Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
-  if (!msc || !requireReviewable(msc, res)) return;
+  if (!msc || !requireEditableFeedback(msc, res)) return;
   const { type, start, end, quote, comment, color } = req.body || {};
   if (!['highlight', 'underline', 'comment'].includes(type)) return res.status(400).json({ error: 'Invalid annotation type' });
   if (!quote || typeof quote !== 'string') return res.status(400).json({ error: 'Select some text to annotate' });
@@ -582,6 +594,7 @@ app.post('/api/mscs/:id/annotations', requireRole('Editor', 'Reviewer'), (req, r
     createdAt: new Date().toISOString()
   };
   msc.annotations.push(a);
+  msc.feedbackSavedAt = a.createdAt;
   usage.audit(req, 'review.annotation', { mscId: msc.id, type, annotationId: a.id });
   if (msc.reviewStatus === 'Open') {
     msc.reviewStatus = 'In Progress';
@@ -591,9 +604,9 @@ app.post('/api/mscs/:id/annotations', requireRole('Editor', 'Reviewer'), (req, r
   res.json(a);
 });
 
-app.put('/api/mscs/:id/annotations/:aid', requireRole('Editor', 'Reviewer'), (req, res) => {
+app.put('/api/mscs/:id/annotations/:aid', requireRole('Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
-  if (!msc || !requireReviewable(msc, res)) return;
+  if (!msc || !requireEditableFeedback(msc, res)) return;
   const a = msc.annotations.find(x => x.id === req.params.aid);
   if (!a) return res.status(404).json({ error: 'Annotation not found' });
   const body = req.body || {};
@@ -603,39 +616,81 @@ app.put('/api/mscs/:id/annotations/:aid', requireRole('Editor', 'Reviewer'), (re
     a.color = body.color;
   }
   a.updatedAt = new Date().toISOString();
+  msc.feedbackSavedAt = a.updatedAt;
   store.save();
   res.json(a);
 });
 
-app.delete('/api/mscs/:id/annotations/:aid', requireRole('Editor', 'Reviewer'), (req, res) => {
+app.delete('/api/mscs/:id/annotations/:aid', requireRole('Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
-  if (!msc || !requireReviewable(msc, res)) return;
+  if (!msc || !requireEditableFeedback(msc, res)) return;
   const before = msc.annotations.length;
   msc.annotations = msc.annotations.filter(x => x.id !== req.params.aid);
   if (msc.annotations.length === before) return res.status(404).json({ error: 'Annotation not found' });
+  msc.feedbackSavedAt = new Date().toISOString();
   store.save();
   res.json({ ok: true });
 });
 
-app.put('/api/mscs/:id/feedback', requireRole('Editor', 'Reviewer'), (req, res) => {
+app.put('/api/mscs/:id/feedback', requireRole('Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
-  if (!msc || !requireReviewable(msc, res)) return;
+  if (!msc || !requireEditableFeedback(msc, res)) return;
   const body = req.body || {};
   // append: points added from the dashboard's MSC analysis overlay
   const text = String(body.generalFeedback || '');
   msc.generalFeedback = (body.append && msc.generalFeedback ? `${msc.generalFeedback.replace(/\s+$/, '')}\n\n${text}` : text).slice(0, 20000);
+  msc.feedbackSavedAt = new Date().toISOString();
+  if (msc.reviewStatus === 'Open' && msc.generalFeedback.trim()) {
+    msc.reviewStatus = 'In Progress';
+    msc.reviewStartAt = msc.reviewStartAt || msc.feedbackSavedAt;
+  }
   store.save();
-  res.json({ ok: true });
+  res.json({ ok: true, savedAt: msc.feedbackSavedAt });
 });
 
-app.post('/api/mscs/:id/decision', requireRole('Editor', 'Reviewer'), (req, res) => {
+// The reviewer submits the feedback (highlights, notes, underlines, general feedback) to the editor.
+// The reviewer takes no decision: the editor reviews the feedback and decides.
+app.post('/api/mscs/:id/submit-feedback', requireRole('Reviewer'), (req, res) => {
   const msc = findMsc(req, res);
-  if (!msc || !requireReviewable(msc, res)) return;
+  if (!msc || !requireEditableFeedback(msc, res)) return;
+  if (!msc.annotations.length && !String(msc.generalFeedback || '').trim()) {
+    return res.status(400).json({ error: 'Add at least one highlight, note, underline or general feedback before submitting.' });
+  }
+  const now = new Date().toISOString();
+  msc.reviewSubmittedAt = now;
+  msc.reviewStatus = 'In Progress';
+  msc.reviewStartAt = msc.reviewStartAt || now;
+  msc.reviewProgress = Math.max(msc.reviewProgress, 95);
+  store.save();
+  usage.audit(req, 'review.feedback-submitted', { mscId: msc.id, reviewerId: msc.assignedReviewer, annotations: msc.annotations.length });
+  res.json(payloadFor(req, msc));
+});
+
+// Consolidated reviewer feedback for the editor (dashboard control): highlights, notes, underlines.
+app.get('/api/editor/mscs/:id/feedback', requireRole('Editor'), (req, res) => {
+  const msc = findMsc(req, res);
+  if (!msc) return;
+  if (!msc.reviewSubmittedAt) return res.status(409).json({ error: !msc.assignedReviewer ? 'No reviewer has been assigned to this MSC.' : 'The reviewer has not submitted the feedback yet.' });
+  res.json(service.consolidatedFeedback(msc));
+});
+
+/**
+ * Final decision: the Editor's call. Transfer to another journal can be made at
+ * any stage (before reviewer assignment, during the review or after it).
+ * Accept, Reject, Revise and Assign to PE need the reviewer's submitted feedback.
+ */
+app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
+  const msc = findMsc(req, res);
+  if (!msc) return;
+  if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'The review of this MSC is complete; a decision has already been taken.' });
   const { type, revisionType, alternateJournalId, publishingEditorId, summary } = req.body || {};
   if (!service.DECISIONS.includes(type)) return res.status(400).json({ error: 'Choose a decision: Accept, Reject, Transfer, Revise or Assign to PE.' });
   // IA-05: Restricted Accept — the MSC can't be accepted while the PIO review runs.
   if (['Accept', 'Assign to PE'].includes(type) && pio.restrictedAccept(msc)) {
     return res.status(409).json({ error: 'Accept is restricted on this MSC while the Publishing Integrity Office reviews it. You can keep working with the reviewers, or choose another decision.' });
+  }
+  if (type !== 'Transfer' && !msc.reviewSubmittedAt) {
+    return res.status(409).json({ error: !msc.assignedReviewer ? 'Assign a reviewer first: Accept, Reject and Revise are taken on the reviewer’s feedback. A Transfer can be made at any time.' : 'The reviewer has not submitted the feedback yet. Accept, Reject and Revise are taken once the feedback is submitted; a Transfer can be made at any time.' });
   }
   if (type === 'Assign to PE') {
     if (!service.peName(publishingEditorId)) return res.status(400).json({ error: 'Select the Publishing Editor (PE) to assign the MSC to.' });
@@ -650,6 +705,12 @@ app.post('/api/mscs/:id/decision', requireRole('Editor', 'Reviewer'), (req, res)
     return res.status(400).json({ error: 'An alternate journal can only be selected when the decision is Transfer.' });
   }
   const now = new Date().toISOString();
+  const stage = service.transferStage(msc);
+  // A transfer before the review starts withdraws a pending reviewer invitation.
+  if (type === 'Transfer' && msc.invitation && msc.invitation.status === 'Pending') {
+    msc.invitation.status = 'Withdrawn';
+    msc.invitation.respondedAt = now;
+  }
   msc.decision = {
     type,
     revisionType: type === 'Revise' ? revisionType : null,
@@ -657,7 +718,8 @@ app.post('/api/mscs/:id/decision', requireRole('Editor', 'Reviewer'), (req, res)
     publishingEditorId: type === 'Assign to PE' ? publishingEditorId : null,
     summary: String(summary).slice(0, 8000),
     decidedAt: now,
-    decidedBy: msc.assignedReviewer || req.session.user.displayName
+    decidedBy: msc.assignedEditor || req.session.user.displayName,
+    transferStage: type === 'Transfer' ? stage : null
   };
   msc.decisionHistory.push({ ...msc.decision, version: msc.versions.length });
   msc.reviewStatus = 'Complete';
@@ -667,7 +729,7 @@ app.post('/api/mscs/:id/decision', requireRole('Editor', 'Reviewer'), (req, res)
   msc.feedbackStatus = type === 'Revise' ? 'In Progress' : msc.feedbackStatus;
   if (type === 'Transfer') msc.transferredFrom = msc.journalId;
   store.save();
-  usage.audit(req, 'review.decision', { mscId: msc.id, decision: type, revisionType: msc.decision.revisionType, alternateJournalId: msc.decision.alternateJournalId, publishingEditorId: msc.decision.publishingEditorId });
+  usage.audit(req, 'review.decision', { mscId: msc.id, decision: type, revisionType: msc.decision.revisionType, alternateJournalId: msc.decision.alternateJournalId, publishingEditorId: msc.decision.publishingEditorId, transferStage: msc.decision.transferStage || undefined });
   res.json(payloadFor(req, msc));
 });
 
@@ -694,6 +756,8 @@ async function init() {
   }
   // IA v1 Integrity Office configuration and demo cases (added once; existing MSCs keep their workflow)
   if (pio.ensureDemo()) store.save();
+  // Editor-led decisions: reviewer feedback submission on existing records (added once)
+  if (service.migrateFeedbackWorkflow()) store.save();
 }
 
 if (require.main === module) {

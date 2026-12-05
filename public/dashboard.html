@@ -31,6 +31,13 @@
           <button class="secondary small" id="refreshBtn" title="Reload data, refresh all charts and the table, and clear all filters">↻ Refresh</button>
         </div>
       </div>
+      <div class="dash-head-side">
+      <div class="dash-legend card" id="dashLegend" aria-label="Review and transfer legend">
+        <button type="button" class="dl-item dl-star" id="legendPending" title="MSCs whose review the reviewer has completed and submitted, awaiting your final decision. Click to show them.">
+          <span class="dl-ico">★</span><b id="legendPendingCount">0</b><span>Review complete<small>Final decision pending</small></span></button>
+        <button type="button" class="dl-item dl-transfer" id="legendTransfer" title="MSCs transferred to another journal. Click to show them.">
+          <span class="dl-ico">⇄</span><b id="legendTransferCount">0</b><span>Transferred<small>to another journal</small></span></button>
+      </div>
       <section class="day-status card" aria-labelledby="dayStatusTitle">
         <div class="row" style="margin-bottom:8px"><h3 id="dayStatusTitle" style="margin:0">Today's MSC processing status</h3><span class="spacer"></span><span class="muted small" id="dayStatusDate"></span></div>
         <div class="day-legends">
@@ -42,6 +49,7 @@
         <div class="day-decisions" id="dayDecisions" aria-label="Today's review decisions"></div>
         <div class="muted small" id="dayScope"></div>
       </section>
+      </div>
     </div>
 
     <div class="kpis" id="kpis"></div>
@@ -119,6 +127,7 @@
             <th data-sort="elapsedHours">Time elapsed</th>
             <th data-sort="reviewStartAt">Review start</th>
             <th data-sort="reviewProgress">Review progress</th>
+            <th class="nosort" title="Consolidated reviewer feedback: highlights, notes and underlines. Enabled once the reviewer submits the feedback.">Reviewer feedback</th>
             <th data-sort="finalDecision">Final decision</th>
             <th class="nosort">Review &amp; annotate</th>
           </tr></thead>
@@ -144,6 +153,21 @@
       <footer>
         <button class="secondary" id="mCancel">Cancel</button>
         <button id="mAssign" disabled>✉ Send invitation e-mail</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Consolidated reviewer feedback + Editor decision (Accept / Reject / Revise) -->
+  <div class="modal-back hidden" id="fbModal">
+    <div class="modal fb-modal" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+      <header>
+        <div style="flex:1;min-width:0"><div class="muted small" id="fbSub">Reviewer feedback</div><h2 id="fbTitle" style="margin:2px 0 0">Reviewer feedback</h2></div>
+        <button class="ghost" id="fbClose" aria-label="Close">✕</button>
+      </header>
+      <div class="body" id="fbBody"></div>
+      <footer>
+        <span class="muted small" id="fbFoot" style="margin-right:auto"></span>
+        <button class="secondary" id="fbDone">Close</button>
       </footer>
     </div>
   </div>

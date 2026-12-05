@@ -29,7 +29,7 @@
     $('dashSub').textContent = `Manuscripts assigned to ${me.displayName.replace(/ \(Reviewer\)$/, '')} for review. Unassigned MSCs are not shown.`;
     document.title = 'My assigned MSCs · Unified Editorial Platform';
   }
-  const COLS = REVIEWER ? 17 : 18;
+  const COLS = REVIEWER ? 18 : 19;
 
   async function load() {
     data = await api('/api/editor/mscs');
@@ -80,7 +80,36 @@
   document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { assistView = null; setDayView(b.dataset.day); }));
 
   // List of MSC IDs opened from the Editor Assistant (chatbot), e.g. "MSCs at the bottleneck stage".
-  let assistView = null; // { label, ids: Set }
+  // The ★ / ⇄ legends at the top right use the same mechanism.
+  let assistView = null; // { label, ids: Set, legend? }
+
+  function setLegendView(kind) {
+    if (assistView && assistView.legend === kind) { assistView = null; page = 1; render(); return; }
+    dayView = null;
+    const rows = filteredBase();
+    const ids = rows.filter(kind === 'pending' ? m => m.decisionPending : m => m.finalDecision === 'Transfer').map(m => m.id);
+    assistView = { legend: kind, label: kind === 'pending' ? '★ review complete, final decision pending' : '⇄ transferred to another journal', ids: new Set(ids), icon: kind === 'pending' ? '★' : '⇄' };
+    tab = kind === 'pending' ? 'active' : 'complete';
+    document.querySelectorAll('#mscTabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+    page = 1;
+    render();
+    $('mscTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('legendPending').addEventListener('click', () => setLegendView('pending'));
+  $('legendTransfer').addEventListener('click', () => setLegendView('transfer'));
+  function renderLegend(rows) {
+    const pend = rows.filter(m => m.decisionPending).length;
+    const tr = rows.filter(m => m.finalDecision === 'Transfer').length;
+    $('legendPendingCount').textContent = pend;
+    $('legendTransferCount').textContent = tr;
+    $('legendPending').classList.toggle('on', !!(assistView && assistView.legend === 'pending'));
+    $('legendTransfer').classList.toggle('on', !!(assistView && assistView.legend === 'transfer'));
+    $('legendPending').classList.toggle('has', pend > 0);
+    if (REVIEWER) {
+      $('legendPending').title = 'MSCs whose feedback you have submitted; the editor\'s final decision is pending. Click to show them.';
+      $('legendPending').querySelector('small').textContent = 'Editor decision pending';
+    }
+  }
 
   function filtered(opts = {}) {
     let rows = filteredBase();
@@ -176,8 +205,11 @@
         : !m.assignedReviewerId ? 'Assign a reviewer first (Look up) to enable review'
         : m.invitationStatus === 'Pending' ? 'Waiting for the reviewer to accept the invitation' : 'Review not available';
       const j = journals.find(x => x.id === m.journalId);
-      return `<tr>
-        <td>${m.canReview ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; annotation page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</td>
+      const transferred = m.finalDecision === 'Transfer';
+      const star = m.decisionPending ? `<span class="msc-star" title="${REVIEWER ? 'Feedback submitted · editor decision pending' : 'Review completed by the reviewer · your final decision is pending'}" aria-label="Review complete, decision pending">★</span>` : '';
+      return `<tr class="${transferred ? 'row-transferred' : ''} ${m.decisionPending ? 'row-pending' : ''}">
+        <td><div class="msc-id-cell">${star}${m.canReview || (!REVIEWER && (m.feedbackSubmitted || m.reviewStatus === 'Complete') && m.assignedReviewerId) ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; feedback page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</div>
+          ${transferred ? `<div class="transfer-tag" title="Transferred ${esc(m.transferStage ? m.transferStage.toLowerCase() : '')}">⇄ ${esc(m.transferredFrom || '')} → ${esc(m.transferredTo)}</div>` : ''}</td>
         <td class="title-cell" title="${esc(m.intro)}">${esc(m.title)}</td>
         <td>${UEP.personChip(m.authorName, 'Author')}</td>
         <td>${fmtDateShort(m.submittedAt)}</td>
@@ -189,13 +221,14 @@
         <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}</td>
         <td>${UEP.personChip(m.assignedEditor, 'Editor')}</td>
         <td>${reviewerCell(m)}</td>
-        ${REVIEWER ? '' : `<td>${active ? `<a href="#" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a>` : '<span class="muted">—</span>'}</td>`}
+        ${REVIEWER ? '' : `<td>${active && !m.feedbackSubmitted ? `<a href="#" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a>` : '<span class="muted">—</span>'}</td>`}
         <td>${statusPill(m.reviewStatus)}${pioBadges(m)}</td>
         <td><span class="pill ${m.elapsedBand}" title="${m.reviewStatus === 'Complete' ? 'Time from receipt to decision' : 'Time since receipt'}">${fmtElapsed(m.elapsedHours)}</span></td>
         <td>${fmtDateShort(m.reviewStartAt)}</td>
         <td><div class="progress"><div class="bar"><span style="width:${m.reviewProgress}%;background:${m.reviewProgress >= 100 ? COLORS.green : COLORS.blue}"></span></div><small>${m.reviewProgress}%</small></div></td>
+        <td>${feedbackCell(m)}</td>
         <td>${decisionCell(m)}</td>
-        <td>${m.canReview ? `<a class="btn small" href="/review/${encodeURIComponent(m.id)}">Review →</a>` : active ? `<span class="btn small disabled" title="${blockedTip}">🔒 Review</span>` : '<span class="btn small disabled" title="Review is complete">Closed</span>'}</td>
+        <td>${m.canReview ? `<a class="btn small" href="/review/${encodeURIComponent(m.id)}">${REVIEWER ? (m.feedbackSubmitted ? 'View →' : 'Review →') : 'Open →'}</a>` : active ? `<span class="btn small disabled" title="${blockedTip}">🔒 Review</span>` : '<span class="btn small disabled" title="Review is complete">Closed</span>'}</td>
       </tr>`;
     }).join('');
     tb.querySelectorAll('[data-lookup]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openModal(a.dataset.lookup); }));
@@ -203,18 +236,162 @@
     tb.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => refreshInvitation(b)));
     tb.querySelectorAll('[data-respond]').forEach(b => b.addEventListener('click', () => respondInvitation(b.dataset.respond, b.dataset.accept === '1')));
     tb.querySelectorAll('[data-analysis]').forEach(b => b.addEventListener('click', () => openAnalysis(b.dataset.analysis)));
+    tb.querySelectorAll('[data-feedback]').forEach(b => b.addEventListener('click', () => openFeedback(b.dataset.feedback)));
   }
 
+  // ----- reviewer feedback control (consolidated highlights · notes · underlines) -----
+  function feedbackCell(m) {
+    const c = m.feedbackCounts || { highlight: 0, comment: 0, underline: 0 };
+    const counts = `<div class="fb-mini"><span title="Highlights">🖍 ${c.highlight}</span><span title="Notes">📝 ${c.comment}</span><span title="Underlines">U̲ ${c.underline}</span></div>`;
+    if (REVIEWER) {
+      return m.feedbackSubmitted ? `<span class="pill green">✓ Submitted</span>${counts}` : m.annotationCount ? `<span class="pill amber">Draft · auto-saved</span>${counts}` : '<span class="muted small">Not started</span>';
+    }
+    const why = !m.assignedReviewerId ? 'No reviewer assigned to this MSC'
+      : !m.feedbackSubmitted ? (m.invitationStatus === 'Pending' ? 'The reviewer has not accepted the invitation yet' : 'The reviewer has not submitted the review and feedback yet') : '';
+    return m.feedbackSubmitted
+      ? `<button type="button" class="btn small fb-btn ${m.decisionPending ? 'pending' : ''}" data-feedback="${esc(m.id)}" title="View the reviewer's consolidated feedback${m.decisionPending ? ' and take the decision' : ''}">🗂 Feedback</button>${counts}`
+      : `<button type="button" class="btn small fb-btn" disabled title="${esc(why)}">🗂 Feedback</button><div class="muted small">${!m.assignedReviewerId ? 'No reviewer' : 'Not submitted'}</div>`;
+  }
+
+  let fbState = null;
+  async function openFeedback(id) {
+    const m = data.mscs.find(x => x.id === id);
+    if (!m) return;
+    fbState = { id };
+    $('fbSub').textContent = `${m.id} · ${m.journalName} · consolidated reviewer feedback`;
+    $('fbTitle').textContent = m.title;
+    $('fbFoot').textContent = '';
+    $('fbBody').innerHTML = '<p class="muted">Loading feedback…</p>';
+    $('fbModal').classList.remove('hidden');
+    try {
+      const fb = await api(`/api/editor/mscs/${encodeURIComponent(id)}/feedback`);
+      fbState.fb = fb;
+      renderFeedback(m, fb, 'all');
+    } catch (ex) { $('fbBody').innerHTML = `<div class="alert error">${esc(ex.message)}</div>`; }
+  }
+
+  const HL_HEX = { yellow: '#fff3a3', green: '#c6f1c0', blue: '#bfe6ff', pink: '#ffcfe6', orange: '#ffd8a8', purple: '#e2d3ff' };
+  function fbItem(a) {
+    const kind = a.type === 'comment' ? 'Note' : a.type === 'highlight' ? 'Highlight' : 'Underline';
+    const quoteStyle = a.type === 'highlight' ? `style="background:${HL_HEX[a.color] || HL_HEX.yellow}"` : '';
+    return `<div class="fb-item fb-${a.type}">
+      <div class="fb-kind"><span class="pill ${a.type === 'comment' ? 'blue' : a.type === 'highlight' ? 'grey' : 'red'}" ${a.type === 'highlight' ? `style="background:${HL_HEX[a.color] || HL_HEX.yellow};color:#1d2433"` : ''}>${kind}</span><span class="muted small">${esc(UEP.fmtDate(a.updatedAt || a.createdAt))}</span></div>
+      <blockquote class="${a.type === 'underline' ? 'ul' : ''}" ${quoteStyle}>${esc(a.quote.length > 400 ? `${a.quote.slice(0, 400)}…` : a.quote)}</blockquote>
+      ${a.comment ? `<div class="fb-note">📝 ${esc(a.comment)}</div>` : ''}
+    </div>`;
+  }
+
+  function renderFeedback(m, fb, filter) {
+    const groups = [
+      ['all', 'All', fb.all.length],
+      ['comment', '📝 Notes', fb.notes.length],
+      ['highlight', '🖍 Highlights', fb.highlights.length],
+      ['underline', 'U̲ Underlines', fb.underlines.length]
+    ];
+    const ordered = filter === 'all' ? fb.all : filter === 'comment' ? fb.notes : filter === 'highlight' ? fb.highlights : fb.underlines;
+    const decided = fb.decision;
+    $('fbFoot').textContent = fb.submittedAt ? `Submitted ${UEP.fmtDate(fb.submittedAt)}` : '';
+    $('fbBody').innerHTML = `
+      <div class="fb-head">
+        <div class="fb-reviewer">${fb.reviewer ? `${UEP.avatar(fb.reviewer.name, 'Reviewer', 34)}<div><b>${esc(fb.reviewer.name)}</b><div class="muted small">${esc(fb.reviewer.affiliation || '')} · ${esc(fb.reviewer.email)}</div></div>` : ''}</div>
+        <div class="fb-summary">
+          <div class="fb-stat"><b>${fb.counts.highlight}</b><span>Highlights</span></div>
+          <div class="fb-stat"><b>${fb.counts.comment}</b><span>Notes</span></div>
+          <div class="fb-stat"><b>${fb.counts.underline}</b><span>Underlines</span></div>
+        </div>
+      </div>
+      <div class="fb-grid">
+        <div>
+          <div class="section-title" style="margin-top:0">General feedback</div>
+          <div class="fb-general">${fb.generalFeedback ? esc(fb.generalFeedback).replace(/\n/g, '<br>') : '<span class="muted">No general feedback.</span>'}</div>
+          <div class="seg fb-filter" id="fbFilter">${groups.map(([k, l, n]) => `<button type="button" data-fbf="${k}" class="${k === filter ? 'active' : ''}">${l} <span class="muted">${n}</span></button>`).join('')}</div>
+          <div class="fb-list">${ordered.length ? ordered.map(fbItem).join('') : '<p class="muted small">Nothing in this group.</p>'}</div>
+          <a class="small" href="/review/${encodeURIComponent(m.id)}">Open the manuscript with the annotations in place →</a>
+        </div>
+        <div class="fb-decide" id="fbDecide">${decided ? decisionSummary(decided) : decisionForm(m, fb)}</div>
+      </div>`;
+    $('fbBody').querySelectorAll('[data-fbf]').forEach(b => b.addEventListener('click', () => renderFeedback(m, fb, b.dataset.fbf)));
+    if (!decided) wireDecisionForm(m, fb);
+  }
+
+  function decisionSummary(d) {
+    const cls = { Accept: 'ok', Reject: 'error', Transfer: 'info', Revise: 'warn', 'Assign to PE': 'info' }[d.type];
+    return `<div class="section-title" style="margin-top:0">Final decision</div><div class="alert ${cls}"><b>${esc(d.type.toUpperCase())}${d.revisionType ? ` (${esc(d.revisionType)})` : ''}${d.alternateJournalId ? ` → ${esc(d.alternateJournalId)}` : ''}</b><br>${esc(d.summary)}<div class="small" style="margin-top:4px">${esc(UEP.fmtDate(d.decidedAt))}</div></div>`;
+  }
+
+  function decisionForm(m, fb) {
+    return `<div class="section-title" style="margin-top:0">Your decision <span class="msc-star" style="font-size:14px">★</span></div>
+      <p class="muted small" style="margin-top:0">The reviewer has completed the review. Based on the feedback, take the final decision on ${esc(m.id)}.</p>
+      <div class="decision-opts fb-dec-opts">
+        <input type="radio" name="fbDec" id="fbA" value="Accept" ${fb.restrictedAccept ? 'disabled' : ''}><label for="fbA" class="accept ${fb.restrictedAccept ? 'locked' : ''}" ${fb.restrictedAccept ? 'title="Restricted Accept: the Integrity Office is reviewing this MSC (IA-05)"' : ''}>ACCEPT${fb.restrictedAccept ? ' 🔒' : ''}</label>
+        <input type="radio" name="fbDec" id="fbR" value="Reject"><label for="fbR" class="reject">REJECT</label>
+        <input type="radio" name="fbDec" id="fbV" value="Revise"><label for="fbV" class="revise">REVISE</label>
+      </div>
+      <div id="fbRevOpts" class="hidden row small" style="margin-top:8px"><label style="margin:0;font-weight:400"><input type="radio" name="fbRevType" value="Minor" checked> Minor revision</label><label style="margin:0;font-weight:400"><input type="radio" name="fbRevType" value="Major"> Major revision</label></div>
+      <label for="fbSummary">Decision summary for the author</label>
+      <textarea id="fbSummary" placeholder="Key reasons for the decision, drawing on the reviewer's feedback…"></textarea>
+      <div id="fbErr" class="alert error small hidden"></div>
+      <button id="fbSubmit" style="width:100%;margin-top:10px" disabled>Choose a decision</button>
+      <div class="small muted" style="margin-top:10px">Better suited to another journal? <a href="#" id="fbToTransfer">⇄ Transfer instead</a> (from the MSC analysis).</div>`;
+  }
+
+  function wireDecisionForm(m, fb) {
+    const pane = $('fbDecide');
+    pane.querySelectorAll('input[name=fbDec]').forEach(r => r.addEventListener('change', () => {
+      const v = pane.querySelector('input[name=fbDec]:checked').value;
+      $('fbRevOpts').classList.toggle('hidden', v !== 'Revise');
+      $('fbSubmit').disabled = false;
+      $('fbSubmit').textContent = `Submit decision: ${v.toUpperCase()}`;
+    }));
+    $('fbToTransfer').addEventListener('click', e => { e.preventDefault(); closeFeedback(); openAnalysis(m.id, 'transfer'); });
+    $('fbSubmit').addEventListener('click', async () => {
+      const type = pane.querySelector('input[name=fbDec]:checked').value;
+      const body = { type, summary: $('fbSummary').value };
+      if (type === 'Revise') body.revisionType = pane.querySelector('input[name=fbRevType]:checked').value;
+      $('fbSubmit').disabled = true;
+      try {
+        const updated = await api(`/api/mscs/${encodeURIComponent(m.id)}/decision`, { method: 'POST', body });
+        const i = data.mscs.findIndex(x => x.id === m.id);
+        if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...pickRow(updated) };
+        fb.decision = updated.decision;
+        toast(`Decision recorded for ${m.id}: ${type}${type === 'Revise' ? ` (${body.revisionType})` : ''}`, 4000);
+        renderFeedback(data.mscs[i] || m, fb, 'all');
+        render();
+      } catch (ex) {
+        $('fbErr').textContent = ex.message; $('fbErr').classList.remove('hidden');
+        $('fbSubmit').disabled = false;
+      }
+    });
+  }
+  // The review payload is a superset of the dashboard row; keep the row fields only.
+  function pickRow(p) { const { html, annotations, versions, integrity, alternates, publishingEditors, reviewerDetails, decisionHistory, ...row } = p; return row; }
+  function closeFeedback() { $('fbModal').classList.add('hidden'); fbState = null; }
+  $('fbClose').addEventListener('click', closeFeedback);
+  $('fbDone').addEventListener('click', closeFeedback);
+  $('fbModal').addEventListener('click', e => { if (e.target.id === 'fbModal') closeFeedback(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fbState) closeFeedback(); });
+
   // ----- MSC analysis overlay (Summary · Integrity check · Journal fitment) -----
-  function openAnalysis(id) {
+  function openAnalysis(id, tab) {
     const m = data.mscs.find(x => x.id === id);
     if (!m) return;
     const note = m.reviewStatus === 'Complete' ? 'Review is complete (read-only)'
-      : !m.assignedReviewerId ? 'Assign a reviewer to add feedback'
-      : !m.canReview ? 'Feedback opens once the reviewer accepts the invitation' : '';
+      : !REVIEWER ? 'Feedback points are added by the reviewer'
+      : m.feedbackSubmitted ? 'Your feedback has been submitted (read-only)'
+      : !m.canReview ? 'Feedback opens once you accept the invitation' : '';
     MscAnalysis.open(m, {
-      readOnly: !m.canReview,
+      tab,
+      readOnly: !REVIEWER || !m.canReview || m.feedbackSubmitted,
       readOnlyNote: note,
+      // Editor: Transfer decision from the analysis context, before or after the reviewer assignment and review.
+      transfer: !REVIEWER && m.reviewStatus !== 'Complete' ? {
+        onTransfer: async (journalId, summary) => {
+          const updated = await api(`/api/mscs/${encodeURIComponent(m.id)}/decision`, { method: 'POST', body: { type: 'Transfer', alternateJournalId: journalId, summary } });
+          const i = data.mscs.findIndex(x => x.id === m.id);
+          if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...pickRow(updated) };
+          render();
+        }
+      } : null,
       // Picked points are appended to the MSC's general feedback (shown on the review page).
       onAddFeedback: async (points, heading) => {
         const block = `${heading ? `${heading}:\n` : ''}${points.map(p => `• ${p}`).join('\n')}`;
@@ -301,6 +478,7 @@
       ['Open', rows.filter(m => m.reviewStatus === 'Open').length, 'awaiting review start'],
       ['In progress', rows.filter(m => m.reviewStatus === 'In Progress').length, 'being reviewed'],
       ['Complete', done.length, 'decision made'],
+      ['★ Decision pending', rows.filter(m => m.decisionPending).length, 'review complete, awaiting editor', rows.some(m => m.decisionPending) ? '#b7791f' : null],
       ['Delayed > 24 h', overdue, 'active MSCs in red', overdue ? 'var(--red)' : null],
       ['Unassigned', unassigned, 'active MSCs without reviewer', unassigned ? 'var(--amber)' : null],
       ['Avg time of fulfillment', avgFul == null ? '—' : fmtElapsed(avgFul), 'receipt → decision'],
@@ -455,7 +633,7 @@
     const def = dayViewDef(dayView);
     $('dayFilterNote').classList.toggle('hidden', !def && !assistView);
     if (assistView && !def) {
-      $('dayFilterNote').innerHTML = `<span class="ea-note-ico" aria-hidden="true">🤖</span> Editorial Assistant view: <b>${esc(assistView.label)}</b> (${assistView.ids.size} MSC${assistView.ids.size === 1 ? '' : 's'}). <a href="#" id="clearAssist">Show all MSCs</a>`;
+      $('dayFilterNote').innerHTML = `<span class="ea-note-ico" aria-hidden="true">${assistView.icon || '🤖'}</span> ${assistView.legend ? 'Legend view' : 'Editorial Assistant view'}: <b>${esc(assistView.label)}</b> (${assistView.ids.size} MSC${assistView.ids.size === 1 ? '' : 's'}). <a href="#" id="clearAssist">Show all MSCs</a>`;
       $('clearAssist').addEventListener('click', e => { e.preventDefault(); assistView = null; page = 1; render(); });
     }
     if (def) {
@@ -474,6 +652,12 @@
   }
 
   function render() {
+    if (assistView && assistView.legend) {
+      // legend views follow the current data (e.g. after a decision the ★ disappears)
+      const base = filteredBase();
+      assistView.ids = new Set(base.filter(assistView.legend === 'pending' ? m => m.decisionPending : m => m.finalDecision === 'Transfer').map(m => m.id));
+    }
+    renderLegend(filteredBase());
     renderDayStatus(filtered({ skipDay: true }));
     const rows = filtered();
     $('fJournalTop').value = $('fJournal').value;

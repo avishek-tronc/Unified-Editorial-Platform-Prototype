@@ -364,6 +364,7 @@ function createMsc({ report, fileName, owner, seed, submittedAt, telemetry }) {
     decision: null,
     decisionHistory: [],
     feedbackStatus: null,
+    reviewSubmittedAt: null,
     completedAt: null,
     telemetry: { author: telemetry || null, reviewers: {} }
   };
@@ -394,10 +395,85 @@ function reviseMsc(msc, { report, fileName, telemetry }) {
   }
   msc.annotations = [];
   msc.generalFeedback = '';
+  msc.reviewSubmittedAt = null;
+  msc.feedbackSavedAt = null;
   msc.decision = null;
   msc.feedbackStatus = 'Complete';
   msc.completedAt = null;
   return msc;
+}
+
+/** Where the MSC was in the workflow when it was transferred. */
+function transferStage(m) {
+  if (m.reviewSubmittedAt) return 'After the review';
+  if (!m.assignedReviewer) return 'Before reviewer assignment';
+  if (invitationStatus(m) === 'Pending') return 'Reviewer invited, review not started';
+  return m.reviewStatus === 'In Progress' ? 'During the review' : 'Reviewer assigned, review not started';
+}
+
+function feedbackCounts(m) {
+  const n = t => m.annotations.filter(a => a.type === t).length;
+  return { highlight: n('highlight'), underline: n('underline'), comment: n('comment'), general: String(m.generalFeedback || '').trim() ? 1 : 0, total: m.annotations.length };
+}
+
+/**
+ * The reviewer's feedback in one place for the editor: every highlight,
+ * note and underline in manuscript order, plus the general feedback.
+ */
+function consolidatedFeedback(m) {
+  const db = store.get();
+  const reviewer = db.reviewers.find(r => r.id === m.assignedReviewer);
+  const order = a => (Number.isInteger(a.start) ? a.start : Number.MAX_SAFE_INTEGER);
+  const list = m.annotations.slice().sort((a, b) => order(a) - order(b) || String(a.createdAt).localeCompare(String(b.createdAt)))
+    .map(a => ({ id: a.id, type: a.type, quote: a.quote, comment: a.comment || '', color: a.color || null, createdAt: a.createdAt, updatedAt: a.updatedAt || null }));
+  return {
+    mscId: m.id,
+    title: m.title,
+    journalId: m.journalId,
+    reviewer: reviewer ? { id: reviewer.id, name: reviewer.name, email: reviewerEmail(reviewer), affiliation: reviewer.affiliation } : null,
+    submittedAt: m.reviewSubmittedAt || null,
+    counts: feedbackCounts(m),
+    all: list,
+    highlights: list.filter(a => a.type === 'highlight'),
+    notes: list.filter(a => a.type === 'comment' || (a.type !== 'comment' && a.comment)),
+    underlines: list.filter(a => a.type === 'underline'),
+    generalFeedback: m.generalFeedback || '',
+    decision: m.decision,
+    restrictedAccept: !!pio.restrictedAccept(m),
+    publishingEditors: publishingEditors()
+  };
+}
+
+/**
+ * One-off update of stored records for the editor-led workflow: reviews that
+ * were completed carry a submission time, and part of the demo reviews in
+ * progress (with annotations) are shown as submitted and awaiting the editor.
+ */
+function migrateFeedbackWorkflow() {
+  const db = store.get();
+  db.meta = db.meta || {};
+  if (db.meta.feedbackWorkflow) return false;
+  let k = 0;
+  db.mscs.forEach(m => {
+    if (m.reviewSubmittedAt) return;
+    m.reviewSubmittedAt = null;
+    if (m.reviewStatus === 'Complete' && m.decision && m.assignedReviewer && m.decision.type !== 'Transfer') {
+      m.reviewSubmittedAt = m.completedAt || m.decision.decidedAt || null;
+    } else if (m.seed && m.reviewStatus === 'In Progress' && m.assignedReviewer && invitationStatus(m) === 'Accepted' && m.annotations.length) {
+      if (k++ % 2 === 0) {
+        const last = m.annotations.map(a => new Date(a.createdAt).getTime()).sort().pop();
+        m.reviewSubmittedAt = new Date(Math.min(Date.now() - 60e3, last + 45 * 60e3)).toISOString();
+        m.reviewProgress = Math.max(m.reviewProgress, 95);
+        if (!m.generalFeedback) m.generalFeedback = 'The study is well motivated and the conclusions are mostly supported. Please address the highlighted statements and the notes on the experimental section before publication.';
+      }
+    }
+    if (m.decision && m.decision.type === 'Transfer' && !m.decision.transferStage) {
+      m.decision.transferStage = m.assignedReviewer ? 'After the review' : 'Before reviewer assignment';
+      m.transferredFrom = m.transferredFrom || m.journalId;
+    }
+  });
+  db.meta.feedbackWorkflow = true;
+  return true;
 }
 
 /** Shape of a row on the editor dashboard (no manuscript body). */
@@ -440,9 +516,17 @@ function dashboardRow(m) {
     revisionType: m.decision ? m.decision.revisionType || null : null,
     transferredTo: m.decision && m.decision.alternateJournalId ? m.decision.alternateJournalId : null,
     publishingEditor: m.decision && m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null,
+    transferStage: m.decision && m.decision.type === 'Transfer' ? m.decision.transferStage || null : null,
+    transferredFrom: m.decision && m.decision.type === 'Transfer' ? (m.transferredFrom || m.journalId) : null,
     canReview: canReview(m),
     completedAt: m.completedAt,
     annotationCount: m.annotations.length,
+    // Reviewer feedback: submitted to the editor (★ while the editor's decision is pending)
+    feedbackSubmitted: !!m.reviewSubmittedAt,
+    feedbackSubmittedAt: m.reviewSubmittedAt || null,
+    feedbackSavedAt: m.feedbackSavedAt || null,
+    feedbackCounts: feedbackCounts(m),
+    decisionPending: !!m.reviewSubmittedAt && !m.decision && m.reviewStatus !== 'Complete',
     // IA v1: Restricted Accept, PIO flags, post-publication review, linked submissions
     pio: pio.rowBadges(m)
   };
@@ -506,5 +590,5 @@ module.exports = {
   reviewerEmail, invitationStatus, inviteReviewer, findInvitation, respondInvitation, latestInvitationEmail,
   DECISIONS, PUBLISHING_EDITORS, publishingEditors, peName, canReview,
   compactReport, corpusFor, imageIndexFor, screeningEnv, liveValidation, integrityView, recordReviewerTelemetry, reviewerConflicts, pickEditor, suggestReviewers, createMsc, reviseMsc,
-  dashboardRow, reviewPayload, authorView, getContent, reviewerLoad, editorLoad, JOURNALS
+  dashboardRow, reviewPayload, authorView, transferStage, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
 };
