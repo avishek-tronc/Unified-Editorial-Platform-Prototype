@@ -218,13 +218,19 @@ const samples = path.join(__dirname, '..', 'samples');
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
     const tr = await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Transfer', alternateJournalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
-    assert.strictEqual(tr.body.finalDecision, 'Transfer');
+    assert.strictEqual(tr.body.finalDecision, null, 'Transfer is not a final decision');
+    assert.strictEqual(tr.body.reviewStatus, 'Open', 'Transfer does not complete the MSC');
+    assert.strictEqual(tr.body.journalId, 'ORGLETT', 'the MSC moves to the new journal');
     assert.strictEqual(tr.body.transferredTo, 'ORGLETT');
+    assert.strictEqual(tr.body.transferredFrom, 'JACS');
+    assert.ok(tr.body.transferred);
     assert.ok(tr.body.transferStage, 'transfer records the workflow stage');
     if (openRow) {
       const early = await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Transfer', alternateJournalId: openRow.journalId === 'ORGLETT' ? 'JACS' : 'ORGLETT', summary: 'Out of scope; better suited elsewhere.' });
       assert.strictEqual(early.status, 200, 'transfer allowed before reviewer assignment');
       assert.strictEqual(early.body.transferStage, 'Before reviewer assignment');
+      assert.strictEqual(early.body.reviewStatus, 'Open');
+      assert.strictEqual((await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'no final decision without reviewer feedback, also after a transfer');
     }
     step('Transfer decision with alternate journal, before reviewer assignment and after the review');
 

@@ -675,9 +675,11 @@ app.get('/api/editor/mscs/:id/feedback', requireRole('Editor'), (req, res) => {
 });
 
 /**
- * Final decision: the Editor's call. Transfer to another journal can be made at
- * any stage (before reviewer assignment, during the review or after it).
- * Accept, Reject, Revise and Assign to PE need the reviewer's submitted feedback.
+ * Editor decisions. Transfer to another journal can be made at any stage
+ * (before reviewer assignment, during the review or after it); it moves the MSC
+ * to the new journal and does NOT complete it. The MSC becomes Complete only
+ * when the Editor takes the final decision (Accept, Reject, Revise or Assign to
+ * PE), which needs an assigned reviewer whose feedback has been submitted.
  */
 app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
   const msc = findMsc(req, res);
@@ -705,11 +707,11 @@ app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
     return res.status(400).json({ error: 'An alternate journal can only be selected when the decision is Transfer.' });
   }
   const now = new Date().toISOString();
-  const stage = service.transferStage(msc);
-  // A transfer before the review starts withdraws a pending reviewer invitation.
-  if (type === 'Transfer' && msc.invitation && msc.invitation.status === 'Pending') {
-    msc.invitation.status = 'Withdrawn';
-    msc.invitation.respondedAt = now;
+  if (type === 'Transfer') {
+    const t = service.transferMsc(msc, { to: alternateJournalId, summary, by: req.session.user.displayName, at: now });
+    store.save();
+    usage.audit(req, 'msc.transferred', { mscId: msc.id, from: t.from, to: t.to, stage: t.stage });
+    return res.json(payloadFor(req, msc));
   }
   msc.decision = {
     type,
@@ -718,8 +720,7 @@ app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
     publishingEditorId: type === 'Assign to PE' ? publishingEditorId : null,
     summary: String(summary).slice(0, 8000),
     decidedAt: now,
-    decidedBy: msc.assignedEditor || req.session.user.displayName,
-    transferStage: type === 'Transfer' ? stage : null
+    decidedBy: msc.assignedEditor || req.session.user.displayName
   };
   msc.decisionHistory.push({ ...msc.decision, version: msc.versions.length });
   msc.reviewStatus = 'Complete';
@@ -727,9 +728,8 @@ app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
   msc.reviewStartAt = msc.reviewStartAt || now;
   msc.completedAt = now;
   msc.feedbackStatus = type === 'Revise' ? 'In Progress' : msc.feedbackStatus;
-  if (type === 'Transfer') msc.transferredFrom = msc.journalId;
   store.save();
-  usage.audit(req, 'review.decision', { mscId: msc.id, decision: type, revisionType: msc.decision.revisionType, alternateJournalId: msc.decision.alternateJournalId, publishingEditorId: msc.decision.publishingEditorId, transferStage: msc.decision.transferStage || undefined });
+  usage.audit(req, 'review.decision', { mscId: msc.id, decision: type, revisionType: msc.decision.revisionType, publishingEditorId: msc.decision.publishingEditorId });
   res.json(payloadFor(req, msc));
 });
 
@@ -758,6 +758,8 @@ async function init() {
   if (pio.ensureDemo()) store.save();
   // Editor-led decisions: reviewer feedback submission on existing records (added once)
   if (service.migrateFeedbackWorkflow()) store.save();
+  // Transfer no longer completes an MSC: earlier transfers move to the new journal (added once)
+  if (service.migrateTransfers()) store.save();
 }
 
 if (require.main === module) {

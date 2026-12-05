@@ -345,10 +345,10 @@ const MscAnalysis = (() => {
 
   // ---------- transfer decision (Editor) ----------
   function transferStageText(m) {
-    if (m.feedbackSubmitted) return { label: 'After the review', note: 'The reviewer has submitted the feedback. The MSC is transferred with the review.' };
-    if (!m.assignedReviewerId) return { label: 'Before reviewer assignment', note: 'No reviewer has been assigned yet. The MSC is transferred before peer review.' };
+    if (m.feedbackSubmitted) return { label: 'After the review', note: 'The reviewer has submitted the feedback. It moves with the MSC; the new journal\'s editor takes the final decision.' };
+    if (!m.assignedReviewerId) return { label: 'Before reviewer assignment', note: 'No reviewer has been assigned yet. The MSC stays Open in the new journal, ready for reviewer assignment.' };
     if (m.invitationStatus === 'Pending') return { label: 'Reviewer invited', note: 'The pending reviewer invitation is withdrawn when the MSC is transferred.' };
-    return { label: 'During the review', note: 'The reviewer has not submitted feedback yet. The review stops when the MSC is transferred.' };
+    return { label: 'During the review', note: 'The reviewer keeps reviewing after the transfer; the new journal\'s editor takes the final decision.' };
   }
 
   // Journal list with cover images and homepages (loaded once).
@@ -368,7 +368,7 @@ const MscAnalysis = (() => {
     const integ = d.integrity;
     const summaryLine = (d.summary && d.summary.oneLiner) || '';
     if (done) {
-      body.innerHTML = `<div class="alert ok"><b>⇄ Transferred to ${esc(done.name)}.</b> ${esc(m.id)} is marked as transferred on the dashboard (${esc(stage.label.toLowerCase())}).</div>`;
+      body.innerHTML = `<div class="alert ok"><b>⇄ Transferred to ${esc(done.name)}.</b> ${esc(m.id)} now sits with ${esc(done.name)} and keeps its review status (${esc(stage.label.toLowerCase())}). It is marked ⇄ on the dashboard and becomes Complete only after the reviewer's feedback and a final decision.</div>`;
       return;
     }
     const defaultText = j => `Following the editorial assessment of the MSC summary, integrity check (${integ.score}/10) and journal fitment, this manuscript is better suited to ${j ? j.name : 'another journal'}${j ? ` (fitment ${j.fitmentIndex}% vs ${f.index}% with ${f.journal.shortName})` : ''}. It is transferred for consideration there.`;
@@ -394,7 +394,7 @@ const MscAnalysis = (() => {
           <label for="trSummary">Transfer note for the author</label>
           <textarea id="trSummary" style="min-height:90px"></textarea>
           <div id="trErr" class="alert error small hidden"></div>
-          <div id="trConfirm" class="alert warn small hidden">Transfer ${esc(m.id)} to <b id="trConfirmName"></b>? This is the final decision for ${esc(f.journal.shortName)} and completes the MSC.
+          <div id="trConfirm" class="alert warn small hidden">Transfer ${esc(m.id)} to <b id="trConfirmName"></b>? The MSC moves to the selected journal and its editor and stays in the workflow: it is not completed. It becomes Complete only after the reviewer's feedback and a final decision (Accept, Reject or Revise).
             <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="small secondary" id="trNo">Cancel</button><button class="small tr-btn" id="trYes">Yes, transfer</button></div></div>
           <button class="tr-btn" id="trGo" style="width:100%;margin-top:10px">⇄ Transfer MSC</button>
         </div>

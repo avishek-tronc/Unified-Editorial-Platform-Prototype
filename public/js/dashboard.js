@@ -64,6 +64,7 @@
   function dayViewDef(v) {
     if (DAY_VIEWS[v]) return DAY_VIEWS[v];
     const d = DAY_DECISIONS.find(x => x[0] === v);
+    if (d && v === 'Transfer') return { label: 'received today and transferred to another journal', test: m => m.transferred };
     return d ? { label: `received today and ${d[1].toLowerCase()}`, test: m => m.reviewStatus === 'Complete' && m.finalDecision === v, tab: 'complete' } : null;
   }
   function setDayView(v) {
@@ -87,9 +88,9 @@
     if (assistView && assistView.legend === kind) { assistView = null; page = 1; render(); return; }
     dayView = null;
     const rows = filteredBase();
-    const ids = rows.filter(kind === 'pending' ? m => m.decisionPending : m => m.finalDecision === 'Transfer').map(m => m.id);
+    const ids = rows.filter(kind === 'pending' ? m => m.decisionPending : m => m.transferred).map(m => m.id);
     assistView = { legend: kind, label: kind === 'pending' ? '★ review complete, final decision pending' : '⇄ transferred to another journal', ids: new Set(ids), icon: kind === 'pending' ? '★' : '⇄' };
-    tab = kind === 'pending' ? 'active' : 'complete';
+    tab = kind === 'pending' || rows.some(m => m.transferred && m.reviewStatus !== 'Complete') ? 'active' : 'complete';
     document.querySelectorAll('#mscTabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
     page = 1;
     render();
@@ -99,7 +100,7 @@
   $('legendTransfer').addEventListener('click', () => setLegendView('transfer'));
   function renderLegend(rows) {
     const pend = rows.filter(m => m.decisionPending).length;
-    const tr = rows.filter(m => m.finalDecision === 'Transfer').length;
+    const tr = rows.filter(m => m.transferred).length;
     $('legendPendingCount').textContent = pend;
     $('legendTransferCount').textContent = tr;
     $('legendPending').classList.toggle('on', !!(assistView && assistView.legend === 'pending'));
@@ -140,7 +141,8 @@
       if (f.status && m.reviewStatus !== f.status) return false;
       if (f.feedback && m.feedbackStatus !== f.feedback) return false;
       if (f.decision === 'none' && m.finalDecision) return false;
-      if (f.decision && f.decision !== 'none' && m.finalDecision !== f.decision) return false;
+      if (f.decision === 'Transfer' && !m.transferred) return false;
+      if (f.decision && !['none', 'Transfer'].includes(f.decision) && m.finalDecision !== f.decision) return false;
       if (f.q && !(`${m.id} ${m.title} ${m.authorName}`.toLowerCase().includes(f.q))) return false;
       return true;
     });
@@ -205,7 +207,7 @@
         : !m.assignedReviewerId ? 'Assign a reviewer first (Look up) to enable review'
         : m.invitationStatus === 'Pending' ? 'Waiting for the reviewer to accept the invitation' : 'Review not available';
       const j = journals.find(x => x.id === m.journalId);
-      const transferred = m.finalDecision === 'Transfer';
+      const transferred = m.transferred;
       const star = m.decisionPending ? `<span class="msc-star" title="${REVIEWER ? 'Feedback submitted · editor decision pending' : 'Review completed by the reviewer · your final decision is pending'}" aria-label="Review complete, decision pending">★</span>` : '';
       return `<tr class="${transferred ? 'row-transferred' : ''} ${m.decisionPending ? 'row-pending' : ''}">
         <td><div class="msc-id-cell">${star}${REVIEWER && m.canReview ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; feedback page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</div>
@@ -507,7 +509,7 @@
     const decisions = ['Accept', 'Reject', 'Transfer', 'Revise', 'Assign to PE', 'Pending'];
     chart('chDecision', {
       type: 'bar',
-      data: { labels: decisions, datasets: [{ label: 'MSCs', data: decisions.map(d => rows.filter(m => (m.finalDecision || 'Pending') === d).length), backgroundColor: decisions.map(d => DECISION_COLORS[d]) }] },
+      data: { labels: decisions, datasets: [{ label: 'MSCs', data: decisions.map(d => d === 'Transfer' ? rows.filter(m => m.transferred).length : rows.filter(m => (m.finalDecision || 'Pending') === d).length), backgroundColor: decisions.map(d => DECISION_COLORS[d]) }] },
       options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
         onClick: (e, els) => { if (els.length) { const d = decisions[els[0].index]; $('fDecision').value = d === 'Pending' ? 'none' : d; render(); } } }
     });
@@ -626,7 +628,7 @@
     $('dayDecisions').innerHTML = '<span class="dd-title">Decisions today:</span>' + DAY_DECISIONS
       .filter(([d]) => d !== 'Assign to PE' || list.some(m => m.finalDecision === d))
       .map(([d, label, cls]) => {
-        const n = list.filter(m => m.reviewStatus === 'Complete' && m.finalDecision === d).length;
+        const n = d === 'Transfer' ? list.filter(m => m.transferred).length : list.filter(m => m.reviewStatus === 'Complete' && m.finalDecision === d).length;
         return `<button type="button" class="dd ${dayView === d ? 'on' : ''}" data-dayd="${esc(d)}" title="Show today's ${label.toLowerCase()} MSCs"><i class="pill-dot ${cls}"></i>${label} <b>${n}</b></button>`;
       }).join('');
     $('dayDecisions').querySelectorAll('[data-dayd]').forEach(b => b.addEventListener('click', () => setDayView(b.dataset.dayd)));
@@ -656,7 +658,7 @@
     if (assistView && assistView.legend) {
       // legend views follow the current data (e.g. after a decision the ★ disappears)
       const base = filteredBase();
-      assistView.ids = new Set(base.filter(assistView.legend === 'pending' ? m => m.decisionPending : m => m.finalDecision === 'Transfer').map(m => m.id));
+      assistView.ids = new Set(base.filter(assistView.legend === 'pending' ? m => m.decisionPending : m => m.transferred).map(m => m.id));
     }
     renderLegend(filteredBase());
     renderDayStatus(filtered({ skipDay: true }));
