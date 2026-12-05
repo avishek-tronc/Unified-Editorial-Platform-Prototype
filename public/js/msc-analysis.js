@@ -95,7 +95,10 @@ const MscAnalysis = (() => {
     if (tab === 'summary') renderSummary(body, state.data.summary);
     if (tab === 'integrity') renderIntegrity(body, state.data.integrity);
     if (tab === 'fitment') renderFitment(body, state.data.fitment);
-    if (tab === 'transfer') renderTransfer(body, state.data);
+    if (tab === 'transfer') {
+      if (!journalList) { body.innerHTML = '<p class="muted">Loading journals…</p>'; loadJournals().then(() => { if (state && state.tab === 'transfer') show('transfer'); }); return; }
+      renderTransfer(body, state.data);
+    }
     wireFeedback(body);
   }
 
@@ -348,6 +351,13 @@ const MscAnalysis = (() => {
     return { label: 'During the review', note: 'The reviewer has not submitted feedback yet. The review stops when the MSC is transferred.' };
   }
 
+  // Journal list with cover images and homepages (loaded once).
+  let journalList = null;
+  const coverInfo = id => (journalList || []).find(j => j.id === id) || null;
+  async function loadJournals() {
+    if (!journalList) { try { journalList = await api('/api/journals'); } catch { journalList = []; } }
+  }
+
   function renderTransfer(body, d) {
     const m = state.msc;
     const f = d.fitment;
@@ -373,6 +383,11 @@ const MscAnalysis = (() => {
         </div>
         <div class="an-card">
           <div class="section-title" style="margin-top:0">Transfer to another journal</div>
+          <div class="tr-covers" aria-label="Journal covers">
+            <figure>${UEP.journalCover(coverInfo(f.journal.id) || f.journal, 'md')}<figcaption>${esc(f.journal.shortName)}<span>current</span></figcaption></figure>
+            <span class="tr-arrow" aria-hidden="true">⇄</span>
+            <figure id="trCover"></figure>
+          </div>
           <label for="trJournal">Target journal</label>
           <select id="trJournal">${options.map(j => `<option value="${esc(j.id)}" ${j.id === pick ? 'selected' : ''}>${esc(j.name)} — fitment ${j.fitmentIndex}%${f.recommended && j.id === f.recommended.id ? ' · recommended' : ''}</option>`).join('')}</select>
           <div class="muted small" id="trGenre"></div>
@@ -388,6 +403,8 @@ const MscAnalysis = (() => {
     const sync = (resetText) => {
       const j = options.find(x => x.id === sel.value);
       $('trGenre').textContent = j ? j.genre : '';
+      const c = j && (coverInfo(j.id) || j);
+      $('trCover').innerHTML = c ? `${UEP.journalCover(c, 'md')}<figcaption>${esc(j.shortName)}<span>selected</span></figcaption>` : '';
       if (resetText) $('trSummary').value = defaultText(j);
     };
     let edited = false;
