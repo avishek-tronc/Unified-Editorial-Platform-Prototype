@@ -208,7 +208,7 @@
       const transferred = m.finalDecision === 'Transfer';
       const star = m.decisionPending ? `<span class="msc-star" title="${REVIEWER ? 'Feedback submitted · editor decision pending' : 'Review completed by the reviewer · your final decision is pending'}" aria-label="Review complete, decision pending">★</span>` : '';
       return `<tr class="${transferred ? 'row-transferred' : ''} ${m.decisionPending ? 'row-pending' : ''}">
-        <td><div class="msc-id-cell">${star}${m.canReview || (!REVIEWER && (m.feedbackSubmitted || m.reviewStatus === 'Complete') && m.assignedReviewerId) ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; feedback page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</div>
+        <td><div class="msc-id-cell">${star}${REVIEWER && m.canReview ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; feedback page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</div>
           ${transferred ? `<div class="transfer-tag" title="Transferred ${esc(m.transferStage ? m.transferStage.toLowerCase() : '')}">⇄ ${esc(m.transferredFrom || '')} → ${esc(m.transferredTo)}</div>` : ''}</td>
         <td class="title-cell" title="${esc(m.intro)}">${esc(m.title)}</td>
         <td>${UEP.personChip(m.authorName, 'Author')}</td>
@@ -228,7 +228,8 @@
         <td><div class="progress"><div class="bar"><span style="width:${m.reviewProgress}%;background:${m.reviewProgress >= 100 ? COLORS.green : COLORS.blue}"></span></div><small>${m.reviewProgress}%</small></div></td>
         <td>${feedbackCell(m)}</td>
         <td>${decisionCell(m)}</td>
-        <td>${m.canReview ? `<a class="btn small" href="/review/${encodeURIComponent(m.id)}">${REVIEWER ? (m.feedbackSubmitted ? 'View →' : 'Review →') : 'Open →'}</a>` : active ? `<span class="btn small disabled" title="${blockedTip}">🔒 Review</span>` : '<span class="btn small disabled" title="Review is complete">Closed</span>'}</td>
+        <td>${!REVIEWER ? `<span class="btn small disabled" title="Review &amp; annotation is done by the reviewer. Use 🗂 Feedback to read the reviewer's feedback and take the decision.">🔒 Reviewer only</span>`
+          : m.canReview ? `<a class="btn small" href="/review/${encodeURIComponent(m.id)}">${m.feedbackSubmitted ? 'View →' : 'Review →'}</a>` : active ? `<span class="btn small disabled" title="${blockedTip}">🔒 Review</span>` : '<span class="btn small disabled" title="Review is complete">Closed</span>'}</td>
       </tr>`;
     }).join('');
     tb.querySelectorAll('[data-lookup]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openModal(a.dataset.lookup); }));
@@ -306,7 +307,7 @@
           <div class="fb-general">${fb.generalFeedback ? esc(fb.generalFeedback).replace(/\n/g, '<br>') : '<span class="muted">No general feedback.</span>'}</div>
           <div class="seg fb-filter" id="fbFilter">${groups.map(([k, l, n]) => `<button type="button" data-fbf="${k}" class="${k === filter ? 'active' : ''}">${l} <span class="muted">${n}</span></button>`).join('')}</div>
           <div class="fb-list">${ordered.length ? ordered.map(fbItem).join('') : '<p class="muted small">Nothing in this group.</p>'}</div>
-          <a class="small" href="/review/${encodeURIComponent(m.id)}">Open the manuscript with the annotations in place →</a>
+          <a class="small" href="/review/${encodeURIComponent(m.id)}">View the manuscript with the annotations in place (read-only) →</a>
         </div>
         <div class="fb-decide" id="fbDecide">${decided ? decisionSummary(decided) : decisionForm(m, fb)}</div>
       </div>`;
