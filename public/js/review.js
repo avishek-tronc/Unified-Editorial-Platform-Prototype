@@ -479,7 +479,7 @@
       try {
         const updated = await api(`/api/mscs/${encodeURIComponent(msc.id)}/decision`, { method: 'POST', body });
         msc = { ...updated, annotations: msc.annotations };
-        toast(`Decision recorded: ${type}`);
+        toast(type === "Transfer" ? `⇄ Transferred to ${jName(updated.journalId)} · the MSC stays in review` : `Decision recorded: ${type}`, 4000);
         renderAll();
       } catch (ex) {
         $('decErr').textContent = ex.message;

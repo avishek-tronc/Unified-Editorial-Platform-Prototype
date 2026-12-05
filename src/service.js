@@ -476,6 +476,59 @@ function migrateFeedbackWorkflow() {
   return true;
 }
 
+/**
+ * Transfers the MSC to another journal. The MSC stays in the workflow (its
+ * status does not change): it moves to the new journal and its editor. A
+ * pending reviewer invitation is withdrawn; an accepted review carries on.
+ */
+function transferMsc(msc, { to, summary, by, at }) {
+  const now = at || new Date().toISOString();
+  const entry = { from: msc.journalId, to, at: now, by: by || null, stage: transferStage(msc), summary: String(summary || '').slice(0, 8000) };
+  if (msc.invitation && msc.invitation.status === 'Pending') {
+    msc.invitation.status = 'Withdrawn';
+    msc.invitation.respondedAt = now;
+    msc.invitationHistory = (msc.invitationHistory || []).concat({ ...msc.invitation });
+    msc.invitation = null;
+    msc.assignedReviewer = null;
+    msc.assignedAt = null;
+  }
+  msc.transfers = (msc.transfers || []).concat(entry);
+  msc.transferredFrom = msc.transferredFrom || entry.from;
+  msc.journalId = to;
+  msc.assignedEditor = pickEditor(to);
+  return entry;
+}
+
+/** Earlier data recorded Transfer as a final decision (Complete); move those MSCs to the new journal instead. */
+function migrateTransfers() {
+  const db = store.get();
+  db.meta = db.meta || {};
+  if (db.meta.transferWorkflow) return false;
+  db.mscs.forEach(m => {
+    if (!m.decision || m.decision.type !== 'Transfer') return;
+    const d = m.decision;
+    const from = m.transferredFrom || m.journalId;
+    m.transfers = (m.transfers || []).concat({ from, to: d.alternateJournalId, at: d.decidedAt, by: null, stage: d.transferStage || (m.assignedReviewer ? 'After the review' : 'Before reviewer assignment'), summary: d.summary });
+    m.transferredFrom = from;
+    m.journalId = d.alternateJournalId;
+    m.decision = null;
+    m.decisionHistory = (m.decisionHistory || []).filter(x => x.type !== 'Transfer');
+    m.completedAt = null;
+    if (m.assignedReviewer && invitationStatus(m) === 'Accepted') {
+      // the reviewer's feedback travels with the MSC; the new journal's editor takes the decision
+      m.reviewStatus = 'In Progress';
+      m.reviewSubmittedAt = m.reviewSubmittedAt || d.decidedAt;
+      m.reviewProgress = 95;
+    } else {
+      m.reviewStatus = 'Open';
+      m.reviewProgress = 0;
+    }
+  });
+  db.mscs.filter(m => m.transfers && m.transfers.length && m.reviewStatus !== 'Complete').forEach(m => { m.assignedEditor = pickEditor(m.journalId); });
+  db.meta.transferWorkflow = true;
+  return true;
+}
+
 /** Shape of a row on the editor dashboard (no manuscript body). */
 function dashboardRow(m) {
   const db = store.get();
@@ -496,7 +549,7 @@ function dashboardRow(m) {
     integrityPassed: iv.passed,
     integrityScore: iv.score,
     integrityFlags: iv.validation ? { fail: iv.validation.counts.fail, flag: iv.validation.counts.flag } : null,
-    fitmentIndex: m.integrity.fitment ? m.integrity.fitment.index : null,
+    fitmentIndex: m.integrity.fitment ? (Number.isFinite((m.integrity.fitment.scores || {})[m.journalId]) ? m.integrity.fitment.scores[m.journalId] : m.integrity.fitment.index) : null,
     recommendedJournal: m.integrity.fitment ? m.integrity.fitment.recommended : null,
     revisions: m.revisions,
     assignedEditorId: m.assignedEditor,
@@ -514,10 +567,14 @@ function dashboardRow(m) {
     feedbackStatus: m.feedbackStatus,
     finalDecision: m.decision ? m.decision.type : null,
     revisionType: m.decision ? m.decision.revisionType || null : null,
-    transferredTo: m.decision && m.decision.alternateJournalId ? m.decision.alternateJournalId : null,
+    transferredTo: m.transfers && m.transfers.length ? m.journalId : null,
     publishingEditor: m.decision && m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null,
-    transferStage: m.decision && m.decision.type === 'Transfer' ? m.decision.transferStage || null : null,
-    transferredFrom: m.decision && m.decision.type === 'Transfer' ? (m.transferredFrom || m.journalId) : null,
+    // Transfer moves the MSC to another journal without completing it
+    transferred: !!(m.transfers && m.transfers.length),
+    transferredFrom: m.transfers && m.transfers.length ? m.transfers[0].from : null,
+    transferredAt: m.transfers && m.transfers.length ? m.transfers[m.transfers.length - 1].at : null,
+    transferStage: m.transfers && m.transfers.length ? m.transfers[m.transfers.length - 1].stage : null,
+    transfers: m.transfers || [],
     canReview: canReview(m),
     completedAt: m.completedAt,
     annotationCount: m.annotations.length,
@@ -574,6 +631,8 @@ function authorView(m) {
     // IA-04: a quarantined MSC shows as being screened; the author is never told why.
     reviewStatus: pio.isQuarantined(m) ? 'Integrity screening' : m.reviewStatus,
     integrityScreening: pio.isQuarantined(m),
+    // Journal transfers (no reviewer identity, IA-06)
+    transfers: (m.transfers || []).map(t => ({ from: t.from, to: t.to, at: t.at, summary: t.summary })),
     // IA-06: authors have no visibility of the peer review process — no reviewer identity.
     decision: m.decision ? { type: m.decision.type, revisionType: m.decision.revisionType, alternateJournalId: m.decision.alternateJournalId, summary: m.decision.summary, decidedAt: m.decision.decidedAt, publisherReject: !!m.decision.publisherReject, publishingEditor: m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null } : null,
     feedbackStatus: m.feedbackStatus,
@@ -590,5 +649,5 @@ module.exports = {
   reviewerEmail, invitationStatus, inviteReviewer, findInvitation, respondInvitation, latestInvitationEmail,
   DECISIONS, PUBLISHING_EDITORS, publishingEditors, peName, canReview,
   compactReport, corpusFor, imageIndexFor, screeningEnv, liveValidation, integrityView, recordReviewerTelemetry, reviewerConflicts, pickEditor, suggestReviewers, createMsc, reviseMsc,
-  dashboardRow, reviewPayload, authorView, transferStage, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
+  dashboardRow, reviewPayload, authorView, transferStage, transferMsc, migrateTransfers, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
 };

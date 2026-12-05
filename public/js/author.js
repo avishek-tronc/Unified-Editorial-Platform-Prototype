@@ -478,7 +478,7 @@
       ${subs.map(s => `<tr>
         <td><b>${esc(s.id)}</b></td>
         <td class="title-cell">${esc(s.title)}</td>
-        <td>${esc(s.journalName)}</td>
+        <td>${esc(s.journalName)}${s.transfers && s.transfers.length ? `<div class="small" style="color:var(--violet)" title="${esc(s.transfers[s.transfers.length - 1].summary)}">⇄ Transferred from ${esc(s.transfers[0].from)}</div>` : ''}</td>
         <td>${fmtDate(s.submittedAt)}</td>
         <td><span class="pill ${s.integrityPassed ? 'green' : 'red'}">${s.integrityPassed ? 'PASSED' : 'FAILED'}</span> ${s.integrityScore}</td>
         <td>${s.revisions ? `Yes (${s.revisions})` : 'No'}</td>
