@@ -29,6 +29,7 @@ function mscCard(row) {
     authorName: row.authorName,
     journalId: row.journalId,
     journalName: row.journalName,
+    journalAcronym: row.journalAcronym,
     submittedAt: row.submittedAt,
     reviewStatus: row.reviewStatus,
     assignedReviewer: row.assignedReviewer,

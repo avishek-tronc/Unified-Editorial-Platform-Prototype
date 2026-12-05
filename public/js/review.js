@@ -419,10 +419,10 @@
       ${waiting ? `<div class="alert info small"><b>Waiting for the reviewer's feedback.</b> Accept, Reject and Revise open once the reviewer submits the feedback. A <b>Transfer</b> to another journal can be made at any time.</div>` : '<div class="alert ok small">★ The reviewer has submitted the feedback. Your decision is pending.</div>'}
       ${restricted ? `<div class="alert warn small"><b>🔒 Restricted Accept.</b> ${esc(msc.pio.restrictedAccept.reason)} Accept and Assign to PE are unavailable until the Integrity Office lifts the restriction.</div>` : ''}
       <div class="decision-opts">
-        <input type="radio" name="dec" id="dA" value="Accept" ${lock || wlock}><label for="dA" class="accept ${restricted || waiting ? 'locked' : ''}">ACCEPT${restricted ? ' 🔒' : ''}</label>
-        <input type="radio" name="dec" id="dR" value="Reject" ${wlock}><label for="dR" class="reject ${waiting ? 'locked' : ''}">REJECT</label>
-        <input type="radio" name="dec" id="dV" value="Revise" ${wlock}><label for="dV" class="revise ${waiting ? 'locked' : ''}">REVISE</label>
-        <input type="radio" name="dec" id="dP" value="Assign to PE" ${lock || wlock}><label for="dP" class="pe ${restricted || waiting ? 'locked' : ''}">ASSIGN TO PE (PUBLISHING EDITOR)${restricted ? ' 🔒' : ''}</label>
+        <input type="radio" name="dec" id="dA" value="Accept" ${lock || wlock}><label for="dA" class="accept ${restricted || waiting ? 'locked' : ''}">${UEP.decisionChoice('Accept', null, restricted ? ' 🔒' : '')}</label>
+        <input type="radio" name="dec" id="dR" value="Reject" ${wlock}><label for="dR" class="reject ${waiting ? 'locked' : ''}">${UEP.decisionChoice('Reject')}</label>
+        <input type="radio" name="dec" id="dV" value="Revise" ${wlock}><label for="dV" class="revise ${waiting ? 'locked' : ''}">${UEP.decisionChoice('Revise')}</label>
+        <input type="radio" name="dec" id="dP" value="Assign to PE" ${lock || wlock}><label for="dP" class="pe ${restricted || waiting ? 'locked' : ''}">${UEP.decisionChoice('Assign to PE', 'ASSIGN TO PE (PUBLISHING EDITOR)', restricted ? ' 🔒' : '')}</label>
       </div>
 
       <div id="peOpts" class="hidden">

@@ -44,7 +44,7 @@ const MscRecords = (() => {
 
   function decisionSummary(d) {
     const cls = { Accept: 'ok', Reject: 'error', Revise: 'warn', 'Assign to PE': 'info' }[d.type] || 'info';
-    return `<div class="section-title" style="margin-top:0">Final decision</div><div class="alert ${cls}"><b>${esc(d.type.toUpperCase())}${d.revisionType ? ` (${esc(d.revisionType)})` : ''}</b><br>${esc(d.summary)}<div class="small" style="margin-top:4px">${esc(fmtDate(d.decidedAt))}</div></div>`;
+    return `<div class="section-title" style="margin-top:0">Final decision</div><div class="alert ${cls}">${UEP.decisionBadge(d.type, d.revisionType ? ` (${d.revisionType})` : '')}<br>${esc(d.summary)}<div class="small" style="margin-top:4px">${esc(fmtDate(d.decidedAt))}</div></div>`;
   }
 
   function roundsHtml(rounds) {
@@ -52,7 +52,7 @@ const MscRecords = (() => {
     return `<details class="fb-rounds"><summary>Earlier feedback rounds (${rounds.length}) — kept for the record</summary>
       ${rounds.map(r => `<div class="fb-round">
         <div class="fb-round-head"><b>Round ${r.round} · version ${r.version}</b>${r.reviewerName ? ` · ${esc(r.reviewerName)}` : ''}${r.submittedAt ? ` · submitted ${esc(fmtDate(r.submittedAt))}` : ''}
-          ${r.decision ? `<span class="pill ${r.decision.type === 'Revise' ? 'amber' : r.decision.type === 'Reject' ? 'red' : 'green'}">${esc(r.decision.type)}${r.decision.revisionType ? ` (${esc(r.decision.revisionType)})` : ''}</span>` : ''}</div>
+          ${r.decision ? UEP.decisionBadge(r.decision.type, r.decision.revisionType ? ` (${r.decision.revisionType})` : '') : ''}</div>
         <div class="muted small">🖍 ${r.counts.highlight} · 📝 ${r.counts.comment} · U̲ ${r.counts.underline}${r.reason ? ` · ${esc(r.reason)}` : ''}</div>
         ${r.generalFeedback ? `<div class="fb-general small">${esc(r.generalFeedback).replace(/\n/g, '<br>')}</div>` : ''}
         ${r.annotations.map(fbItem).join('')}
@@ -63,10 +63,10 @@ const MscRecords = (() => {
     return `<div class="section-title" style="margin-top:0">Your decision <span class="msc-star" style="font-size:14px">★</span></div>
       <p class="muted small" style="margin-top:0">The reviewer has completed the review. Based on the feedback, take the final decision on ${esc(row.id)}.</p>
       <div class="decision-opts fb-dec-opts">
-        <input type="radio" name="fbDec" id="fbA" value="Accept" ${fb.restrictedAccept ? 'disabled' : ''}><label for="fbA" class="accept ${fb.restrictedAccept ? 'locked' : ''}" ${fb.restrictedAccept ? 'title="Restricted Accept: the Integrity Office is reviewing this MSC (IA-05)"' : ''}>ACCEPT${fb.restrictedAccept ? ' 🔒' : ''}</label>
-        <input type="radio" name="fbDec" id="fbR" value="Reject"><label for="fbR" class="reject">REJECT</label>
-        <input type="radio" name="fbDec" id="fbV" value="Revise"><label for="fbV" class="revise">REVISE</label>
-        <input type="radio" name="fbDec" id="fbP" value="Assign to PE" ${fb.restrictedAccept ? 'disabled' : ''}><label for="fbP" class="pe ${fb.restrictedAccept ? 'locked' : ''}">ASSIGN TO PE${fb.restrictedAccept ? ' 🔒' : ''}</label>
+        <input type="radio" name="fbDec" id="fbA" value="Accept" ${fb.restrictedAccept ? 'disabled' : ''}><label for="fbA" class="accept ${fb.restrictedAccept ? 'locked' : ''}" ${fb.restrictedAccept ? 'title="Restricted Accept: the Integrity Office is reviewing this MSC (IA-05)"' : ''}>${UEP.decisionChoice('Accept', null, fb.restrictedAccept ? ' 🔒' : '')}</label>
+        <input type="radio" name="fbDec" id="fbR" value="Reject"><label for="fbR" class="reject">${UEP.decisionChoice('Reject')}</label>
+        <input type="radio" name="fbDec" id="fbV" value="Revise"><label for="fbV" class="revise">${UEP.decisionChoice('Revise')}</label>
+        <input type="radio" name="fbDec" id="fbP" value="Assign to PE" ${fb.restrictedAccept ? 'disabled' : ''}><label for="fbP" class="pe ${fb.restrictedAccept ? 'locked' : ''}">${UEP.decisionChoice('Assign to PE', null, fb.restrictedAccept ? ' 🔒' : '')}</label>
       </div>
       <div id="fbRevOpts" class="hidden row small" style="margin-top:8px"><label style="margin:0;font-weight:400"><input type="radio" name="fbRevType" value="Minor" checked> Minor revision</label><label style="margin:0;font-weight:400"><input type="radio" name="fbRevType" value="Major"> Major revision</label></div>
       <div id="fbPeOpts" class="hidden"><label for="fbPe">Publishing Editor</label><select id="fbPe">${(fb.publishingEditors || []).map(p => `<option value="${esc(p.id)}">${esc(p.name)} — ${esc(p.team)}</option>`).join('')}</select></div>
@@ -152,8 +152,8 @@ const MscRecords = (() => {
     const why = !m.assignedReviewerId ? 'No reviewer assigned to this MSC'
       : !m.feedbackSubmitted ? (m.invitationStatus === 'Pending' ? 'The reviewer has not accepted the invitation yet' : 'The reviewer has not submitted the review and feedback yet') : '';
     return m.feedbackSubmitted
-      ? `<button type="button" class="btn small fb-btn ${m.decisionPending ? 'pending' : ''}" data-feedback="${esc(m.id)}" title="View the reviewer's consolidated feedback${m.decisionPending ? ' and take the decision' : ''}">🗂 Feedback</button>`
-      : `<button type="button" class="btn small fb-btn" disabled title="${esc(why)}">🗂 Feedback</button>`;
+      ? `<button type="button" class="btn small fb-btn ${m.decisionPending ? 'pending' : ''}" data-feedback="${esc(m.id)}" title="View the reviewer's consolidated feedback${m.decisionPending ? ' and take the decision' : ''}">🗂 <span class="btn-label">Feedback</span></button>`
+      : `<button type="button" class="btn small fb-btn" disabled title="${esc(why)}">🗂 <span class="btn-label">Feedback</span></button>`;
   }
 
   // ---------------- audit trail & versioning ----------------
@@ -178,7 +178,7 @@ const MscRecords = (() => {
           <td>${v.score}/10</td>
           <td><code title="${esc(v.contentHash || '')}">${esc((v.contentHash || '').slice(0, 12))}…</code></td>
           <td class="small">${v.feedback ? `${v.feedback.submitted ? '✓ submitted' : 'draft'} · 🖍 ${v.feedback.counts.highlight} 📝 ${v.feedback.counts.comment} U̲ ${v.feedback.counts.underline}` : '<span class="muted">—</span>'}</td>
-          <td>${v.decision ? `<span class="pill ${v.decision.type === 'Revise' ? 'amber' : v.decision.type === 'Reject' ? 'red' : 'green'}">${esc(v.decision.type)}${v.decision.revisionType ? ` (${esc(v.decision.revisionType)})` : ''}</span>` : '<span class="muted">—</span>'}</td>
+          <td>${v.decision ? UEP.decisionBadge(v.decision.type, v.decision.revisionType ? ` (${v.decision.revisionType})` : '') : '<span class="muted">—</span>'}</td>
         </tr>`).join('')}
       </tbody></table></div>
       ${h.transfers.length ? `<div class="section-title">Journal transfers</div>${h.transfers.map(t => `<div class="small">⇄ <b>${esc(t.from)} → ${esc(t.to)}</b> · ${esc(fmtDate(t.at))} · ${esc(t.stage || '')}</div>`).join('')}` : ''}

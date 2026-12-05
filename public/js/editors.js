@@ -35,7 +35,7 @@
   const AV_SIZE = { md: 44, lg: 84 };
   const avatar = (e, size = 'md') => UEP.avatar(e.name, 'Editor', AV_SIZE[size] || size);
   const journalById = id => journals.find(j => j.id === id);
-  const jShort = id => (journalById(id) || {}).shortName || id;
+  const jShort = id => UEP.journalAcronym(journalById(id)) || id;
 
   // Highlights the matched part of a name or e-mail.
   function mark(text, q) {
@@ -135,7 +135,7 @@
   // ---------- detail ----------
   function mscRow(m, tab) {
     const status = tab === 'completed'
-      ? `<span class="pill et-dec" style="--dc:${DEC_COLOR[m.decisionGroup] || '#9aa4b8'}">${esc(m.finalDecision || '—')}${m.revisionType ? ` (${esc(m.revisionType)})` : ''}</span>`
+      ? UEP.decisionBadge(m.decisionGroup || m.finalDecision, m.revisionType ? ` (${m.revisionType})` : '', m.finalDecision && m.decisionGroup && m.finalDecision !== m.decisionGroup ? { label: m.finalDecision } : {})
       : tab === 'inProgress'
         ? `<span class="et-prog" title="Review progress ${m.reviewProgress || 0}%"><span style="width:${m.reviewProgress || 0}%"></span></span><small>${m.reviewProgress || 0}%</small>`
         : `<span class="pill ${m.assignedReviewer ? (m.invitationStatus === 'Accepted' ? 'green' : 'amber') : 'grey'}">${m.assignedReviewer ? (m.invitationStatus === 'Accepted' ? 'Reviewer accepted' : 'Invitation sent') : 'Awaiting reviewer'}</span>`;
@@ -144,7 +144,7 @@
       : `Received ${esc(fmtDate(m.submittedAt, false))} · <span class="et-age ${m.elapsedBand}">${esc(fmtElapsed(m.elapsedHours))} elapsed</span>`;
     // Editors don't open the Review & Feedback page (reviewers only); they read the submitted feedback here.
     return `<li class="et-msc ${m.decisionPending ? 'pending' : ''}">
-      <div class="et-msc-id">${m.decisionPending ? '<span class="msc-star" title="Review complete · final decision pending">★</span>' : ''}<b>${esc(m.id)}</b><span class="pill blue">${esc(m.journalName)}</span>${m.transferred ? `<span class="transfer-tag" title="Transferred from ${esc(jShort(m.transferredFrom))}">⇄ from ${esc(jShort(m.transferredFrom))}</span>` : ''}</div>
+      <div class="et-msc-id">${m.decisionPending ? '<span class="msc-star" title="Review complete · final decision pending">★</span>' : ''}<b>${esc(m.id)}</b><span class="pill blue" title="${esc((journalById(m.journalId) || {}).name || m.journalName)}">${esc(m.journalAcronym || m.journalName)}</span>${m.transferred ? `<span class="transfer-tag" title="Transferred from ${esc(jShort(m.transferredFrom))}">⇄ from ${esc(jShort(m.transferredFrom))}</span>` : ''}</div>
       <div class="et-msc-main">
         <span class="et-msc-title">${esc(m.title)}</span>
         <div class="et-people">
@@ -352,7 +352,7 @@
 
   // ---------- load ----------
   journals = await api('/api/journals');
-  $('etJournal').innerHTML = '<option value="">All journals</option>' + journals.map(j => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join('');
+  $('etJournal').innerHTML = '<option value="">All journals</option>' + journals.map(j => `<option value="${esc(j.id)}">${esc(UEP.journalAcronym(j))} — ${esc(j.name)}</option>`).join('');
   if (!journals.some(j => j.id === state.journal)) state.journal = '';
   $('etJournal').value = state.journal;
   await load();
