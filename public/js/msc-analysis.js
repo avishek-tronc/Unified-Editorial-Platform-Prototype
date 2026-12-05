@@ -28,8 +28,10 @@ const MscAnalysis = (() => {
 
   async function open(msc, opts = {}) {
     lastFocus = document.activeElement;
-    state = { msc, data: null, tab: opts.tab || 'summary', onAddFeedback: opts.onAddFeedback, readOnly: !!opts.readOnly, readOnlyNote: opts.readOnlyNote, charts: [] };
-    $('anSub').textContent = `${msc.id} · MSC analysis for the reviewer`;
+    state = { msc, data: null, tab: opts.tab || 'summary', onAddFeedback: opts.onAddFeedback, readOnly: !!opts.readOnly, readOnlyNote: opts.readOnlyNote, transfer: opts.transfer || null, charts: [] };
+    if (state.tab === 'transfer' && !state.transfer) state.tab = 'summary';
+    ensureTransferTab();
+    $('anSub').textContent = `${msc.id} · MSC analysis${state.transfer ? ' · Editor' : ''}`;
     $('anTitle').textContent = msc.title;
     $('anIntBadge').textContent = ''; $('anFitBadge').textContent = '';
     $('anFoot').textContent = '';
@@ -51,6 +53,24 @@ const MscAnalysis = (() => {
     $('anFitBadge').textContent = `${d.fitment.index}%`;
     $('anFoot').textContent = `Analysed ${UEP.fmtDate(d.generatedAt)} · deterministic, offline engine`;
     show(state.tab);
+  }
+
+  // Editor-only fourth tab: take the Transfer decision from the analysis context.
+  function ensureTransferTab() {
+    const bar = document.querySelector('.an-tabs');
+    if (!bar) return;
+    let tb = bar.querySelector('[data-an="transfer"]');
+    if (!tb) {
+      tb = document.createElement('button');
+      tb.setAttribute('role', 'tab');
+      tb.dataset.an = 'transfer';
+      tb.className = 'an-transfer-tab';
+      tb.innerHTML = '⇄ Transfer decision';
+      tb.title = 'Transfer the MSC to another journal (before or after the reviewer assignment and review)';
+      tb.addEventListener('click', () => show('transfer'));
+      bar.appendChild(tb);
+    }
+    tb.classList.toggle('hidden', !state.transfer);
   }
 
   function close() {
@@ -75,6 +95,7 @@ const MscAnalysis = (() => {
     if (tab === 'summary') renderSummary(body, state.data.summary);
     if (tab === 'integrity') renderIntegrity(body, state.data.integrity);
     if (tab === 'fitment') renderFitment(body, state.data.fitment);
+    if (tab === 'transfer') renderTransfer(body, state.data);
     wireFeedback(body);
   }
 
@@ -317,6 +338,80 @@ const MscAnalysis = (() => {
         }]
       }));
     }
+  }
+
+  // ---------- transfer decision (Editor) ----------
+  function transferStageText(m) {
+    if (m.feedbackSubmitted) return { label: 'After the review', note: 'The reviewer has submitted the feedback. The MSC is transferred with the review.' };
+    if (!m.assignedReviewerId) return { label: 'Before reviewer assignment', note: 'No reviewer has been assigned yet. The MSC is transferred before peer review.' };
+    if (m.invitationStatus === 'Pending') return { label: 'Reviewer invited', note: 'The pending reviewer invitation is withdrawn when the MSC is transferred.' };
+    return { label: 'During the review', note: 'The reviewer has not submitted feedback yet. The review stops when the MSC is transferred.' };
+  }
+
+  function renderTransfer(body, d) {
+    const m = state.msc;
+    const f = d.fitment;
+    const done = state.transferDone;
+    const options = f.ranking.filter(j => !j.selected);
+    const pick = (f.recommended && f.recommended.id) || (options[0] && options[0].id);
+    const stage = transferStageText(m);
+    const integ = d.integrity;
+    const summaryLine = (d.summary && d.summary.oneLiner) || '';
+    if (done) {
+      body.innerHTML = `<div class="alert ok"><b>⇄ Transferred to ${esc(done.name)}.</b> ${esc(m.id)} is marked as transferred on the dashboard (${esc(stage.label.toLowerCase())}).</div>`;
+      return;
+    }
+    const defaultText = j => `Following the editorial assessment of the MSC summary, integrity check (${integ.score}/10) and journal fitment, this manuscript is better suited to ${j ? j.name : 'another journal'}${j ? ` (fitment ${j.fitmentIndex}% vs ${f.index}% with ${f.journal.shortName})` : ''}. It is transferred for consideration there.`;
+    body.innerHTML = `
+      <div class="tr-grid">
+        <div class="an-card tr-context">
+          <div class="section-title" style="margin-top:0">Context for the decision</div>
+          <div class="tr-ctx-row"><span>📄 Summary</span><div>${esc(summaryLine) || '<span class="muted">See the MSC Summary tab.</span>'}</div></div>
+          <div class="tr-ctx-row"><span>🛡 Integrity</span><div><b style="color:${scoreHex(integ.score)}">${integ.score}/10</b> ${integ.passed ? '<span class="pill green">PASS</span>' : '<span class="pill red">FAIL</span>'} <span class="muted small">${integ.counts.fail} failed · ${integ.counts.flag} flagged clause(s)</span></div></div>
+          <div class="tr-ctx-row"><span>🎯 Fitment</span><div><b style="color:${fitColor(f.index)}">${f.index}%</b> with ${esc(f.journal.name)} · ${esc(f.verdict.level)}${f.recommended ? `<div class="small" style="color:var(--violet)">↪ ${esc(f.recommended.name)} fits better (${f.recommended.fitmentIndex}%)</div>` : ''}</div></div>
+          <div class="tr-ctx-row"><span>⏱ Stage</span><div><b>${esc(stage.label)}</b><div class="muted small">${esc(stage.note)}</div></div></div>
+        </div>
+        <div class="an-card">
+          <div class="section-title" style="margin-top:0">Transfer to another journal</div>
+          <label for="trJournal">Target journal</label>
+          <select id="trJournal">${options.map(j => `<option value="${esc(j.id)}" ${j.id === pick ? 'selected' : ''}>${esc(j.name)} — fitment ${j.fitmentIndex}%${f.recommended && j.id === f.recommended.id ? ' · recommended' : ''}</option>`).join('')}</select>
+          <div class="muted small" id="trGenre"></div>
+          <label for="trSummary">Transfer note for the author</label>
+          <textarea id="trSummary" style="min-height:90px"></textarea>
+          <div id="trErr" class="alert error small hidden"></div>
+          <div id="trConfirm" class="alert warn small hidden">Transfer ${esc(m.id)} to <b id="trConfirmName"></b>? This is the final decision for ${esc(f.journal.shortName)} and completes the MSC.
+            <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="small secondary" id="trNo">Cancel</button><button class="small tr-btn" id="trYes">Yes, transfer</button></div></div>
+          <button class="tr-btn" id="trGo" style="width:100%;margin-top:10px">⇄ Transfer MSC</button>
+        </div>
+      </div>`;
+    const sel = $('trJournal');
+    const sync = (resetText) => {
+      const j = options.find(x => x.id === sel.value);
+      $('trGenre').textContent = j ? j.genre : '';
+      if (resetText) $('trSummary').value = defaultText(j);
+    };
+    let edited = false;
+    $('trSummary').addEventListener('input', () => { edited = true; });
+    sel.addEventListener('change', () => sync(!edited));
+    sync(true);
+    $('trGo').addEventListener('click', () => {
+      if (!$('trSummary').value.trim()) { $('trErr').textContent = 'Add a transfer note for the author.'; $('trErr').classList.remove('hidden'); return; }
+      $('trConfirmName').textContent = sel.options[sel.selectedIndex].text.split(' — ')[0];
+      $('trConfirm').classList.remove('hidden'); $('trGo').classList.add('hidden');
+    });
+    $('trNo').addEventListener('click', () => { $('trConfirm').classList.add('hidden'); $('trGo').classList.remove('hidden'); });
+    $('trYes').addEventListener('click', async () => {
+      $('trYes').disabled = true;
+      try {
+        await state.transfer.onTransfer(sel.value, $('trSummary').value);
+        state.transferDone = options.find(x => x.id === sel.value) || { name: sel.value };
+        UEP.toast(`⇄ ${m.id} transferred to ${state.transferDone.name}`, 4000);
+        renderTransfer(body, d);
+      } catch (ex) {
+        $('trErr').textContent = ex.message; $('trErr').classList.remove('hidden');
+        $('trYes').disabled = false; $('trConfirm').classList.add('hidden'); $('trGo').classList.remove('hidden');
+      }
+    });
   }
 
   // ---------- wiring ----------

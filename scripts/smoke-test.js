@@ -94,7 +94,7 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.ok(row && row.reviewStatus === 'Open' && row.elapsedBand === 'green');
     step(`Dashboard lists ${dash.body.mscs.length} MSCs including the new one`);
 
-    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/start`)).status, 409, 'review must be blocked until a reviewer is assigned');
+    assert.strictEqual((await call('GET', `/api/editor/mscs/${mscId}/feedback`)).status, 409, 'no reviewer feedback until a reviewer is assigned');
     assert.strictEqual(row.canReview, false);
     step('Review & annotate blocked until a reviewer is assigned');
 
@@ -111,7 +111,8 @@ const samples = path.join(__dirname, '..', 'samples');
     if (unavailable) assert.strictEqual((await call('POST', `/api/editor/mscs/${mscId}/assign`, { reviewerId: unavailable.id })).status, 409);
     step(`Reviewer selected with e-mail (${pick.name} <${pick.email}>) and invitation e-mail sent`);
 
-    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/start`)).status, 409, 'review must wait for the reviewer to accept');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/start`)).status, 403, 'only the reviewer starts the review');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Accept', summary: 'x' })).status, 409, 'Accept needs the reviewer feedback');
     const token = inv.body.email.link.split('/invite/')[1];
     const saved = cookie; cookie = ''; // the reviewer opens the link without logging in
     const view = await call('GET', `/api/invitations/${token}`);
@@ -140,8 +141,14 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual(otherRow.assignedReviewerId, null);
     step('Re-sent invitation replaces the old link; declining frees the MSC for another reviewer');
 
+    // The reviewer annotates; the editor can't annotate or start the review
+    const editorCookie = cookie;
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'comment', quote: 'aryl chlorides', comment: 'x' })).status, 403, 'editors do not annotate');
+    cookie = '';
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Reviewer', reviewerId: pick.id });
     const started = await call('POST', `/api/mscs/${mscId}/start`);
     assert.strictEqual(started.body.reviewStatus, 'In Progress');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Accept', summary: 'x' })).status, 403, 'reviewers take no decision');
     const ann = await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'comment', quote: 'aryl chlorides', comment: 'Define scope.' });
     assert.strictEqual(ann.status, 200);
     const hl = await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'highlight', quote: 'copper', color: 'green' });
@@ -149,7 +156,28 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual((await call('PUT', `/api/mscs/${mscId}/annotations/${hl.body.id}`, { color: 'purple' })).body.color, 'purple');
     assert.strictEqual((await call('PUT', `/api/mscs/${mscId}/annotations/${hl.body.id}`, { color: 'black' })).status, 400);
     await call('POST', `/api/mscs/${mscId}/progress`, { percent: 60 });
-    step('Review started, annotations (coloured highlights) added, progress tracked');
+    const ul = await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'underline', quote: 'copper' });
+    assert.strictEqual(ul.status, 200);
+    const fbSave = await call('PUT', `/api/mscs/${mscId}/feedback`, { generalFeedback: 'Solid study; see notes.' });
+    assert.ok(fbSave.body.savedAt, 'general feedback auto-save returns the save time');
+    let rowNow = (await call('GET', `/api/editor/mscs/${mscId}`)).body;
+    assert.strictEqual(rowNow.feedbackSubmitted, false);
+    assert.strictEqual(rowNow.decisionPending, false);
+    const fbSub = await call('POST', `/api/mscs/${mscId}/submit-feedback`);
+    assert.strictEqual(fbSub.status, 200);
+    assert.strictEqual(fbSub.body.reviewStatus, 'In Progress', 'submitted feedback keeps the MSC In Progress until the editor decides');
+    assert.strictEqual(fbSub.body.decisionPending, true);
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'highlight', quote: 'copper' })).status, 409, 'feedback is read-only once submitted');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/submit-feedback`)).status, 409);
+    cookie = editorCookie;
+    const fbView = await call('GET', `/api/editor/mscs/${mscId}/feedback`);
+    assert.strictEqual(fbView.status, 200);
+    assert.strictEqual(fbView.body.highlights.length, 1);
+    assert.strictEqual(fbView.body.underlines.length, 1);
+    assert.ok(fbView.body.notes.length >= 1 && fbView.body.generalFeedback);
+    const openRow = dash.body.mscs.find(m => !m.assignedReviewerId && m.reviewStatus === 'Open' && m.id !== mscId);
+    if (openRow) assert.strictEqual((await call('GET', `/api/editor/mscs/${openRow.id}/feedback`)).status, 409, 'feedback control disabled without reviewer');
+    step('Reviewer annotates (highlight, note, underline), feedback auto-saved and submitted; editor sees the consolidated feedback');
 
     const an = await call('GET', `/api/mscs/${mscId}/analysis`);
     assert.strictEqual(an.status, 200);
@@ -168,8 +196,8 @@ const samples = path.join(__dirname, '..', 'samples');
     const dec = await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Revise', revisionType: 'Minor', summary: 'Please address comments.' });
     assert.strictEqual(dec.body.reviewStatus, 'Complete');
     assert.strictEqual(dec.body.feedbackStatus, 'In Progress');
-    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'highlight', quote: 'copper' })).status, 409);
-    step('Alternate journal only allowed for Transfer; Revise decision closes review');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'one decision per review');
+    step('Editor decides on the reviewer feedback (Revise); alternate journal only allowed for Transfer; decision completes the review');
 
     // author revision
     await call('POST', '/api/logout');
@@ -192,9 +220,16 @@ const samples = path.join(__dirname, '..', 'samples');
     const tr = await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Transfer', alternateJournalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
     assert.strictEqual(tr.body.finalDecision, 'Transfer');
     assert.strictEqual(tr.body.transferredTo, 'ORGLETT');
-    step('Transfer decision with alternate journal');
+    assert.ok(tr.body.transferStage, 'transfer records the workflow stage');
+    if (openRow) {
+      const early = await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Transfer', alternateJournalId: openRow.journalId === 'ORGLETT' ? 'JACS' : 'ORGLETT', summary: 'Out of scope; better suited elsewhere.' });
+      assert.strictEqual(early.status, 200, 'transfer allowed before reviewer assignment');
+      assert.strictEqual(early.body.transferStage, 'Before reviewer assignment');
+    }
+    step('Transfer decision with alternate journal, before reviewer assignment and after the review');
 
-    const inProg = dash.body.mscs.find(m => m.reviewStatus === 'In Progress' && m.assignedReviewerId);
+    const inProg = (await call('GET', '/api/editor/mscs')).body.mscs.find(m => m.decisionPending && !(m.pio && m.pio.restrictedAccept));
+    assert.ok(inProg, 'demo data has reviews completed and awaiting the editor decision');
     assert.strictEqual((await call('POST', `/api/mscs/${inProg.id}/decision`, { type: 'Assign to PE', summary: 'Ready for production.' })).status, 400);
     const pe = await call('POST', `/api/mscs/${inProg.id}/decision`, { type: 'Assign to PE', publishingEditorId: 'PE-1', summary: 'Ready for production.' });
     assert.strictEqual(pe.body.finalDecision, 'Assign to PE');
@@ -230,7 +265,7 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.ok(rvDash.mscs.length > 0 && rvDash.mscs.every(m => m.assignedReviewerId === profiles[0].id));
     const notMine = (await call('GET', '/api/editor/mscs')).body.mscs.length;
     assert.ok(notMine === profiles[0].assigned);
-    const mineActive = rvDash.mscs.find(m => m.canReview);
+    const mineActive = rvDash.mscs.find(m => m.canReview && !m.feedbackSubmitted);
     if (mineActive) {
       assert.strictEqual((await call('GET', `/api/mscs/${mineActive.id}`)).status, 200);
       const an = await call('GET', `/api/mscs/${mineActive.id}/analysis`);

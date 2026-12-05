@@ -24,20 +24,22 @@
       <aside class="card side" id="side">
         <div class="tabs">
           <button class="active" data-tab="feedback">Feedback</button>
-          <button data-tab="decision">Decision</button>
+          <button data-tab="decision" id="decisionTabBtn">Decision</button>
           <button data-tab="integrity">MSC validation</button>
           <button data-tab="pio" class="hidden" id="pioTabBtn" title="Integrity Office: conflicts, sanctions, PIO review and communications">🛡 Integrity Office <span class="pill amber hidden" id="pioTabBadge"></span></button>
         </div>
 
         <div data-pane="feedback">
           <div id="readonlyNote" class="alert info hidden"></div>
-          <div class="muted small" id="howto">Select text in the manuscript to <b>highlight</b>, <b>underline</b> or <b>comment</b> on it. Pick a highlight colour from the palette in the toolbar (6 colours) — e.g. one colour per type of concern. The MSC itself cannot be edited.</div>
+          <div id="submitCard" class="fb-submit hidden"></div>
+          <div id="draftNote" class="alert warn small hidden"></div>
+          <div class="muted small" id="howto">Select text in the manuscript to <b>highlight</b>, <b>underline</b> or add a <b>note</b> on it. Pick a highlight colour from the palette in the toolbar (6 colours) — e.g. one colour per type of concern. The MSC itself cannot be edited. Everything is <b>saved automatically</b>: you can leave and come back at any time, then <b>submit the feedback</b> to the editor when you are done.</div>
           <div class="section-title">General feedback</div>
-          <textarea id="general" placeholder="Overall assessment for the author and editor…"></textarea>
-          <div class="row small" style="justify-content:space-between"><span class="muted" id="saveState"></span><button class="small secondary" id="saveGeneral">Save feedback</button></div>
-          <div class="section-title">Annotations &amp; comments <span id="annCount"></span></div>
+          <textarea id="general" placeholder="Overall assessment for the editor…"></textarea>
+          <div class="row small" style="justify-content:space-between"><span class="muted autosave-state" id="saveState"></span><button class="small secondary" id="saveGeneral" title="Feedback is saved automatically as you type">Save now</button></div>
+          <div class="section-title">Highlights, notes &amp; underlines <span id="annCount"></span></div>
           <div class="row small" style="margin-bottom:8px">
-            <select id="annFilter" style="width:auto"><option value="">All</option><option value="highlight">Highlight</option><option value="comment">Comment</option><option value="underline">Underline</option></select>
+            <select id="annFilter" style="width:auto"><option value="">All</option><option value="highlight">Highlight</option><option value="comment">Note</option><option value="underline">Underline</option></select>
           </div>
           <div id="annList"></div>
         </div>
@@ -60,14 +62,14 @@
     <span class="hl-palette" id="hlPalette" role="radiogroup" aria-label="Highlight colour"></span>
     <span class="tb-sep"></span>
     <button data-act="underline">U̲ Underline</button>
-    <button data-act="comment">💬 Comment</button>
+    <button data-act="comment">📝 Note</button>
   </div>
   <div class="card hidden" id="commentBox" style="position:absolute;z-index:45;width:320px;padding:12px">
     <div class="small muted" id="commentQuote" style="margin-bottom:6px;font-style:italic"></div>
-    <textarea id="commentText" placeholder="Your comment for the author…" style="min-height:70px"></textarea>
+    <textarea id="commentText" placeholder="Your note on this passage (saved as a draft while you type)…" style="min-height:70px"></textarea>
     <div class="row" style="justify-content:flex-end;margin-top:8px">
       <button class="secondary small" id="commentCancel">Cancel</button>
-      <button class="small" id="commentSave">Add comment</button>
+      <button class="small" id="commentSave">Add note</button>
     </div>
   </div>
 
