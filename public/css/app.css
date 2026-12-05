@@ -564,3 +564,26 @@ button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 
 .tr-covers figcaption span { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
 .tr-covers #trCover .jcover { box-shadow: 0 0 0 3px var(--violet), 0 4px 10px rgba(0,0,0,.2); }
 .tr-arrow { font-size: 26px; color: var(--violet); }
+/* Journal column, history button, history dialog */
+.journal-cell { display: flex; gap: 8px; align-items: flex-start; min-width: 150px; }
+.journal-cell b { font-size: 12.5px; line-height: 1.25; display: block; }
+.link-btn { background: none; border: 0; padding: 2px 0; color: var(--brand-2); cursor: pointer; font-weight: 600; }
+.link-btn:hover { text-decoration: underline; background: none; }
+.hist-modal { width: 1040px; }
+.hist-versions tr.cur td { background: #f3f7ff; }
+.hist-timeline { list-style: none; margin: 0; padding: 0 0 0 6px; border-left: 2px solid var(--line); }
+.hist-timeline li { display: flex; gap: 10px; padding: 6px 0 6px 10px; position: relative; }
+.hist-timeline .hist-ico { width: 26px; height: 26px; border-radius: 50%; background: #eef2f9; display: grid; place-items: center; flex: none; margin-left: -24px; border: 2px solid #fff; }
+.hist-timeline li.k-decision .hist-ico { background: #e3f6ee; }
+.hist-timeline li.k-transfer .hist-ico { background: #efe7fc; color: var(--violet); }
+.hist-timeline li.k-feedback .hist-ico { background: #fff4d6; }
+.hist-audit { margin-top: 14px; }
+.hist-audit summary, .fb-rounds summary { cursor: pointer; font-weight: 700; color: var(--brand); }
+.fb-rounds { margin-top: 10px; }
+.fb-round { border: 1px dashed #cfd6e4; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+.fb-round-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.fb-dec-opts { grid-template-columns: 1fr 1fr; }
+/* Editorial Team: journal filter + MSC actions */
+.et-journal-pick { margin: 0 0 14px; padding: 10px 16px; }
+.et-msc-actions { display: flex; gap: 8px; align-items: center; margin-top: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.et-msc.pending { box-shadow: inset 4px 0 0 #e0a800; }

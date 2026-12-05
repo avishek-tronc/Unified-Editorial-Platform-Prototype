@@ -299,6 +299,7 @@ function reactivate(msc, by, reason) {
   if (!String(reason || '').trim()) return { error: 'Give the reason for the post-publication review.', status: 400 };
   const r = rec(msc);
   r.postPublication = { at: new Date().toISOString(), by, reason: String(reason).slice(0, 1000), previousDecision: msc.decision.type };
+  require('./feedback-rounds').archiveRound(msc, { reason: 'Re-activated for post-publication review' });
   msc.decision = null;
   msc.reviewStatus = 'Open';
   msc.reviewStartAt = null;

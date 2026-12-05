@@ -197,7 +197,8 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual(dec.body.reviewStatus, 'Complete');
     assert.strictEqual(dec.body.feedbackStatus, 'In Progress');
     assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'one decision per review');
-    step('Editor decides on the reviewer feedback (Revise); alternate journal only allowed for Transfer; decision completes the review');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Transfer', alternateJournalId: 'ORGLETT', summary: 'x' })).status, 400, 'Transfer is not a final decision');
+    step('Editor decides on the reviewer feedback (Revise); final decisions are Accept, Reject, Revise, Assign to PE; decision completes the review');
 
     // author revision
     await call('POST', '/api/logout');
@@ -217,7 +218,7 @@ const samples = path.join(__dirname, '..', 'samples');
     // transfer
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
-    const tr = await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Transfer', alternateJournalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
+    const tr = await call('POST', `/api/editor/mscs/${mscId}/transfer`, { journalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
     assert.strictEqual(tr.body.finalDecision, null, 'Transfer is not a final decision');
     assert.strictEqual(tr.body.reviewStatus, 'Open', 'Transfer does not complete the MSC');
     assert.strictEqual(tr.body.journalId, 'ORGLETT', 'the MSC moves to the new journal');
@@ -226,13 +227,24 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.ok(tr.body.transferred);
     assert.ok(tr.body.transferStage, 'transfer records the workflow stage');
     if (openRow) {
-      const early = await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Transfer', alternateJournalId: openRow.journalId === 'ORGLETT' ? 'JACS' : 'ORGLETT', summary: 'Out of scope; better suited elsewhere.' });
+      const early = await call('POST', `/api/editor/mscs/${openRow.id}/transfer`, { journalId: openRow.journalId === 'ORGLETT' ? 'JACS' : 'ORGLETT', summary: 'Out of scope; better suited elsewhere.' });
       assert.strictEqual(early.status, 200, 'transfer allowed before reviewer assignment');
       assert.strictEqual(early.body.transferStage, 'Before reviewer assignment');
       assert.strictEqual(early.body.reviewStatus, 'Open');
       assert.strictEqual((await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'no final decision without reviewer feedback, also after a transfer');
     }
-    step('Transfer decision with alternate journal, before reviewer assignment and after the review');
+    // feedback retained across the revision; audit trail + versions
+    const hist = await call('GET', `/api/editor/mscs/${mscId}/history`);
+    assert.strictEqual(hist.status, 200);
+    assert.strictEqual(hist.body.versions.length, 2, 'both MSC versions are kept');
+    assert.strictEqual(hist.body.rounds.length, 1, 'the reviewer feedback on version 1 is retained after the revision');
+    assert.ok(hist.body.rounds[0].annotations.length >= 3 && hist.body.rounds[0].generalFeedback);
+    assert.ok(hist.body.events.some(e => e.kind === 'transfer') && hist.body.events.some(e => e.kind === 'decision') && hist.body.events.filter(e => e.kind === 'version').length === 2);
+    assert.ok(hist.body.audit.some(e => e.event === 'msc.transferred'), 'audit log entries for the MSC');
+    assert.strictEqual((await call('GET', `/review/${mscId}`)).status, 302, 'editors cannot open the review & feedback page');
+    const dirJ = (await call('GET', '/api/editors/directory?journal=ORGLETT')).body;
+    assert.ok(dirJ.editors.length > 0 && dirJ.editors.every(e => ['open', 'inProgress', 'completed'].every(k => e.msc[k].every(m => m.journalId === 'ORGLETT'))), 'directory filtered by journal');
+    step('Transfer (separate action) before reviewer assignment and after the review; feedback kept across versions; MSC history and audit trail; Editorial Team journal filter');
 
     const inProg = (await call('GET', '/api/editor/mscs')).body.mscs.find(m => m.decisionPending && !(m.pio && m.pio.restrictedAccept));
     assert.ok(inProg, 'demo data has reviews completed and awaiting the editor decision');

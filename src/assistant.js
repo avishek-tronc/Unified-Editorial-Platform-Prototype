@@ -345,7 +345,7 @@ A.decisions = c => {
   const done = c.rows.filter(r => r.reviewStatus === 'Complete' && r.finalDecision);
   const recent = done.filter(r => r.completedAt && c.now - Date.parse(r.completedAt) <= 30 * 24 * H);
   const count = (list, d) => list.filter(r => r.finalDecision === d).length;
-  const D = [['Accept', 'green', '✅'], ['Assign to PE', 'teal', '🏭'], ['Revise', 'amber', '✏'], ['Transfer', 'violet', '🔀'], ['Reject', 'red', '⛔']];
+  const D = [['Accept', 'green', '✅'], ['Assign to PE', 'teal', '🏭'], ['Revise', 'amber', '✏'], ['Reject', 'red', '⛔']];
   const accepted = count(done, 'Accept') + count(done, 'Assign to PE');
   return {
     title: `Decisions${scopeLabel(c)}`,

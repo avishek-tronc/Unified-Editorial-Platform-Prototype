@@ -152,7 +152,8 @@ app.get('/', (req, res) => {
 app.get('/login', page('login'));
 app.get('/author', requireRole('Author'), page('author'));
 app.get('/dashboard', requireRole('Editor', 'Reviewer'), page('dashboard'));
-app.get('/review/:id', requireRole('Editor', 'Reviewer'), page('review'));
+// Review & Feedback page: the reviewer only. Editors read the feedback from the dashboard / Editorial Team.
+app.get('/review/:id', requireRole('Reviewer'), page('review'));
 app.get('/metrics', requireRole(), page('metrics'));
 app.get('/outline', requireRole('Reviewer'), page('outline'));
 // Editorial Team directory: Editors only. Authors and Reviewers who open the link are sent to their home page.
@@ -413,7 +414,11 @@ app.post('/api/assistant/ask', requireRole('Editor'), (req, res) => {
 });
 
 // Editorial Team directory data (Editors only).
-app.get('/api/editors/directory', requireRole('Editor'), (req, res) => res.json(editorDirectory.directory()));
+app.get('/api/editors/directory', requireRole('Editor'), (req, res) => {
+  const j = String(req.query.journal || '');
+  if (j && !getJournal(j)) return res.status(400).json({ error: 'Unknown journal' });
+  res.json(editorDirectory.directory({ journalId: j || null }));
+});
 
 // The signed-in reviewer accepts or declines the invitation for an MSC from the dashboard.
 app.post('/api/reviewer/mscs/:id/respond', requireRole('Reviewer'), (req, res) => {
@@ -684,15 +689,16 @@ app.get('/api/editor/mscs/:id/feedback', requireRole('Editor'), (req, res) => {
 app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
   const msc = findMsc(req, res);
   if (!msc) return;
-  if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'The review of this MSC is complete; a decision has already been taken.' });
   const { type, revisionType, alternateJournalId, publishingEditorId, summary } = req.body || {};
-  if (!service.DECISIONS.includes(type)) return res.status(400).json({ error: 'Choose a decision: Accept, Reject, Transfer, Revise or Assign to PE.' });
+  if (type === 'Transfer') return res.status(400).json({ error: 'Transfer is not a final decision. Use Transfer to another journal (POST /api/editor/mscs/:id/transfer).' });
+  if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'The review of this MSC is complete; a decision has already been taken.' });
+  if (!service.DECISIONS.includes(type)) return res.status(400).json({ error: 'Choose a final decision: Accept, Reject, Revise or Assign to PE.' });
   // IA-05: Restricted Accept — the MSC can't be accepted while the PIO review runs.
   if (['Accept', 'Assign to PE'].includes(type) && pio.restrictedAccept(msc)) {
     return res.status(409).json({ error: 'Accept is restricted on this MSC while the Publishing Integrity Office reviews it. You can keep working with the reviewers, or choose another decision.' });
   }
   if (type !== 'Transfer' && !msc.reviewSubmittedAt) {
-    return res.status(409).json({ error: !msc.assignedReviewer ? 'Assign a reviewer first: Accept, Reject and Revise are taken on the reviewer’s feedback. A Transfer can be made at any time.' : 'The reviewer has not submitted the feedback yet. Accept, Reject and Revise are taken once the feedback is submitted; a Transfer can be made at any time.' });
+    return res.status(409).json({ error: !msc.assignedReviewer ? 'Assign a reviewer first: the final decision is taken on the reviewer’s feedback. A transfer to another journal can be made at any time.' : 'The reviewer has not submitted the feedback yet. The final decision is taken once the feedback is submitted; a transfer to another journal can be made at any time.' });
   }
   if (type === 'Assign to PE') {
     if (!service.peName(publishingEditorId)) return res.status(400).json({ error: 'Select the Publishing Editor (PE) to assign the MSC to.' });
@@ -701,22 +707,12 @@ app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
   }
   if (!String(summary || '').trim()) return res.status(400).json({ error: 'Add a decision summary for the author.' });
   if (type === 'Revise' && !['Minor', 'Major'].includes(revisionType)) return res.status(400).json({ error: 'Choose Minor or Major revision.' });
-  if (type === 'Transfer') {
-    if (!getJournal(alternateJournalId) || alternateJournalId === msc.journalId) return res.status(400).json({ error: 'Select an alternate journal for the transfer.' });
-  } else if (alternateJournalId) {
-    return res.status(400).json({ error: 'An alternate journal can only be selected when the decision is Transfer.' });
-  }
+  if (alternateJournalId) return res.status(400).json({ error: 'An alternate journal belongs to a transfer, not to a final decision.' });
   const now = new Date().toISOString();
-  if (type === 'Transfer') {
-    const t = service.transferMsc(msc, { to: alternateJournalId, summary, by: req.session.user.displayName, at: now });
-    store.save();
-    usage.audit(req, 'msc.transferred', { mscId: msc.id, from: t.from, to: t.to, stage: t.stage });
-    return res.json(payloadFor(req, msc));
-  }
   msc.decision = {
     type,
     revisionType: type === 'Revise' ? revisionType : null,
-    alternateJournalId: type === 'Transfer' ? alternateJournalId : null,
+    alternateJournalId: null,
     publishingEditorId: type === 'Assign to PE' ? publishingEditorId : null,
     summary: String(summary).slice(0, 8000),
     decidedAt: now,
@@ -731,6 +727,32 @@ app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
   store.save();
   usage.audit(req, 'review.decision', { mscId: msc.id, decision: type, revisionType: msc.decision.revisionType, publishingEditorId: msc.decision.publishingEditorId });
   res.json(payloadFor(req, msc));
+});
+
+/**
+ * Transfer to another journal (Editor): any stage — before reviewer assignment,
+ * during the review or after it. Not a final decision: the MSC keeps its status
+ * and moves to the new journal and its editor; the reviewer feedback is kept.
+ */
+app.post('/api/editor/mscs/:id/transfer', requireRole('Editor'), (req, res) => {
+  const msc = findMsc(req, res);
+  if (!msc) return;
+  if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'The final decision has been taken on this MSC; it can no longer be transferred.' });
+  const { journalId, summary } = req.body || {};
+  if (!getJournal(journalId) || journalId === msc.journalId) return res.status(400).json({ error: 'Select another journal for the transfer.' });
+  if (!String(summary || '').trim()) return res.status(400).json({ error: 'Add a transfer note for the author.' });
+  const t = service.transferMsc(msc, { to: journalId, summary, by: req.session.user.displayName });
+  store.save();
+  usage.audit(req, 'msc.transferred', { mscId: msc.id, from: t.from, to: t.to, stage: t.stage });
+  res.json(payloadFor(req, msc));
+});
+
+// Audit trail and versioning of one MSC (Editor): versions, feedback rounds, workflow events, audit log.
+app.get('/api/editor/mscs/:id/history', requireRole('Editor'), (req, res) => {
+  const msc = findMsc(req, res);
+  if (!msc) return;
+  const audit = usage.readAudit({ limit: 1e5 }).entries.filter(e => e.details && e.details.mscId === msc.id).slice(0, 300);
+  res.json(service.mscHistory(msc, audit));
 });
 
 // ---------- Integrity Office (IA v1: IA-01 … IA-10) ----------

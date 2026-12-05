@@ -5,8 +5,9 @@
   const me = await UEP.initTopbar('editors');
   if (me.role !== 'Editor') { location.href = '/dashboard'; return; }
 
+  // The four final decisions (a transfer to another journal is not a decision).
   const DECISIONS = [
-    ['Approve', '#12805c'], ['Reject', '#c0392b'], ['Transfer', '#6d3fc0'], ['Revise', '#e19a17']
+    ['Accept', '#12805c'], ['Reject', '#c0392b'], ['Revise', '#e19a17'], ['Assign to PE', '#0e6a7d']
   ];
   const DEC_COLOR = Object.fromEntries(DECISIONS);
   const TABS = [
@@ -24,7 +25,8 @@
     q: '',
     letter: (params.get('letter') || '').toUpperCase().slice(0, 1),
     selected: params.get('editor') || null,
-    tab: TABS.some(t => t.key === params.get('tab')) ? params.get('tab') : 'open'
+    tab: TABS.some(t => t.key === params.get('tab')) ? params.get('tab') : 'open',
+    journal: params.get('journal') || ''
   };
   let data = { editors: [] };
   let journals = [];
@@ -55,6 +57,7 @@
     if (state.letter) p.set('letter', state.letter);
     if (state.selected) p.set('editor', state.selected);
     if (state.tab !== 'open') p.set('tab', state.tab);
+    if (state.journal) p.set('journal', state.journal);
     const qs = p.toString();
     history.replaceState(null, '', `/editors${qs ? `?${qs}` : ''}`);
   }
@@ -71,7 +74,7 @@
       ['👥', 'Editors', eds.length, `handling ${new Set(eds.flatMap(e => e.journals)).size} journals`],
       ['📥', 'MSCs received', sum('received'), `${sum('open')} open · ${sum('inProgress')} in progress`],
       ['✅', 'MSCs processed', processed, `${sum('received') ? Math.round(processed / sum('received') * 100) : 0}% of received`],
-      ['👍', 'Approval rate', processed ? `${Math.round(dec('Approve') / processed * 100)}%` : '—', `${dec('Approve')} approved of ${processed}`],
+      ['👍', 'Acceptance rate', processed ? `${Math.round((dec('Accept') + dec('Assign to PE')) / processed * 100)}%` : '—', `${dec('Accept') + dec('Assign to PE')} accepted (incl. Assign to PE) of ${processed}`],
       ['⏱️', 'Avg time to decision', avg == null ? '—' : fmtElapsed(avg), 'receipt → decision']
     ];
     $('etKpis').innerHTML = tiles.map(([i, l, v, s]) =>
@@ -132,24 +135,26 @@
   // ---------- detail ----------
   function mscRow(m, tab) {
     const status = tab === 'completed'
-      ? `<span class="pill et-dec" style="--dc:${DEC_COLOR[m.decisionGroup] || '#9aa4b8'}">${esc(m.finalDecision === 'Assign to PE' ? 'Approve · to PE' : m.decisionGroup || m.finalDecision || '—')}${m.revisionType ? ` (${esc(m.revisionType)})` : ''}${m.transferredTo ? ` → ${esc(jShort(m.transferredTo))}` : ''}</span>`
+      ? `<span class="pill et-dec" style="--dc:${DEC_COLOR[m.decisionGroup] || '#9aa4b8'}">${esc(m.finalDecision || '—')}${m.revisionType ? ` (${esc(m.revisionType)})` : ''}</span>`
       : tab === 'inProgress'
         ? `<span class="et-prog" title="Review progress ${m.reviewProgress || 0}%"><span style="width:${m.reviewProgress || 0}%"></span></span><small>${m.reviewProgress || 0}%</small>`
         : `<span class="pill ${m.assignedReviewer ? (m.invitationStatus === 'Accepted' ? 'green' : 'amber') : 'grey'}">${m.assignedReviewer ? (m.invitationStatus === 'Accepted' ? 'Reviewer accepted' : 'Invitation sent') : 'Awaiting reviewer'}</span>`;
     const when = tab === 'completed'
       ? `Decided ${esc(fmtDate(m.completedAt, false))} · ${esc(fmtElapsed(m.elapsedHours))} to decision`
       : `Received ${esc(fmtDate(m.submittedAt, false))} · <span class="et-age ${m.elapsedBand}">${esc(fmtElapsed(m.elapsedHours))} elapsed</span>`;
-    return `<li class="et-msc">
-      <div class="et-msc-id"><a href="/review/${encodeURIComponent(m.id)}" title="Open the review &amp; annotation page">${esc(m.id)}</a><span class="pill blue">${esc(m.journalName)}</span></div>
+    // Editors don't open the Review & Feedback page (reviewers only); they read the submitted feedback here.
+    return `<li class="et-msc ${m.decisionPending ? 'pending' : ''}">
+      <div class="et-msc-id">${m.decisionPending ? '<span class="msc-star" title="Review complete · final decision pending">★</span>' : ''}<b>${esc(m.id)}</b><span class="pill blue">${esc(m.journalName)}</span>${m.transferred ? `<span class="transfer-tag" title="Transferred from ${esc(jShort(m.transferredFrom))}">⇄ from ${esc(jShort(m.transferredFrom))}</span>` : ''}</div>
       <div class="et-msc-main">
-        <a class="et-msc-title" href="/review/${encodeURIComponent(m.id)}">${esc(m.title)}</a>
+        <span class="et-msc-title">${esc(m.title)}</span>
         <div class="et-people">
           ${UEP.personChip(m.authorName || 'Unknown author', 'Author', 'Author')}
           ${m.assignedReviewer ? UEP.personChip(m.assignedReviewer, 'Reviewer', 'Reviewer') : '<span class="person-chip et-noone"><span class="et-noone-ico" aria-hidden="true">?</span><span class="person-chip-text"><span class="person-chip-name">No reviewer yet</span><span class="person-chip-sub">Reviewer</span></span></span>'}
         </div>
         <div class="muted small">${when}</div>
       </div>
-      <div class="et-msc-status">${status}</div>
+      <div class="et-msc-status">${status}
+        <div class="et-msc-actions">${MscRecords.feedbackButton(m)}<button type="button" class="link-btn small" data-history="${esc(m.id)}" title="Audit trail and versions">🕘 History</button></div></div>
     </li>`;
   }
 
@@ -298,6 +303,10 @@
     document.querySelector(`.et-row[data-id="${CSS.escape(next.dataset.id)}"]`).focus();
   });
   $('etDetail').addEventListener('click', ev => {
+    const fbBtn = ev.target.closest('[data-feedback]');
+    if (fbBtn) { openFeedback(fbBtn.dataset.feedback); return; }
+    const hBtn = ev.target.closest('[data-history]');
+    if (hBtn) { const m = findMsc(hBtn.dataset.history); if (m) MscRecords.openHistory(m); return; }
     const t = ev.target.closest('.et-tabs button[data-tab]');
     if (!t) return;
     state.tab = t.dataset.tab;
@@ -316,9 +325,35 @@
     if (ev.key === 'Escape' && document.activeElement === $('etSearch')) { $('etSearch').value = ''; state.q = ''; renderAll(); }
   });
 
+  // ---------- reviewer feedback + final decision (shared dialog) ----------
+  const findMsc = id => { for (const e of data.editors) for (const k of ['open', 'inProgress', 'completed']) { const m = e.msc[k].find(x => x.id === id); if (m) return m; } return null; };
+  function openFeedback(id) {
+    const m = findMsc(id);
+    if (!m) return;
+    MscRecords.openFeedback(m, { onDecided: () => load() });
+  }
+
+  // ---------- journal filter ----------
+  function renderJournalHome() {
+    const j = journalById(state.journal);
+    $('etJournalHome').innerHTML = j
+      ? `${UEP.journalCover(j, 'xs')}<a class="small" href="${esc(j.homepage)}" target="_blank" rel="noopener">Journal homepage ↗</a>`
+      : `<a class="jcover jcover-xs acs-home" href="https://pubs.acs.org/" target="_blank" rel="noopener" title="ACS Publications — all journals"><span>ACS</span></a><a class="small" href="https://pubs.acs.org/" target="_blank" rel="noopener">ACS Publications ↗</a>`;
+    const n = data.editors.reduce((s, e) => s + e.counts.received, 0);
+    $('etJournalNote').textContent = j ? `${data.editors.length} editor${data.editors.length === 1 ? '' : 's'} and ${n} MSC${n === 1 ? '' : 's'} for ${j.shortName}` : `${data.editors.length} editors · ${n} MSCs across all journals`;
+  }
+  async function load() {
+    data = await api(`/api/editors/directory${state.journal ? `?journal=${encodeURIComponent(state.journal)}` : ''}`);
+    renderJournalHome();
+    renderKpis();
+    renderAll();
+  }
+  $('etJournal').addEventListener('change', () => { state.journal = $('etJournal').value; load(); });
+
   // ---------- load ----------
-  const [dir, js] = await Promise.all([api('/api/editors/directory'), api('/api/journals')]);
-  data = dir; journals = js;
-  renderKpis();
-  renderAll();
+  journals = await api('/api/journals');
+  $('etJournal').innerHTML = '<option value="">All journals</option>' + journals.map(j => `<option value="${esc(j.id)}">${esc(j.name)}</option>`).join('');
+  if (!journals.some(j => j.id === state.journal)) state.journal = '';
+  $('etJournal').value = state.journal;
+  await load();
 })();

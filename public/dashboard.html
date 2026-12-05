@@ -93,7 +93,7 @@
         <div><label for="fJournal">Journal</label><select id="fJournal"></select></div>
         <div><label for="fStatus">Review status</label><select id="fStatus"><option value="">All</option><option>Open</option><option>In Progress</option><option>Complete</option></select></div>
         <div><label for="fFeedback">Feedback incorporation</label><select id="fFeedback"><option value="">All</option><option>In Progress</option><option>Complete</option></select></div>
-        <div><label for="fDecision">Final decision</label><select id="fDecision"><option value="">All</option><option>Accept</option><option>Reject</option><option>Transfer</option><option>Revise</option><option>Assign to PE</option><option value="none">Pending</option></select></div>
+        <div><label for="fDecision">Final decision</label><select id="fDecision"><option value="">All</option><option>Accept</option><option>Reject</option><option>Revise</option><option>Assign to PE</option><option value="none">Pending</option></select></div>
         <div><label for="fSearch">Search</label><input type="text" id="fSearch" placeholder="MSC ID, title…"></div>
       </div>
     </div>
@@ -118,8 +118,8 @@
             <th class="nosort">MSC analysis</th>
             <th data-sort="integrityPassed">MSC validation</th>
             <th data-sort="integrityScore">Validation score</th>
-            <th data-sort="fitmentIndex">Journal fitment index</th>
-            <th data-sort="revisions">Revisions done?</th>
+            <th data-sort="journalName">Journal</th>
+            <th data-sort="revisions" title="Revisions, current version and the MSC history (audit trail and versions)">Revisions &amp; versions</th>
             <th data-sort="assignedEditor">Assigned editor</th>
             <th data-sort="assignedReviewer">Assigned reviewer</th>
             <th class="nosort col-lookup">Reviewer lookup</th>
@@ -157,21 +157,6 @@
     </div>
   </div>
 
-  <!-- Consolidated reviewer feedback + Editor decision (Accept / Reject / Revise) -->
-  <div class="modal-back hidden" id="fbModal">
-    <div class="modal fb-modal" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
-      <header>
-        <div style="flex:1;min-width:0"><div class="muted small" id="fbSub">Reviewer feedback</div><h2 id="fbTitle" style="margin:2px 0 0">Reviewer feedback</h2></div>
-        <button class="ghost" id="fbClose" aria-label="Close">✕</button>
-      </header>
-      <div class="body" id="fbBody"></div>
-      <footer>
-        <span class="muted small" id="fbFoot" style="margin-right:auto"></span>
-        <button class="secondary" id="fbDone">Close</button>
-      </footer>
-    </div>
-  </div>
-
   <!-- MSC analysis overlay: Summary · Integrity check · Journal fitment (shared with the review page) -->
   <div class="modal-back analysis-back hidden" id="analysisModal">
     <div class="modal analysis-modal" role="dialog" aria-modal="true" aria-labelledby="anTitle">
@@ -200,6 +185,7 @@
   <script src="/js/clause-breakdown.js"></script>
   <script src="/js/pio-panel.js"></script>
   <script src="/js/msc-analysis.js"></script>
+  <script src="/js/msc-records.js"></script>
   <script src="/js/dashboard.js"></script>
   <!-- Editorial Assistant chatbot: renders for the Editor role only -->
   <script src="/js/editor-assistant.js"></script>
