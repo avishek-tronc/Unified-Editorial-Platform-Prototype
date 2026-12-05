@@ -4,7 +4,8 @@
  * Editorial Team directory (Editor role only): every editor with the MSCs
  * assigned to them, split into Open / In Progress / Completed, plus the
  * per-editor totals behind the two charts (received vs processed, and the
- * decisions taken: Approve, Reject, Transfer, Revise).
+ * final decisions taken: Accept, Reject, Revise, Assign to PE). Optionally
+ * limited to one journal: its MSCs and the editors associated with it.
  */
 const store = require('./store');
 const service = require('./service');
@@ -17,8 +18,8 @@ function splitName(name) {
   return m ? { title: m[1].replace(/\.?$/, '.'), plain: name.slice(m[0].length) } : { title: '', plain: String(name || '') };
 }
 
-// Accept and "Assign to PE" (accepted, handed to production) both count as Approve.
-const DECISION_GROUP = { Accept: 'Approve', 'Assign to PE': 'Approve', Reject: 'Reject', Transfer: 'Transfer', Revise: 'Revise' };
+// The four final decisions (Transfer is a move between journals, not a decision).
+const DECISION_GROUP = { Accept: 'Accept', Reject: 'Reject', Revise: 'Revise', 'Assign to PE': 'Assign to PE' };
 const BUCKET = { Open: 'open', 'In Progress': 'inProgress', Complete: 'completed' };
 
 function mscCard(row) {
@@ -41,14 +42,22 @@ function mscCard(row) {
     decisionGroup: row.finalDecision ? DECISION_GROUP[row.finalDecision] || row.finalDecision : null,
     revisionType: row.revisionType,
     transferredTo: row.transferredTo,
-    completedAt: row.completedAt
+    transferred: row.transferred,
+    transferredFrom: row.transferredFrom,
+    completedAt: row.completedAt,
+    feedbackSubmitted: row.feedbackSubmitted,
+    decisionPending: row.decisionPending,
+    feedbackCounts: row.feedbackCounts,
+    assignedReviewerId: row.assignedReviewerId
   };
 }
 
-function directory() {
+function directory({ journalId = null } = {}) {
   const db = store.get();
-  const rows = db.mscs.filter(m => !(m.pio && ['Quarantined', 'Publisher Rejected'].includes(m.pio.state))).map(service.dashboardRow);
-  const editors = db.editors.map(e => {
+  const rows = db.mscs.filter(m => !(m.pio && ['Quarantined', 'Publisher Rejected'].includes(m.pio.state)))
+    .filter(m => !journalId || m.journalId === journalId).map(service.dashboardRow);
+  const pool = journalId ? db.editors.filter(e => e.journals.includes(journalId) || rows.some(r => r.assignedEditorId === e.id)) : db.editors;
+  const editors = pool.map(e => {
     const { title, plain } = splitName(e.name);
     const mine = rows.filter(r => r.assignedEditorId === e.id)
       .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
@@ -56,7 +65,7 @@ function directory() {
     const msc = { open: [], inProgress: [], completed: [] };
     mine.forEach(m => msc[BUCKET[m.reviewStatus] || 'open'].push(m));
     msc.completed.sort((a, b) => new Date(b.completedAt || b.submittedAt) - new Date(a.completedAt || a.submittedAt));
-    const decisions = { Approve: 0, Reject: 0, Transfer: 0, Revise: 0 };
+    const decisions = { Accept: 0, Reject: 0, Revise: 0, 'Assign to PE': 0 };
     msc.completed.forEach(m => { if (decisions[m.decisionGroup] != null) decisions[m.decisionGroup] += 1; });
     const fulfil = msc.completed.filter(m => m.elapsedHours != null);
     return {
@@ -74,7 +83,7 @@ function directory() {
       msc
     };
   }).sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' }));
-  return { now: new Date().toISOString(), editors };
+  return { now: new Date().toISOString(), journalId, editors };
 }
 
 module.exports = { directory, splitName, DECISION_GROUP };

@@ -10,7 +10,9 @@ const pio = require('./pio');
 
 const ACTIVE = s => s !== 'Complete';
 
-const DECISIONS = ['Accept', 'Reject', 'Transfer', 'Revise', 'Assign to PE'];
+// Final decisions. Transfer to another journal is a separate action, not a final decision.
+const DECISIONS = ['Accept', 'Reject', 'Revise', 'Assign to PE'];
+const { archiveRound } = require('./feedback-rounds');
 
 // Publishing Editors (PE) who take over an MSC on an "Assign to PE" decision.
 const PUBLISHING_EDITORS = [
@@ -376,6 +378,9 @@ function createMsc({ report, fileName, owner, seed, submittedAt, telemetry }) {
 /** Author re-submits a revised MSC after a "Revise" decision. */
 function reviseMsc(msc, { report, fileName, telemetry }) {
   const now = new Date().toISOString();
+  // keep the feedback that led to this revision (never discarded)
+  const rv = store.get().reviewers.find(r => r.id === msc.assignedReviewer);
+  archiveRound(msc, { reason: 'Revised MSC uploaded by the author', reviewerName: rv ? rv.name : null });
   msc.versions.push({ version: msc.versions.length + 1, submittedAt: now, fileName, score: report.score, contentHash: report.contentHash });
   msc.revisions += 1;
   msc.title = report.meta.title || msc.title;
@@ -440,7 +445,78 @@ function consolidatedFeedback(m) {
     generalFeedback: m.generalFeedback || '',
     decision: m.decision,
     restrictedAccept: !!pio.restrictedAccept(m),
-    publishingEditors: publishingEditors()
+    publishingEditors: publishingEditors(),
+    // earlier rounds (previous versions, re-activation) — feedback is retained
+    previousRounds: feedbackRounds(m)
+  };
+}
+
+function reviewerNameOf(id) {
+  const r = store.get().reviewers.find(x => x.id === id);
+  return r ? r.name : null;
+}
+
+/** Closed feedback rounds of the MSC (legacy archived annotations grouped by version). */
+function feedbackRounds(m) {
+  const rounds = (m.feedbackRounds || []).map(r => ({ ...r, reviewerName: r.reviewerName || reviewerNameOf(r.reviewerId) }));
+  const covered = new Set(rounds.map(r => r.version));
+  const legacy = {};
+  (m.archivedAnnotations || []).forEach(a => { if (!covered.has(a.version)) (legacy[a.version] = legacy[a.version] || []).push(a); });
+  Object.keys(legacy).forEach(v => {
+    const d = (m.decisionHistory || []).find(x => x.version === Number(v));
+    rounds.push({ round: null, version: Number(v), journalId: null, reviewerId: null, reviewerName: legacy[v][0].author || null, submittedAt: null, annotations: legacy[v], generalFeedback: '', decision: d ? { type: d.type, revisionType: d.revisionType || null, summary: d.summary, decidedAt: d.decidedAt } : null, closedAt: null, reason: 'Earlier version' });
+  });
+  return rounds.sort((a, b) => a.version - b.version).map((r, i) => ({ ...r, round: i + 1,
+    counts: { highlight: r.annotations.filter(a => a.type === 'highlight').length, comment: r.annotations.filter(a => a.type === 'comment').length, underline: r.annotations.filter(a => a.type === 'underline').length } }));
+}
+
+/**
+ * Audit trail and versioning of one MSC: every version uploaded, the feedback
+ * round and decision on each version, and the workflow events in time order.
+ */
+function mscHistory(m, auditEntries = []) {
+  const db = store.get();
+  const jn = id => { const j = getJournal(id); return j ? j.shortName : id; };
+  const rounds = feedbackRounds(m);
+  const events = [];
+  const add = (at, kind, label, detail, actor) => { if (at) events.push({ at, kind, label, detail: detail || '', actor: actor || '' }); };
+  m.versions.forEach((v, i) => add(v.submittedAt, 'version', i === 0 ? `MSC submitted (version ${v.version})` : `Revised MSC uploaded (version ${v.version})`, `${v.fileName || ''} · validation score ${v.score}/10`, m.authorName));
+  const invs = (m.invitationHistory || []).concat(m.invitation ? [m.invitation] : []);
+  const seen = new Set();
+  invs.forEach(inv => {
+    if (seen.has(inv.id)) return; seen.add(inv.id);
+    const name = reviewerNameOf(inv.reviewerId) || inv.reviewerId;
+    add(inv.sentAt, 'reviewer', `Reviewer invited: ${name}`, '', 'Editor');
+    if (inv.respondedAt && inv.status !== 'Pending') add(inv.respondedAt, 'reviewer', `Invitation ${inv.status.toLowerCase()}: ${name}`, '', inv.status === 'Withdrawn' ? 'Editor' : name);
+  });
+  rounds.forEach(r => add(r.submittedAt, 'feedback', `Reviewer feedback submitted (version ${r.version})`, `${r.counts.highlight} highlights · ${r.counts.comment} notes · ${r.counts.underline} underlines`, r.reviewerName));
+  add(m.reviewStartAt, 'review', `Review started (version ${m.versions.length})`, '', reviewerNameOf(m.assignedReviewer));
+  if (m.reviewSubmittedAt) {
+    const c = feedbackCounts(m);
+    add(m.reviewSubmittedAt, 'feedback', `Reviewer feedback submitted (version ${m.versions.length})`, `${c.highlight} highlights · ${c.comment} notes · ${c.underline} underlines`, reviewerNameOf(m.assignedReviewer));
+  }
+  (m.transfers || []).forEach(t => add(t.at, 'transfer', `Transferred ${jn(t.from)} → ${jn(t.to)}`, `${t.stage || ''}${t.summary ? ` · ${t.summary}` : ''}`, t.by || 'Editor'));
+  (m.decisionHistory || []).filter(d => d.type !== 'Transfer').forEach(d => add(d.decidedAt, 'decision', `Final decision: ${d.type}${d.revisionType ? ` (${d.revisionType})` : ''} on version ${d.version}`, d.summary, (db.editors.find(e => e.id === d.decidedBy) || {}).name || d.decidedBy || 'Editor'));
+  const versions = m.versions.map(v => {
+    const r = rounds.find(x => x.version === v.version);
+    const current = v.version === m.versions.length;
+    const dec = (m.decisionHistory || []).filter(d => d.version === v.version && d.type !== 'Transfer').pop();
+    return {
+      ...v,
+      current,
+      feedback: current ? (m.reviewSubmittedAt || m.annotations.length ? { submitted: !!m.reviewSubmittedAt, counts: feedbackCounts(m) } : null) : (r ? { submitted: true, counts: r.counts } : null),
+      decision: dec ? { type: dec.type, revisionType: dec.revisionType || null, decidedAt: dec.decidedAt } : null
+    };
+  });
+  return {
+    mscId: m.id,
+    title: m.title,
+    journalId: m.journalId,
+    transfers: m.transfers || [],
+    versions,
+    rounds,
+    events: events.sort((a, b) => new Date(b.at) - new Date(a.at)),
+    audit: auditEntries.map(e => ({ at: e.at, event: e.event, user: e.user, role: e.role, details: e.details }))
   };
 }
 
@@ -584,6 +660,8 @@ function dashboardRow(m) {
     feedbackSavedAt: m.feedbackSavedAt || null,
     feedbackCounts: feedbackCounts(m),
     decisionPending: !!m.reviewSubmittedAt && !m.decision && m.reviewStatus !== 'Complete',
+    versionCount: m.versions.length,
+    feedbackRoundCount: (m.feedbackRounds || []).length,
     // IA v1: Restricted Accept, PIO flags, post-publication review, linked submissions
     pio: pio.rowBadges(m)
   };
@@ -649,5 +727,5 @@ module.exports = {
   reviewerEmail, invitationStatus, inviteReviewer, findInvitation, respondInvitation, latestInvitationEmail,
   DECISIONS, PUBLISHING_EDITORS, publishingEditors, peName, canReview,
   compactReport, corpusFor, imageIndexFor, screeningEnv, liveValidation, integrityView, recordReviewerTelemetry, reviewerConflicts, pickEditor, suggestReviewers, createMsc, reviseMsc,
-  dashboardRow, reviewPayload, authorView, transferStage, transferMsc, migrateTransfers, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
+  dashboardRow, reviewPayload, authorView, feedbackRounds, mscHistory, transferStage, transferMsc, migrateTransfers, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
 };

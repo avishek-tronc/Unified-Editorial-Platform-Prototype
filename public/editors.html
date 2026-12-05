@@ -36,6 +36,13 @@
       <span class="pill blue et-only" title="Only signed-in Editors can open this page">🔒 Editors only</span>
     </section>
 
+    <div class="card journal-pick et-journal-pick">
+      <label for="etJournal">Journal</label>
+      <select id="etJournal" title="Show the MSCs and editors of one journal"><option value="">All journals</option></select>
+      <span class="journal-home" id="etJournalHome"></span>
+      <span class="muted small" id="etJournalNote"></span>
+    </div>
+
     <div class="kpis et-kpis" id="etKpis"></div>
 
     <section class="card et-directory">
@@ -63,7 +70,7 @@
       <div class="chart-card et-chart">
         <div class="row"><h3><span class="et-ico" aria-hidden="true">⚖️</span> Decisions taken, by editor</h3><span class="spacer"></span><span class="muted small" id="etChartScope2"></span></div>
         <div class="et-chart-box" id="etBox2"><canvas id="chDecisions"></canvas></div>
-        <div class="muted small">Approve includes Accept and Assign to PE (accepted and handed to production). Click a legend item to hide or show a decision.</div>
+        <div class="muted small">The four final decisions: Accept, Reject, Revise and Assign to PE (a transfer to another journal is not a decision). Click a legend item to hide or show a decision.</div>
       </div>
     </section>
 
@@ -72,6 +79,7 @@
 
   <script src="/vendor/chart.js/chart.umd.min.js"></script>
   <script src="/js/common.js"></script>
+  <script src="/js/msc-records.js"></script>
   <script src="/js/editors.js"></script>
 </body>
 </html>

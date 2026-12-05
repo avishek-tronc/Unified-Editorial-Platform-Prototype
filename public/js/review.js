@@ -421,7 +421,6 @@
       <div class="decision-opts">
         <input type="radio" name="dec" id="dA" value="Accept" ${lock || wlock}><label for="dA" class="accept ${restricted || waiting ? 'locked' : ''}">ACCEPT${restricted ? ' 🔒' : ''}</label>
         <input type="radio" name="dec" id="dR" value="Reject" ${wlock}><label for="dR" class="reject ${waiting ? 'locked' : ''}">REJECT</label>
-        <input type="radio" name="dec" id="dT" value="Transfer"><label for="dT" class="transfer">TRANSFER</label>
         <input type="radio" name="dec" id="dV" value="Revise" ${wlock}><label for="dV" class="revise ${waiting ? 'locked' : ''}">REVISE</label>
         <input type="radio" name="dec" id="dP" value="Assign to PE" ${lock || wlock}><label for="dP" class="pe ${restricted || waiting ? 'locked' : ''}">ASSIGN TO PE (PUBLISHING EDITOR)${restricted ? ' 🔒' : ''}</label>
       </div>
@@ -517,7 +516,7 @@
     if (IS_REVIEWER || msc.reviewStatus === 'Complete') return null;
     return {
       onTransfer: async (journalId, summary) => {
-        const updated = await api(`/api/mscs/${encodeURIComponent(msc.id)}/decision`, { method: 'POST', body: { type: 'Transfer', alternateJournalId: journalId, summary } });
+        const updated = await api(`/api/editor/mscs/${encodeURIComponent(msc.id)}/transfer`, { method: 'POST', body: { journalId, summary } });
         msc = { ...updated, annotations: msc.annotations };
         renderAll();
       }

@@ -5,7 +5,7 @@
   const REVIEWER = me.role === 'Reviewer';
 
   const COLORS = { green: '#12805c', amber: '#e19a17', red: '#c0392b', blue: '#0039a6', violet: '#6d3fc0', grey: '#9aa4b8', teal: '#16a085' };
-  const DECISION_COLORS = { Accept: COLORS.green, Reject: COLORS.red, Transfer: COLORS.violet, Revise: COLORS.amber, 'Assign to PE': '#0e6a7d', Pending: COLORS.grey };
+  const DECISION_COLORS = { Accept: COLORS.green, Reject: COLORS.red, Revise: COLORS.amber, 'Assign to PE': '#0e6a7d', Pending: COLORS.grey };
   let page = 1;
   let tab = 'active'; // 'active' = Open & In Progress, 'complete' = Complete
   let pageSize = Number(localStorage.getItem('uep.pageSize')) || 20;
@@ -60,11 +60,10 @@
     pending: { label: 'received today and pending (Open & In Progress)', test: m => m.reviewStatus === 'Open' || m.reviewStatus === 'In Progress', tab: 'active' },
     complete: { label: 'received today and complete (decision made)', test: m => m.reviewStatus === 'Complete' && !!m.finalDecision, tab: 'complete' }
   };
-  const DAY_DECISIONS = [['Accept', 'Accepted', 'green'], ['Reject', 'Rejected', 'red'], ['Transfer', 'Transferred', 'violet'], ['Revise', 'Revised', 'amber'], ['Assign to PE', 'Assigned to PE', 'teal']];
+  const DAY_DECISIONS = [['Accept', 'Accepted', 'green'], ['Reject', 'Rejected', 'red'], ['Revise', 'Revised', 'amber'], ['Assign to PE', 'Assigned to PE', 'teal']];
   function dayViewDef(v) {
     if (DAY_VIEWS[v]) return DAY_VIEWS[v];
     const d = DAY_DECISIONS.find(x => x[0] === v);
-    if (d && v === 'Transfer') return { label: 'received today and transferred to another journal', test: m => m.transferred };
     return d ? { label: `received today and ${d[1].toLowerCase()}`, test: m => m.reviewStatus === 'Complete' && m.finalDecision === v, tab: 'complete' } : null;
   }
   function setDayView(v) {
@@ -141,8 +140,7 @@
       if (f.status && m.reviewStatus !== f.status) return false;
       if (f.feedback && m.feedbackStatus !== f.feedback) return false;
       if (f.decision === 'none' && m.finalDecision) return false;
-      if (f.decision === 'Transfer' && !m.transferred) return false;
-      if (f.decision && !['none', 'Transfer'].includes(f.decision) && m.finalDecision !== f.decision) return false;
+      if (f.decision && f.decision !== 'none' && m.finalDecision !== f.decision) return false;
       if (f.q && !(`${m.id} ${m.title} ${m.authorName}`.toLowerCase().includes(f.q))) return false;
       return true;
     });
@@ -166,8 +164,8 @@
 
   function decisionCell(m) {
     if (!m.finalDecision) return '<span class="muted">Pending</span>';
-    const cls = { Accept: 'green', Reject: 'red', Transfer: 'violet', Revise: 'amber', 'Assign to PE': 'teal' }[m.finalDecision];
-    const extra = m.finalDecision === 'Revise' ? ` (${m.revisionType})` : m.finalDecision === 'Transfer' ? ` → ${m.transferredTo}` : m.finalDecision === 'Assign to PE' && m.publishingEditor ? ` → ${m.publishingEditor}` : '';
+    const cls = { Accept: 'green', Reject: 'red', Revise: 'amber', 'Assign to PE': 'teal' }[m.finalDecision] || 'grey';
+    const extra = m.finalDecision === 'Revise' ? ` (${m.revisionType})` : m.finalDecision === 'Assign to PE' && m.publishingEditor ? ` → ${m.publishingEditor}` : '';
     return `<span class="pill ${cls}">${m.finalDecision}${extra}</span>${m.feedbackStatus ? `<div class="muted small">Feedback: ${m.feedbackStatus}</div>` : ''}`;
   }
 
@@ -218,9 +216,8 @@
         <td><button type="button" class="btn small analysis-launch" data-analysis="${esc(m.id)}" title="MSC summary, integrity check and journal fitment">🔍 Analyse</button></td>
         <td><span class="pill ${m.integrityPassed ? 'green' : 'red'}">${m.integrityPassed ? 'PASSED' : 'FAILED'}</span></td>
         <td title="${m.integrityFlags ? `${m.integrityFlags.fail} failed · ${m.integrityFlags.flag} flagged of 21 integrity clauses` : ''}"><b>${m.integrityScore}</b> / 10${m.integrityFlags && (m.integrityFlags.fail || m.integrityFlags.flag) ? `<div class="muted small">${m.integrityFlags.fail ? `${m.integrityFlags.fail} fail` : ''}${m.integrityFlags.fail && m.integrityFlags.flag ? ' · ' : ''}${m.integrityFlags.flag ? `${m.integrityFlags.flag} flag` : ''}</div>` : ''}</td>
-        <td><b>${m.fitmentIndex ?? '—'}</b> <span class="muted small">${esc(j ? j.shortName : m.journalId)}</span>
-          ${m.recommendedJournal && m.recommendedJournal.journalId !== m.journalId && m.recommendedJournal.fitmentIndex >= m.fitmentIndex + 15 ? `<div class="small" style="color:var(--violet)">Better fit: ${esc(m.recommendedJournal.journalId)} (${m.recommendedJournal.fitmentIndex})</div>` : ''}</td>
-        <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}</td>
+        <td class="journal-cell">${j ? UEP.journalCover(j, 'xs') : ''}<div><b>${esc(j ? j.name : m.journalId)}</b>${m.transferred ? `<div class="small" style="color:var(--violet)" title="Transferred ${esc((m.transferStage || '').toLowerCase())}">⇄ transferred from ${esc((journals.find(x => x.id === m.transferredFrom) || {}).shortName || m.transferredFrom)}</div>` : ''}</div></td>
+        <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}<div class="small muted">v${m.versionCount || 1}</div>${REVIEWER ? '' : `<button type="button" class="link-btn small" data-history="${esc(m.id)}" title="Audit trail and versions of this MSC">🕘 History</button>`}</td>
         <td>${UEP.personChip(m.assignedEditor, 'Editor')}</td>
         <td>${reviewerCell(m)}</td>
         ${REVIEWER ? '' : `<td>${active && !m.feedbackSubmitted ? `<a href="#" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a>` : '<span class="muted">—</span>'}</td>`}
@@ -240,6 +237,7 @@
     tb.querySelectorAll('[data-respond]').forEach(b => b.addEventListener('click', () => respondInvitation(b.dataset.respond, b.dataset.accept === '1')));
     tb.querySelectorAll('[data-analysis]').forEach(b => b.addEventListener('click', () => openAnalysis(b.dataset.analysis)));
     tb.querySelectorAll('[data-feedback]').forEach(b => b.addEventListener('click', () => openFeedback(b.dataset.feedback)));
+    tb.querySelectorAll('[data-history]').forEach(b => b.addEventListener('click', () => openHistory(b.dataset.history)));
   }
 
   // ----- reviewer feedback control (consolidated highlights · notes · underlines) -----
@@ -249,130 +247,20 @@
     if (REVIEWER) {
       return m.feedbackSubmitted ? `<span class="pill green">✓ Submitted</span>${counts}` : m.annotationCount ? `<span class="pill amber">Draft · auto-saved</span>${counts}` : '<span class="muted small">Not started</span>';
     }
-    const why = !m.assignedReviewerId ? 'No reviewer assigned to this MSC'
-      : !m.feedbackSubmitted ? (m.invitationStatus === 'Pending' ? 'The reviewer has not accepted the invitation yet' : 'The reviewer has not submitted the review and feedback yet') : '';
-    return m.feedbackSubmitted
-      ? `<button type="button" class="btn small fb-btn ${m.decisionPending ? 'pending' : ''}" data-feedback="${esc(m.id)}" title="View the reviewer's consolidated feedback${m.decisionPending ? ' and take the decision' : ''}">🗂 Feedback</button>${counts}`
-      : `<button type="button" class="btn small fb-btn" disabled title="${esc(why)}">🗂 Feedback</button><div class="muted small">${!m.assignedReviewerId ? 'No reviewer' : 'Not submitted'}</div>`;
+    return `${MscRecords.feedbackButton(m)}${m.feedbackSubmitted ? counts : `<div class="muted small">${!m.assignedReviewerId ? 'No reviewer' : 'Not submitted'}</div>`}`;
   }
 
-  let fbState = null;
-  async function openFeedback(id) {
+  // Shared dialogs (public/js/msc-records.js): consolidated feedback + decision, MSC history
+  const pickRow = MscRecords.pickRow;
+  function openFeedback(id) {
     const m = data.mscs.find(x => x.id === id);
     if (!m) return;
-    fbState = { id };
-    $('fbSub').textContent = `${m.id} · ${m.journalName} · consolidated reviewer feedback`;
-    $('fbTitle').textContent = m.title;
-    $('fbFoot').textContent = '';
-    $('fbBody').innerHTML = '<p class="muted">Loading feedback…</p>';
-    $('fbModal').classList.remove('hidden');
-    try {
-      const fb = await api(`/api/editor/mscs/${encodeURIComponent(id)}/feedback`);
-      fbState.fb = fb;
-      renderFeedback(m, fb, 'all');
-    } catch (ex) { $('fbBody').innerHTML = `<div class="alert error">${esc(ex.message)}</div>`; }
-  }
-
-  const HL_HEX = { yellow: '#fff3a3', green: '#c6f1c0', blue: '#bfe6ff', pink: '#ffcfe6', orange: '#ffd8a8', purple: '#e2d3ff' };
-  function fbItem(a) {
-    const kind = a.type === 'comment' ? 'Note' : a.type === 'highlight' ? 'Highlight' : 'Underline';
-    const quoteStyle = a.type === 'highlight' ? `style="background:${HL_HEX[a.color] || HL_HEX.yellow}"` : '';
-    return `<div class="fb-item fb-${a.type}">
-      <div class="fb-kind"><span class="pill ${a.type === 'comment' ? 'blue' : a.type === 'highlight' ? 'grey' : 'red'}" ${a.type === 'highlight' ? `style="background:${HL_HEX[a.color] || HL_HEX.yellow};color:#1d2433"` : ''}>${kind}</span><span class="muted small">${esc(UEP.fmtDate(a.updatedAt || a.createdAt))}</span></div>
-      <blockquote class="${a.type === 'underline' ? 'ul' : ''}" ${quoteStyle}>${esc(a.quote.length > 400 ? `${a.quote.slice(0, 400)}…` : a.quote)}</blockquote>
-      ${a.comment ? `<div class="fb-note">📝 ${esc(a.comment)}</div>` : ''}
-    </div>`;
-  }
-
-  function renderFeedback(m, fb, filter) {
-    const groups = [
-      ['all', 'All', fb.all.length],
-      ['comment', '📝 Notes', fb.notes.length],
-      ['highlight', '🖍 Highlights', fb.highlights.length],
-      ['underline', 'U̲ Underlines', fb.underlines.length]
-    ];
-    const ordered = filter === 'all' ? fb.all : filter === 'comment' ? fb.notes : filter === 'highlight' ? fb.highlights : fb.underlines;
-    const decided = fb.decision;
-    $('fbFoot').textContent = fb.submittedAt ? `Submitted ${UEP.fmtDate(fb.submittedAt)}` : '';
-    $('fbBody').innerHTML = `
-      <div class="fb-head">
-        <div class="fb-reviewer">${fb.reviewer ? `${UEP.avatar(fb.reviewer.name, 'Reviewer', 34)}<div><b>${esc(fb.reviewer.name)}</b><div class="muted small">${esc(fb.reviewer.affiliation || '')} · ${esc(fb.reviewer.email)}</div></div>` : ''}</div>
-        <div class="fb-summary">
-          <div class="fb-stat"><b>${fb.counts.highlight}</b><span>Highlights</span></div>
-          <div class="fb-stat"><b>${fb.counts.comment}</b><span>Notes</span></div>
-          <div class="fb-stat"><b>${fb.counts.underline}</b><span>Underlines</span></div>
-        </div>
-      </div>
-      <div class="fb-grid">
-        <div>
-          <div class="section-title" style="margin-top:0">General feedback</div>
-          <div class="fb-general">${fb.generalFeedback ? esc(fb.generalFeedback).replace(/\n/g, '<br>') : '<span class="muted">No general feedback.</span>'}</div>
-          <div class="seg fb-filter" id="fbFilter">${groups.map(([k, l, n]) => `<button type="button" data-fbf="${k}" class="${k === filter ? 'active' : ''}">${l} <span class="muted">${n}</span></button>`).join('')}</div>
-          <div class="fb-list">${ordered.length ? ordered.map(fbItem).join('') : '<p class="muted small">Nothing in this group.</p>'}</div>
-          <a class="small" href="/review/${encodeURIComponent(m.id)}">View the manuscript with the annotations in place (read-only) →</a>
-        </div>
-        <div class="fb-decide" id="fbDecide">${decided ? decisionSummary(decided) : decisionForm(m, fb)}</div>
-      </div>`;
-    $('fbBody').querySelectorAll('[data-fbf]').forEach(b => b.addEventListener('click', () => renderFeedback(m, fb, b.dataset.fbf)));
-    if (!decided) wireDecisionForm(m, fb);
-  }
-
-  function decisionSummary(d) {
-    const cls = { Accept: 'ok', Reject: 'error', Transfer: 'info', Revise: 'warn', 'Assign to PE': 'info' }[d.type];
-    return `<div class="section-title" style="margin-top:0">Final decision</div><div class="alert ${cls}"><b>${esc(d.type.toUpperCase())}${d.revisionType ? ` (${esc(d.revisionType)})` : ''}${d.alternateJournalId ? ` → ${esc(d.alternateJournalId)}` : ''}</b><br>${esc(d.summary)}<div class="small" style="margin-top:4px">${esc(UEP.fmtDate(d.decidedAt))}</div></div>`;
-  }
-
-  function decisionForm(m, fb) {
-    return `<div class="section-title" style="margin-top:0">Your decision <span class="msc-star" style="font-size:14px">★</span></div>
-      <p class="muted small" style="margin-top:0">The reviewer has completed the review. Based on the feedback, take the final decision on ${esc(m.id)}.</p>
-      <div class="decision-opts fb-dec-opts">
-        <input type="radio" name="fbDec" id="fbA" value="Accept" ${fb.restrictedAccept ? 'disabled' : ''}><label for="fbA" class="accept ${fb.restrictedAccept ? 'locked' : ''}" ${fb.restrictedAccept ? 'title="Restricted Accept: the Integrity Office is reviewing this MSC (IA-05)"' : ''}>ACCEPT${fb.restrictedAccept ? ' 🔒' : ''}</label>
-        <input type="radio" name="fbDec" id="fbR" value="Reject"><label for="fbR" class="reject">REJECT</label>
-        <input type="radio" name="fbDec" id="fbV" value="Revise"><label for="fbV" class="revise">REVISE</label>
-      </div>
-      <div id="fbRevOpts" class="hidden row small" style="margin-top:8px"><label style="margin:0;font-weight:400"><input type="radio" name="fbRevType" value="Minor" checked> Minor revision</label><label style="margin:0;font-weight:400"><input type="radio" name="fbRevType" value="Major"> Major revision</label></div>
-      <label for="fbSummary">Decision summary for the author</label>
-      <textarea id="fbSummary" placeholder="Key reasons for the decision, drawing on the reviewer's feedback…"></textarea>
-      <div id="fbErr" class="alert error small hidden"></div>
-      <button id="fbSubmit" style="width:100%;margin-top:10px" disabled>Choose a decision</button>
-      <div class="small muted" style="margin-top:10px">Better suited to another journal? <a href="#" id="fbToTransfer">⇄ Transfer instead</a> (from the MSC analysis).</div>`;
-  }
-
-  function wireDecisionForm(m, fb) {
-    const pane = $('fbDecide');
-    pane.querySelectorAll('input[name=fbDec]').forEach(r => r.addEventListener('change', () => {
-      const v = pane.querySelector('input[name=fbDec]:checked').value;
-      $('fbRevOpts').classList.toggle('hidden', v !== 'Revise');
-      $('fbSubmit').disabled = false;
-      $('fbSubmit').textContent = `Submit decision: ${v.toUpperCase()}`;
-    }));
-    $('fbToTransfer').addEventListener('click', e => { e.preventDefault(); closeFeedback(); openAnalysis(m.id, 'transfer'); });
-    $('fbSubmit').addEventListener('click', async () => {
-      const type = pane.querySelector('input[name=fbDec]:checked').value;
-      const body = { type, summary: $('fbSummary').value };
-      if (type === 'Revise') body.revisionType = pane.querySelector('input[name=fbRevType]:checked').value;
-      $('fbSubmit').disabled = true;
-      try {
-        const updated = await api(`/api/mscs/${encodeURIComponent(m.id)}/decision`, { method: 'POST', body });
-        const i = data.mscs.findIndex(x => x.id === m.id);
-        if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...pickRow(updated) };
-        fb.decision = updated.decision;
-        toast(`Decision recorded for ${m.id}: ${type}${type === 'Revise' ? ` (${body.revisionType})` : ''}`, 4000);
-        renderFeedback(data.mscs[i] || m, fb, 'all');
-        render();
-      } catch (ex) {
-        $('fbErr').textContent = ex.message; $('fbErr').classList.remove('hidden');
-        $('fbSubmit').disabled = false;
-      }
+    MscRecords.openFeedback(m, {
+      onDecided: row => { const i = data.mscs.findIndex(x => x.id === row.id); if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...row }; render(); },
+      onTransfer: row => openAnalysis(row.id, 'transfer')
     });
   }
-  // The review payload is a superset of the dashboard row; keep the row fields only.
-  function pickRow(p) { const { html, annotations, versions, integrity, alternates, publishingEditors, reviewerDetails, decisionHistory, ...row } = p; return row; }
-  function closeFeedback() { $('fbModal').classList.add('hidden'); fbState = null; }
-  $('fbClose').addEventListener('click', closeFeedback);
-  $('fbDone').addEventListener('click', closeFeedback);
-  $('fbModal').addEventListener('click', e => { if (e.target.id === 'fbModal') closeFeedback(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && fbState) closeFeedback(); });
+  function openHistory(id) { const m = data.mscs.find(x => x.id === id); if (m) MscRecords.openHistory(m); }
 
   // ----- MSC analysis overlay (Summary · Integrity check · Journal fitment) -----
   function openAnalysis(id, tab) {
@@ -389,7 +277,7 @@
       // Editor: Transfer decision from the analysis context, before or after the reviewer assignment and review.
       transfer: !REVIEWER && m.reviewStatus !== 'Complete' ? {
         onTransfer: async (journalId, summary) => {
-          const updated = await api(`/api/mscs/${encodeURIComponent(m.id)}/decision`, { method: 'POST', body: { type: 'Transfer', alternateJournalId: journalId, summary } });
+          const updated = await api(`/api/editor/mscs/${encodeURIComponent(m.id)}/transfer`, { method: 'POST', body: { journalId, summary } });
           const i = data.mscs.findIndex(x => x.id === m.id);
           if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...pickRow(updated) };
           render();
@@ -506,10 +394,10 @@
       data: { labels: ['< 8 h', '8–24 h', '> 24 h'], datasets: [{ data: bands.map(b => active.filter(m => m.elapsedBand === b).length), backgroundColor: [COLORS.green, COLORS.amber, COLORS.red] }] },
       options: { onClick: (e, els) => { if (els.length) { $('fElapsed').value = bands[els[0].index]; render(); } } }
     });
-    const decisions = ['Accept', 'Reject', 'Transfer', 'Revise', 'Assign to PE', 'Pending'];
+    const decisions = ['Accept', 'Reject', 'Revise', 'Assign to PE', 'Pending'];
     chart('chDecision', {
       type: 'bar',
-      data: { labels: decisions, datasets: [{ label: 'MSCs', data: decisions.map(d => d === 'Transfer' ? rows.filter(m => m.transferred).length : rows.filter(m => (m.finalDecision || 'Pending') === d).length), backgroundColor: decisions.map(d => DECISION_COLORS[d]) }] },
+      data: { labels: decisions, datasets: [{ label: 'MSCs', data: decisions.map(d => rows.filter(m => (m.finalDecision || 'Pending') === d).length), backgroundColor: decisions.map(d => DECISION_COLORS[d]) }] },
       options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
         onClick: (e, els) => { if (els.length) { const d = decisions[els[0].index]; $('fDecision').value = d === 'Pending' ? 'none' : d; render(); } } }
     });
@@ -592,7 +480,7 @@
     const label = d => period === 'week'
       ? `Wk of ${d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}`
       : d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-    const decisions = ['Accept', 'Reject', 'Transfer', 'Revise', 'Assign to PE'];
+    const decisions = ['Accept', 'Reject', 'Revise', 'Assign to PE'];
     chart('chPeriod', {
       type: 'bar',
       data: {
@@ -628,7 +516,7 @@
     $('dayDecisions').innerHTML = '<span class="dd-title">Decisions today:</span>' + DAY_DECISIONS
       .filter(([d]) => d !== 'Assign to PE' || list.some(m => m.finalDecision === d))
       .map(([d, label, cls]) => {
-        const n = d === 'Transfer' ? list.filter(m => m.transferred).length : list.filter(m => m.reviewStatus === 'Complete' && m.finalDecision === d).length;
+        const n = list.filter(m => m.reviewStatus === 'Complete' && m.finalDecision === d).length;
         return `<button type="button" class="dd ${dayView === d ? 'on' : ''}" data-dayd="${esc(d)}" title="Show today's ${label.toLowerCase()} MSCs"><i class="pill-dot ${cls}"></i>${label} <b>${n}</b></button>`;
       }).join('');
     $('dayDecisions').querySelectorAll('[data-dayd]').forEach(b => b.addEventListener('click', () => setDayView(b.dataset.dayd)));

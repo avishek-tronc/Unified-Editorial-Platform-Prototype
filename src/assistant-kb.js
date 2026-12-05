@@ -85,7 +85,7 @@ const ENTRIES = [
       'how many transfers', 'rejection rate', 'final verdicts', 'how many revisions requested'
     ],
     keywords: ['decision', 'accept', 'reject', 'transfer', 'revise'],
-    answer: 'Accept, Reject, Transfer, Revise and Assign to PE counts for completed MSCs, overall and in the last 30 days, with the acceptance rate.',
+    answer: 'Accept, Reject, Revise and Assign to PE counts (the four final decisions) for completed MSCs, overall and in the last 30 days, with the acceptance rate.',
     followUps: ['throughput', 'review_status']
   },
   {
