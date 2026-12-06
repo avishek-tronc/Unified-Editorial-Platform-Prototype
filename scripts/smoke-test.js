@@ -19,10 +19,11 @@ const samples = path.join(__dirname, '..', 'samples');
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   let cookie = '';
+  let device = ''; // IA-02: browser device ID (UUID v4) sent as X-UEP-Device
   const call = async (method, url, body, isForm) => {
     const res = await fetch(base + url, {
       method,
-      headers: { cookie, ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { cookie, ...(device ? { 'X-UEP-Device': device } : {}), ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
       redirect: 'manual'
     });
@@ -89,11 +90,14 @@ const samples = path.join(__dirname, '..', 'samples');
     await call('POST', '/api/logout');
     assert.strictEqual((await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' })).status, 200);
     const dash = await call('GET', '/api/editor/mscs');
+    const jl = (await call('GET', '/api/journals')).body;
+    assert.ok(jl.find(j => j.id === 'JACS').acronym === 'JACS' && jl.every(j => j.acronym), 'journal acronyms');
+    assert.ok(dash.body.mscs.every(m => m.journalAcronym), 'dashboard rows carry the journal acronym');
     const row = dash.body.mscs.find(m => m.id === mscId);
     assert.ok(row && row.reviewStatus === 'Open' && row.elapsedBand === 'green');
     step(`Dashboard lists ${dash.body.mscs.length} MSCs including the new one`);
 
-    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/start`)).status, 409, 'review must be blocked until a reviewer is assigned');
+    assert.strictEqual((await call('GET', `/api/editor/mscs/${mscId}/feedback`)).status, 409, 'no reviewer feedback until a reviewer is assigned');
     assert.strictEqual(row.canReview, false);
     step('Review & annotate blocked until a reviewer is assigned');
 
@@ -110,7 +114,8 @@ const samples = path.join(__dirname, '..', 'samples');
     if (unavailable) assert.strictEqual((await call('POST', `/api/editor/mscs/${mscId}/assign`, { reviewerId: unavailable.id })).status, 409);
     step(`Reviewer selected with e-mail (${pick.name} <${pick.email}>) and invitation e-mail sent`);
 
-    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/start`)).status, 409, 'review must wait for the reviewer to accept');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/start`)).status, 403, 'only the reviewer starts the review');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Accept', summary: 'x' })).status, 409, 'Accept needs the reviewer feedback');
     const token = inv.body.email.link.split('/invite/')[1];
     const saved = cookie; cookie = ''; // the reviewer opens the link without logging in
     const view = await call('GET', `/api/invitations/${token}`);
@@ -139,8 +144,14 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual(otherRow.assignedReviewerId, null);
     step('Re-sent invitation replaces the old link; declining frees the MSC for another reviewer');
 
+    // The reviewer annotates; the editor can't annotate or start the review
+    const editorCookie = cookie;
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'comment', quote: 'aryl chlorides', comment: 'x' })).status, 403, 'editors do not annotate');
+    cookie = '';
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Reviewer', reviewerId: pick.id });
     const started = await call('POST', `/api/mscs/${mscId}/start`);
     assert.strictEqual(started.body.reviewStatus, 'In Progress');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Accept', summary: 'x' })).status, 403, 'reviewers take no decision');
     const ann = await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'comment', quote: 'aryl chlorides', comment: 'Define scope.' });
     assert.strictEqual(ann.status, 200);
     const hl = await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'highlight', quote: 'copper', color: 'green' });
@@ -148,7 +159,28 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual((await call('PUT', `/api/mscs/${mscId}/annotations/${hl.body.id}`, { color: 'purple' })).body.color, 'purple');
     assert.strictEqual((await call('PUT', `/api/mscs/${mscId}/annotations/${hl.body.id}`, { color: 'black' })).status, 400);
     await call('POST', `/api/mscs/${mscId}/progress`, { percent: 60 });
-    step('Review started, annotations (coloured highlights) added, progress tracked');
+    const ul = await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'underline', quote: 'copper' });
+    assert.strictEqual(ul.status, 200);
+    const fbSave = await call('PUT', `/api/mscs/${mscId}/feedback`, { generalFeedback: 'Solid study; see notes.' });
+    assert.ok(fbSave.body.savedAt, 'general feedback auto-save returns the save time');
+    let rowNow = (await call('GET', `/api/editor/mscs/${mscId}`)).body;
+    assert.strictEqual(rowNow.feedbackSubmitted, false);
+    assert.strictEqual(rowNow.decisionPending, false);
+    const fbSub = await call('POST', `/api/mscs/${mscId}/submit-feedback`);
+    assert.strictEqual(fbSub.status, 200);
+    assert.strictEqual(fbSub.body.reviewStatus, 'In Progress', 'submitted feedback keeps the MSC In Progress until the editor decides');
+    assert.strictEqual(fbSub.body.decisionPending, true);
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'highlight', quote: 'copper' })).status, 409, 'feedback is read-only once submitted');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/submit-feedback`)).status, 409);
+    cookie = editorCookie;
+    const fbView = await call('GET', `/api/editor/mscs/${mscId}/feedback`);
+    assert.strictEqual(fbView.status, 200);
+    assert.strictEqual(fbView.body.highlights.length, 1);
+    assert.strictEqual(fbView.body.underlines.length, 1);
+    assert.ok(fbView.body.notes.length >= 1 && fbView.body.generalFeedback);
+    const openRow = dash.body.mscs.find(m => !m.assignedReviewerId && m.reviewStatus === 'Open' && m.id !== mscId);
+    if (openRow) assert.strictEqual((await call('GET', `/api/editor/mscs/${openRow.id}/feedback`)).status, 409, 'feedback control disabled without reviewer');
+    step('Reviewer annotates (highlight, note, underline), feedback auto-saved and submitted; editor sees the consolidated feedback');
 
     const an = await call('GET', `/api/mscs/${mscId}/analysis`);
     assert.strictEqual(an.status, 200);
@@ -167,8 +199,9 @@ const samples = path.join(__dirname, '..', 'samples');
     const dec = await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Revise', revisionType: 'Minor', summary: 'Please address comments.' });
     assert.strictEqual(dec.body.reviewStatus, 'Complete');
     assert.strictEqual(dec.body.feedbackStatus, 'In Progress');
-    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/annotations`, { type: 'highlight', quote: 'copper' })).status, 409);
-    step('Alternate journal only allowed for Transfer; Revise decision closes review');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'one decision per review');
+    assert.strictEqual((await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Transfer', alternateJournalId: 'ORGLETT', summary: 'x' })).status, 400, 'Transfer is not a final decision');
+    step('Editor decides on the reviewer feedback (Revise); final decisions are Accept, Reject, Revise, Assign to PE; decision completes the review');
 
     // author revision
     await call('POST', '/api/logout');
@@ -188,12 +221,36 @@ const samples = path.join(__dirname, '..', 'samples');
     // transfer
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
-    const tr = await call('POST', `/api/mscs/${mscId}/decision`, { type: 'Transfer', alternateJournalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
-    assert.strictEqual(tr.body.finalDecision, 'Transfer');
+    const tr = await call('POST', `/api/editor/mscs/${mscId}/transfer`, { journalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
+    assert.strictEqual(tr.body.finalDecision, null, 'Transfer is not a final decision');
+    assert.strictEqual(tr.body.reviewStatus, 'Open', 'Transfer does not complete the MSC');
+    assert.strictEqual(tr.body.journalId, 'ORGLETT', 'the MSC moves to the new journal');
     assert.strictEqual(tr.body.transferredTo, 'ORGLETT');
-    step('Transfer decision with alternate journal');
+    assert.strictEqual(tr.body.transferredFrom, 'JACS');
+    assert.ok(tr.body.transferred);
+    assert.ok(tr.body.transferStage, 'transfer records the workflow stage');
+    if (openRow) {
+      const early = await call('POST', `/api/editor/mscs/${openRow.id}/transfer`, { journalId: openRow.journalId === 'ORGLETT' ? 'JACS' : 'ORGLETT', summary: 'Out of scope; better suited elsewhere.' });
+      assert.strictEqual(early.status, 200, 'transfer allowed before reviewer assignment');
+      assert.strictEqual(early.body.transferStage, 'Before reviewer assignment');
+      assert.strictEqual(early.body.reviewStatus, 'Open');
+      assert.strictEqual((await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'no final decision without reviewer feedback, also after a transfer');
+    }
+    // feedback retained across the revision; audit trail + versions
+    const hist = await call('GET', `/api/editor/mscs/${mscId}/history`);
+    assert.strictEqual(hist.status, 200);
+    assert.strictEqual(hist.body.versions.length, 2, 'both MSC versions are kept');
+    assert.strictEqual(hist.body.rounds.length, 1, 'the reviewer feedback on version 1 is retained after the revision');
+    assert.ok(hist.body.rounds[0].annotations.length >= 3 && hist.body.rounds[0].generalFeedback);
+    assert.ok(hist.body.events.some(e => e.kind === 'transfer') && hist.body.events.some(e => e.kind === 'decision') && hist.body.events.filter(e => e.kind === 'version').length === 2);
+    assert.ok(hist.body.audit.some(e => e.event === 'msc.transferred'), 'audit log entries for the MSC');
+    assert.strictEqual((await call('GET', `/review/${mscId}`)).status, 302, 'editors cannot open the review & feedback page');
+    const dirJ = (await call('GET', '/api/editors/directory?journal=ORGLETT')).body;
+    assert.ok(dirJ.editors.length > 0 && dirJ.editors.every(e => ['open', 'inProgress', 'completed'].every(k => e.msc[k].every(m => m.journalId === 'ORGLETT'))), 'directory filtered by journal');
+    step('Transfer (separate action) before reviewer assignment and after the review; feedback kept across versions; MSC history and audit trail; Editorial Team journal filter');
 
-    const inProg = dash.body.mscs.find(m => m.reviewStatus === 'In Progress' && m.assignedReviewerId);
+    const inProg = (await call('GET', '/api/editor/mscs')).body.mscs.find(m => m.decisionPending && !(m.pio && m.pio.restrictedAccept));
+    assert.ok(inProg, 'demo data has reviews completed and awaiting the editor decision');
     assert.strictEqual((await call('POST', `/api/mscs/${inProg.id}/decision`, { type: 'Assign to PE', summary: 'Ready for production.' })).status, 400);
     const pe = await call('POST', `/api/mscs/${inProg.id}/decision`, { type: 'Assign to PE', publishingEditorId: 'PE-1', summary: 'Ready for production.' });
     assert.strictEqual(pe.body.finalDecision, 'Assign to PE');
@@ -229,7 +286,7 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.ok(rvDash.mscs.length > 0 && rvDash.mscs.every(m => m.assignedReviewerId === profiles[0].id));
     const notMine = (await call('GET', '/api/editor/mscs')).body.mscs.length;
     assert.ok(notMine === profiles[0].assigned);
-    const mineActive = rvDash.mscs.find(m => m.canReview);
+    const mineActive = rvDash.mscs.find(m => m.canReview && !m.feedbackSubmitted);
     if (mineActive) {
       assert.strictEqual((await call('GET', `/api/mscs/${mineActive.id}`)).status, 200);
       const an = await call('GET', `/api/mscs/${mineActive.id}/analysis`);
@@ -244,13 +301,192 @@ const samples = path.join(__dirname, '..', 'samples');
     const ol = await call('GET', '/outline');
     assert.strictEqual(ol.status, 200, 'reviewer can open the Outline Tool');
     assert.strictEqual((await call('GET', '/vendor/katex/katex.min.js')).status, 200, 'equation renderer is served');
+    assert.strictEqual((await call('GET', '/vendor/jspdf/jspdf.umd.min.js')).status, 200, 'PDF export library is served');
+    assert.strictEqual((await call('GET', '/vendor/html2canvas/html2canvas.min.js')).status, 200, 'PDF page capture library is served');
+    assert.strictEqual((await call('GET', '/js/math-paste.js')).status, 200, 'equation paste converter is served');
+    for (const bad of ['http://127.0.0.1:1/x.png', 'http://169.254.169.254/latest', 'http://[::1]/x', 'file:///etc/passwd', 'not a url']) {
+      assert.strictEqual((await call('GET', `/api/outline/image?url=${encodeURIComponent(bad)}`)).status, 400, `image fetch refuses ${bad}`);
+    }
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
     assert.strictEqual((await call('GET', '/outline')).status, 302, 'editor is redirected away from the Outline Tool');
+    assert.strictEqual((await call('GET', '/api/outline/image?url=https%3A%2F%2Fexample.com%2Fa.png')).status, 403, 'editor cannot use the image fetch');
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Author' });
     assert.strictEqual((await call('GET', '/outline')).status, 302, 'author is redirected away from the Outline Tool');
     step('Outline Tool notes page is open to reviewers only');
+
+    // Editorial Team directory: editor only
+    assert.strictEqual((await call('GET', '/editors')).status, 302, 'author is redirected away from the Editorial Team');
+    assert.strictEqual((await call('GET', '/api/editors/directory')).status, 403, 'author cannot read the editor directory');
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Reviewer', reviewerId: profiles[0].id });
+    assert.strictEqual((await call('GET', '/editors')).status, 302, 'reviewer is redirected away from the Editorial Team');
+    assert.strictEqual((await call('GET', '/api/editors/directory')).status, 403, 'reviewer cannot read the editor directory');
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
+    assert.strictEqual((await call('GET', '/editors')).status, 200, 'editor can open the Editorial Team');
+    const dir = (await call('GET', '/api/editors/directory')).body;
+    assert.ok(dir.editors.length >= 10, 'directory lists the editorial team');
+    const names = dir.editors.map(e => e.displayName);
+    assert.deepStrictEqual(names, names.slice().sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })), 'editors are sorted A–Z');
+    for (const e of dir.editors) {
+      assert.strictEqual(e.counts.received, e.msc.open.length + e.msc.inProgress.length + e.msc.completed.length, `${e.id} buckets add up`);
+      assert.strictEqual(Object.values(e.decisions).reduce((s, n) => s + n, 0), e.counts.completed, `${e.id} decisions add up`);
+      assert.ok(e.msc.inProgress.every(m => m.reviewStatus === 'In Progress') && e.msc.completed.every(m => m.reviewStatus === 'Complete'), `${e.id} buckets are by status`);
+    }
+    step(`Editorial Team directory (${dir.editors.length} editors, A–Z) is open to editors only`);
+
+    // ---------- Integrity Office (IA v1: IA-01 … IA-10) ----------
+    const login = (role, extra) => call('POST', '/api/login', { username: 'Admin', password: 'Admin', role, ...(extra || {}) });
+    await call('POST', '/api/logout');
+    assert.strictEqual((await call('GET', '/api/pio/overview')).status, 401);
+    await login('Editor');
+    assert.strictEqual((await call('GET', '/api/pio/overview')).status, 403, 'editors cannot open the Integrity Office API');
+    assert.strictEqual((await call('GET', '/integrity')).status, 302, 'editors are redirected away from the Integrity Office');
+    const edRows = (await call('GET', '/api/editor/mscs')).body.mscs;
+    await call('POST', '/api/logout');
+    const pl = await login('PIO');
+    assert.strictEqual(pl.status, 200);
+    assert.strictEqual(pl.body.redirect, '/integrity');
+    assert.strictEqual((await call('GET', '/integrity')).status, 200);
+    let ov = (await call('GET', '/api/pio/overview')).body;
+    const quarantined = ov.mscs.filter(m => m.pioState === 'Quarantined');
+    assert.ok(quarantined.length >= 2, 'demo quarantine queue');
+    assert.ok(quarantined.every(q => !edRows.some(r => r.id === q.id)), 'quarantined MSCs are not on the editor dashboard');
+    const restricted = ov.mscs.find(m => m.restrictedAccept);
+    assert.ok(restricted, 'demo MSC with Restricted Accept');
+    step(`PIO role (IA-01) sees ${quarantined.length} quarantined MSCs hidden from editors (IA-04)`);
+
+    // release one, publisher-reject needs a note
+    assert.strictEqual((await call('POST', `/api/pio/mscs/${quarantined[0].id}/publisher-reject`, { note: '' })).status, 400);
+    assert.strictEqual((await call('POST', `/api/pio/mscs/${quarantined[0].id}/release`, { note: 'Device match was a shared lab PC.' })).status, 200);
+
+    // watch-list: this test client's device → the next submission is quarantined (IA-02)
+    device = '3b2f1c4d-8e9a-4b7c-9d1e-2f3a4b5c6d7e';
+    assert.strictEqual((await call('POST', '/api/pio/watchlist', { kind: 'devices', value: 'not-a-uuid' })).status, 400);
+    assert.strictEqual((await call('POST', '/api/pio/watchlist', { kind: 'devices', value: device, reason: 'smoke test' })).status, 200);
+    await call('POST', '/api/logout');
+    await login('Author');
+    const held = await upload('seed/ja6c20962.docx', 'JACS');
+    assert.ok(held.body.report.passed, `seed MSC passes (${held.body.report.score})`);
+    assert.ok(held.body.screening && held.body.screening.deviceRecorded && held.body.screening.deviceId === device, 'device ID recorded at upload');
+    assert.strictEqual(held.body.screening.hold, true, 'author told the MSC will get an integrity review');
+    const heldSub = await call('POST', '/api/author/submit', { checkId: held.body.checkId });
+    assert.strictEqual(heldSub.body.held, true);
+    const heldId = heldSub.body.mscId;
+    let ownSubs = (await call('GET', '/api/author/submissions')).body;
+    assert.strictEqual(ownSubs.find(m => m.id === heldId).reviewStatus, 'Integrity screening');
+    assert.ok(ownSubs.every(m => !m.decision || !('decidedBy' in m.decision)), 'authors never see who reviewed (IA-06)');
+    step(`Device ID (UUID v4) recorded; submission from a watch-listed device quarantined as ${heldId} (IA-02, IA-04)`);
+
+    await call('POST', '/api/logout');
+    await login('Editor');
+    device = '';
+    assert.ok(!(await call('GET', '/api/editor/mscs')).body.mscs.some(m => m.id === heldId), 'held MSC not on the dashboard');
+    assert.strictEqual((await call('GET', `/api/mscs/${heldId}`)).status, 404, 'held MSC not readable by editors');
+    assert.ok((await call('GET', '/api/editor/mscs')).body.mscs.some(m => m.id === quarantined[0].id), 'released MSC is back on the dashboard');
+    // Restricted Accept (IA-05)
+    const ra = await call('GET', `/api/mscs/${restricted.id}`);
+    assert.ok(ra.body.pio.restrictedAccept, 'review payload carries Restricted Accept');
+    const raDec = await call('POST', `/api/mscs/${restricted.id}/decision`, { type: 'Accept', summary: 'ok' });
+    assert.strictEqual(raDec.status, 409, 'Accept blocked by Restricted Accept');
+    assert.strictEqual((await call('POST', `/api/mscs/${restricted.id}/decision`, { type: 'Assign to PE', publishingEditorId: 'PE-1', summary: 'ok' })).status, 409);
+    assert.ok(!ra.body.pio.messages.some(x => x.pioOnly), 'PIO-only notes hidden from editors');
+    step('Restricted Accept blocks Accept and Assign to PE; PIO-only notes hidden from editors (IA-05, IA-09)');
+
+    // flag + message with a file (IA-09)
+    assert.strictEqual((await call('POST', `/api/mscs/${row.id}/pio/flag`, { category: 'Image concern', text: '' })).status, 400);
+    const fl = await call('POST', `/api/mscs/${row.id}/pio/flag`, { category: 'Image concern', text: 'Figure 3 looks reused.' });
+    assert.strictEqual(fl.status, 200);
+    const mfd = new FormData();
+    mfd.append('text', 'Attaching the comparison.');
+    mfd.append('file', new Blob(['comparison']), 'compare.txt');
+    const msg = await call('POST', `/api/mscs/${row.id}/pio/messages`, mfd, true);
+    assert.strictEqual(msg.status, 200);
+    const fileId = msg.body.messages[msg.body.messages.length - 1].files[0].id;
+    assert.strictEqual((await call('GET', `/api/pio/files/${fileId}`)).status, 200);
+    step('Editor flags an MSC for PIO review and records a message with a file (IA-09)');
+
+    // COI / sanctions resolution on an MSC that has a signal (IA-07, IA-08)
+    let withSignal = null; let sigs = [];
+    for (const m of (await call('GET', '/api/editor/mscs')).body.mscs.filter(x => x.integrityFlags && (x.integrityFlags.fail || x.integrityFlags.flag))) {
+      const got = (await call('GET', `/api/mscs/${m.id}/pio`)).body.signals;
+      if (got.length) { withSignal = m; sigs = got; break; }
+    }
+    if (sigs.length) {
+      assert.strictEqual((await call('POST', `/api/mscs/${withSignal.id}/pio/resolution`, { clauseId: sigs[0].id, decision: 'Escalated', rationale: '' })).status, 400);
+      const rs = await call('POST', `/api/mscs/${withSignal.id}/pio/resolution`, { clauseId: sigs[0].id, decision: 'Escalated', rationale: 'Needs PIO view' });
+      assert.strictEqual(rs.body.resolutions[sigs[0].id].decision, 'Escalated');
+      assert.ok(rs.body.flags.some(f => f.text.startsWith(sigs[0].id)), 'escalation opens a PIO flag');
+    }
+    step(`Conflict / sanctions signals can be confirmed, dismissed or escalated with a rationale (IA-07, IA-08)${sigs.length ? '' : ' (no signal in data)'}`);
+
+    // PIO: publisher reject, tools, visibility, post-publication, linked, NERDS
+    await call('POST', '/api/logout');
+    await login('PIO');
+    assert.strictEqual((await call('POST', `/api/pio/mscs/${heldId}/publisher-reject`, { note: 'Paper-mill device.' })).status, 200);
+    ov = (await call('GET', '/api/pio/overview')).body;
+    const accepted = ov.mscs.find(m => m.decisionType === 'Accept' || m.decisionType === 'Assign to PE');
+    const run = await call('POST', `/api/pio/mscs/${accepted.id}/run-tools`, { tools: ['ithenticate'] });
+    assert.ok(run.body.record.toolRuns.some(t => /final decision/.test(t.trigger)), 'tools run on an MSC with a final decision');
+    const re = await call('POST', `/api/pio/mscs/${accepted.id}/reactivate`, { reason: 'Reader report' });
+    assert.strictEqual(re.body.row.reviewStatus, 'Open');
+    const lk = await call('POST', `/api/pio/mscs/${accepted.id}/linked`, { type: 'Expression of Concern', note: 'pending review' });
+    assert.ok(lk.body.record.linked.some(l => l.type === 'Expression of Concern'));
+    const tools = ov.config.tools.map(t => (t.id === 'sanctions' ? { id: t.id, visibility: 'pio' } : { id: t.id }));
+    assert.strictEqual((await call('PUT', '/api/pio/config', { tools })).status, 200);
+    const nerdsCsv = await call('GET', '/api/pio/export/nerds?format=csv');
+    assert.strictEqual(nerdsCsv.status, 200);
+    assert.ok(Buffer.from(nerdsCsv.body).toString().startsWith('msc_id,'), 'NERDS CSV');
+    const note = new FormData(); note.append('text', 'internal'); note.append('pioOnly', 'true');
+    await call('POST', `/api/mscs/${row.id}/pio/messages`, note, true);
+    step('PIO: Publisher Reject, tools on demand (incl. final decisions), post-publication re-activation, linked EoC, NERDS feed (IA-03, IA-10)');
+
+    await call('POST', '/api/logout');
+    await login('Author');
+    ownSubs = (await call('GET', '/api/author/submissions')).body;
+    assert.ok(ownSubs.find(m => m.id === heldId).decision.publisherReject, 'author sees the Publisher Reject');
+    await call('POST', '/api/logout');
+    await login('Editor');
+    const back = (await call('GET', '/api/editor/mscs')).body.mscs.find(m => m.id === accepted.id);
+    assert.ok(back && back.reviewStatus === 'Open' && back.pio.postPublication, 're-activated MSC back in the editor queue');
+    const pioAn = await call('GET', `/api/mscs/${row.id}/analysis`);
+    assert.ok(pioAn.body.integrity.results.find(r => r.id === 'I-17').restricted, 'PIO-only tool results are restricted for editors');
+    assert.ok(!(await call('GET', `/api/mscs/${row.id}/pio`)).body.messages.some(x => x.pioOnly), 'PIO-only note not shown to the editor');
+    step('Editors see the re-activated MSC, and PIO-only tool results and notes stay hidden (IA-03, IA-09, IA-10)');
+
+    // Editorial Assistant chatbot: Editors only, answers the six sample questions from live data.
+    for (const role of ['Author', 'PIO']) {
+      await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role });
+      assert.strictEqual((await call('POST', '/api/assistant/ask', { q: 'Which Editor is overloaded?' })).status, 403, `${role} cannot use the assistant`);
+      assert.strictEqual((await call('GET', '/api/assistant/kb')).status, 403);
+    }
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Reviewer', reviewerId: profiles[0].id });
+    assert.strictEqual((await call('POST', '/api/assistant/ask', { q: 'hi' })).status, 403, 'Reviewer cannot use the assistant');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
+    const kbRes = await call('GET', '/api/assistant/kb');
+    assert.strictEqual(kbRes.body.samples.length, 6);
+    const samples = {
+      "How many MSC's have been received today?": 'received_today',
+      'How may are review complete and Review in Progress': 'review_status',
+      'What is the current throughput of the system': 'throughput',
+      'Which Editor is overloaded': 'overloaded',
+      'Which Editor is underloaded': 'underloaded',
+      'What is the area of Potential delay in the critical path that needs to be addressed': 'critical_path',
+      'who has spare capacity among editors': 'underloaded',
+      'where is the bottleneck': 'critical_path'
+    };
+    for (const [q, intent] of Object.entries(samples)) {
+      const r = await call('POST', '/api/assistant/ask', { q, tzOffset: 0 });
+      assert.strictEqual(r.status, 200);
+      assert.strictEqual(r.body.intent, intent, `"${q}" -> ${r.body.intent}`);
+      assert.ok(r.body.text && r.body.title);
+    }
+    const look = await call('POST', '/api/assistant/ask', { q: `status of ${row.id}` });
+    assert.strictEqual(look.body.intent, 'msc_lookup');
+    assert.ok(look.body.title.startsWith(row.id));
+    step(`Editorial Assistant (Editors only) answers the 6 sample questions from a ${kbRes.body.entries.length}-entry knowledge base; Author, Reviewer and PIO get 403`);
 
     console.log('\nAll smoke tests passed.');
   } catch (e) {

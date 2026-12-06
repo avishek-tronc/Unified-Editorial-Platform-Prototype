@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Integrity Office · Unified Editorial Platform</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="alternate icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/acs-theme.css">
+  <link rel="stylesheet" href="/css/integrity.css">
+</head>
+<body>
+  <header class="topbar"></header>
+  <main>
+    <section class="card pio-hero">
+      <div class="pio-hero-art" aria-hidden="true">
+        <svg viewBox="0 0 96 96" width="84" height="84">
+          <circle cx="48" cy="48" r="46" fill="#fbeee6"/>
+          <path d="M48 14 L74 24 V46 C74 62 63 74 48 80 C33 74 22 62 22 46 V24 Z" fill="#9a3412"/>
+          <path d="M37 47 L45 55 L60 39" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div style="flex:1">
+        <h1 style="margin:0">Integrity Office</h1>
+        <div class="muted">Publishing Integrity Office (PIO) · quarantine, Restricted Accept, integrity tools, communications and post-publication review — ACS Integrity Assurance IA v1 (IA-01 to IA-10).</div>
+        <div class="pio-kpis" id="kpis"></div>
+      </div>
+    </section>
+
+    <div class="tabs pio-tabs" id="pioTabs" role="tablist">
+      <button class="active" data-t="queue">Quarantine queue <span class="pill grey" id="nQueue"></span></button>
+      <button data-t="all">All manuscripts</button>
+      <button data-t="flags">Flags &amp; communications <span class="pill grey" id="nFlags"></span></button>
+      <button data-t="tools">Integrity tools &amp; visibility</button>
+      <button data-t="watch">Watch-lists &amp; quarantine rules</button>
+      <button data-t="nerds">Data feed (NERDS)</button>
+    </div>
+    <section class="card" id="pane"></section>
+  </main>
+
+  <div class="modal-back hidden" id="detailModal">
+    <div class="modal pio-modal" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+      <header>
+        <div style="flex:1"><div class="muted small" id="dSub"></div><h2 id="dTitle" style="margin:2px 0 0"></h2></div>
+        <button class="ghost" id="dClose" aria-label="Close">✕</button>
+      </header>
+      <div class="body" id="dBody"></div>
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/clause-breakdown.js"></script>
+  <script src="/js/integrity.js"></script>
+</body>
+</html>

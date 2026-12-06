@@ -65,7 +65,7 @@
     root.querySelectorAll('*').forEach(el => {
       [...el.attributes].forEach(a => {
         const n = a.name.toLowerCase(); const v = a.value.trim().toLowerCase();
-        if (n.startsWith('on')) el.removeAttribute(a.name);
+        if (n.startsWith('on') || n === 'srcset' || n === 'sizes' || n === 'loading') el.removeAttribute(a.name);
         else if ((n === 'href' || n === 'src' || n === 'xlink:href') && !(/^(https?:|mailto:|#)/.test(v) || (n === 'src' && /^data:image\//.test(v)))) el.removeAttribute(a.name);
       });
       if (el.tagName === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener'); }
@@ -178,6 +178,7 @@
     $('olTableBar').classList.add('hidden');
     renderList();
     markInBody();
+    inlineRemoteImages(true);
     history.replaceState(null, '', `/outline?note=${encodeURIComponent(current.id)}`);
   }
   function stamp() {
@@ -242,6 +243,77 @@
     });
   };
 
+  // Export to PDF: render the note on a clean A4-width page, then split it into A4 pages,
+  // breaking between paragraphs/tables/figures where possible. Runs fully in the browser.
+  $('olPdf').onclick = async () => {
+    if (!current) return;
+    if (body.querySelector('img')) await UEP.busy(() => inlineRemoteImages(false), 'Preparing pictures…');
+    flush(); if (!current) return;
+    if (!window.html2canvas || !window.jspdf) { toast('PDF export is still loading. Try again in a moment.'); return; }
+    const btn = $('olPdf'); btn.disabled = true;
+    const W = 794; // A4 width in CSS px at 96 dpi
+    const page = document.createElement('div');
+    page.className = 'ol-pdf-page';
+    page.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;background:#fff;`;
+    page.innerHTML = `<div class="ol-pdf-head"><div class="ol-pdf-kicker">Reviewer Outline Tool · Private review notes</div>
+        <h1>${esc(current.title || 'Untitled note')}</h1>
+        <div class="ol-pdf-meta">${esc(new Date(current.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${current.mscId ? ` · ${esc(current.mscId)}` : ''} · ${esc(me.displayName)}</div></div>
+      <div class="ol-body ol-pdf-body">${sanitize(current.html || '')}</div>`;
+    page.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    document.body.append(page);
+    try {
+      await UEP.busy(async () => {
+        if (document.fonts) {
+          // make sure the equation fonts are loaded before the page is captured
+          if (page.querySelector('.katex')) await Promise.all(['KaTeX_Main', 'KaTeX_Math', 'KaTeX_Size1', 'KaTeX_Size2', 'KaTeX_AMS'].map(f => document.fonts.load(`20px ${f}`).catch(() => null)));
+          await document.fonts.ready;
+        }
+        const wait = (img) => Promise.race([img.decode ? img.decode().catch(() => null) : null, new Promise(r => setTimeout(r, 8000))]);
+        await Promise.all([...page.querySelectorAll('img')].map(i => i.complete && i.naturalWidth ? 0 : wait(i)));
+        // candidate page breaks: bottom edge of each block (and each table row)
+        const top0 = page.getBoundingClientRect().top;
+        const breaks = new Set([page.scrollHeight]);
+        page.querySelectorAll('.ol-pdf-head, .ol-pdf-body > *, .ol-pdf-body tr, .ol-pdf-body li').forEach(el => breaks.add(Math.round(el.getBoundingClientRect().bottom - top0)));
+        const SCALE = 2;
+        const canvas = await html2canvas(page, { scale: SCALE, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: W });
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
+        const pw = pdf.internal.pageSize.getWidth(); const ph = pdf.internal.pageSize.getHeight();
+        const k = pw / W;                      // CSS px -> pt
+        const marginTop = 28; const marginBottom = 36;
+        const usable = (ph - marginTop - marginBottom) / k; // CSS px per page
+        const sorted = [...breaks].sort((a, b) => a - b);
+        // end at the last block, so trailing padding never spills onto an empty page
+        const blocks = sorted.filter(v => v < page.scrollHeight);
+        const slices = []; let y = 0; const total = Math.min(page.scrollHeight, (blocks.length ? blocks[blocks.length - 1] : page.scrollHeight) + 2);
+        while (y < total - 4) {
+          let end = Math.min(total, y + usable);
+          if (end < total) {
+            const fit = sorted.filter(b => b > y + usable * 0.5 && b <= y + usable);
+            if (fit.length) end = fit[fit.length - 1];
+          }
+          slices.push([y, end]); y = end;
+        }
+        slices.forEach(([a, b], i) => {
+          if (i) pdf.addPage();
+          const c = document.createElement('canvas');
+          c.width = canvas.width; c.height = Math.max(1, Math.round((b - a) * SCALE));
+          const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+          cx.drawImage(canvas, 0, Math.round(a * SCALE), canvas.width, c.height, 0, 0, c.width, c.height);
+          pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, marginTop, pw, (b - a) * k);
+          pdf.setFontSize(8); pdf.setTextColor(120);
+          pdf.text(`${(current.title || 'Untitled note').slice(0, 80)} · Private reviewer notes`, 40, ph - 16);
+          pdf.text(`Page ${i + 1} of ${slices.length}`, pw - 40, ph - 16, { align: 'right' });
+        });
+        pdf.setProperties({ title: current.title || 'Untitled note', subject: 'Reviewer Outline Tool notes', author: me.displayName });
+        pdf.save(`${fileBase()}.pdf`);
+      }, 'Creating PDF…');
+    } catch (ex) {
+      toast('The PDF could not be created: ' + ex.message, 5000);
+    } finally { page.remove(); btn.disabled = false; }
+  };
+  const fileBase = () => `${(current.title || 'note').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'note'}_${current.date}`;
+
   $('olExport').onclick = () => {
     flush(); if (!current) return;
     const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(current.title || 'Untitled note')}</title>
@@ -250,7 +322,7 @@
 <body><h1>${esc(current.title || 'Untitled note')}</h1><p style="color:#666">${esc(dateLabel(current.date))}${current.mscId ? ` · ${esc(current.mscId)}` : ''}</p>${current.html}</body></html>`;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
-    a.download = `${(current.title || 'note').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'note'}_${current.date}.html`;
+    a.download = `${fileBase()}.html`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
@@ -462,8 +534,60 @@
     const files = [...dt.files].filter(f => /^image\//.test(f.type));
     if (files.length) { e.preventDefault(); saveSel(); insertFiles(files); return; }
     const html = dt.getData('text/html');
-    if (html) { e.preventDefault(); saveSel(); insertHTML(sanitize(html.replace(/<!--[\s\S]*?-->/g, ''))); }
+    if (html) { e.preventDefault(); saveSel(); pasteHTML(html); return; }
+    const m = window.OLMath && OLMath.fromPlainText(dt.getData('text/plain'));
+    if (m) { e.preventDefault(); saveSel(); insertObject(eqHTML(m.tex, m.display) + '\u00a0'); }
   });
+  // Pasted web content: equations (MathJax, MathML, KaTeX, TeX images) become editable equations,
+  // and pictures from other sites are copied into the note so they stay and print in the PDF.
+  function pasteHTML(raw) {
+    const conv = window.OLMath ? OLMath.convertHTML(raw.replace(/<!--[\s\S]*?-->/g, '')) : { html: raw, count: 0 };
+    const tpl = document.createElement('template');
+    tpl.innerHTML = sanitize(conv.html);
+    let rich = 0;
+    tpl.content.querySelectorAll('span[data-ol-tex]').forEach(sp => {
+      const t = document.createElement('template');
+      t.innerHTML = eqHTML(sp.getAttribute('data-ol-tex'), sp.getAttribute('data-ol-display') === '1');
+      sp.replaceWith(t.content); rich++;
+    });
+    tpl.content.querySelectorAll('img[src]').forEach(img => {
+      if (isRemote(img.getAttribute('src'))) { img.setAttribute('data-ol-remote', '1'); rich++; }
+    });
+    if (rich) insertObject(tpl.innerHTML); else insertHTML(tpl.innerHTML);
+    if (conv.count) toast(`${conv.count} equation${conv.count === 1 ? '' : 's'} pasted. Click an equation to edit it.`);
+    inlineRemoteImages(false);
+  }
+  const isRemote = src => /^https?:/i.test(src || '') && !(src || '').startsWith(location.origin + '/');
+  function blobToDataURL(blob) {
+    return new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(blob); });
+  }
+  async function fetchAsDataURL(src) {
+    const res = await fetch('/api/outline/image?url=' + encodeURIComponent(src), { credentials: 'same-origin' });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'download failed');
+    const blob = await res.blob();
+    const type = blob.type || 'image/png';
+    return readImage(new File([blob], 'web-image', { type })).catch(() => blobToDataURL(blob));
+  }
+  // Replaces web-hosted images in the open note with stored copies. Returns how many could not be copied.
+  let inlining = null;
+  async function inlineRemoteImages(quiet) {
+    if (inlining) return inlining;
+    inlining = (async () => {
+      const imgs = [...body.querySelectorAll('img')].filter(i => isRemote(i.getAttribute('src')));
+      let failed = 0;
+      for (const img of imgs) {
+        try {
+          const url = await fetchAsDataURL(img.getAttribute('src'));
+          img.setAttribute('data-src-origin', img.getAttribute('src'));
+          img.setAttribute('src', url); img.removeAttribute('data-ol-remote');
+        } catch { failed++; img.setAttribute('data-ol-remote', '1'); img.title = 'This picture could not be copied from its website. It may be missing from the PDF.'; }
+      }
+      if (imgs.length) dirty();
+      if (failed && !quiet) toast(`${failed} pasted picture${failed === 1 ? '' : 's'} could not be copied from the website. To keep it, right-click the picture on the site, choose Copy image, and paste it here.`, 7000);
+      return failed;
+    })();
+    try { return await inlining; } finally { inlining = null; }
+  }
   body.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); body.classList.add('drop'); } });
   body.addEventListener('dragleave', () => body.classList.remove('drop'));
   body.addEventListener('drop', e => {
@@ -574,6 +698,9 @@
     ['matrix', '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}']
   ];
   const renderEq = (latex, display) => katex.renderToString(latex, { throwOnError: false, displayMode: display, output: 'html' });
+  function eqHTML(t, disp) {
+    return `<span class="ol-eq${disp ? ' display' : ''}" contenteditable="false" data-latex="${esc(t)}" data-display="${disp ? 1 : 0}" title="Click to edit">${renderEq(t, disp)}</span>`;
+  }
   function equationDialog(existing) {
     saveSel();
     const latex0 = existing ? existing.dataset.latex : 'E_a = -R \\, \\frac{d(\\ln k)}{d(1/T)}';
@@ -600,7 +727,7 @@
       onOk: () => {
         const t = $('deTex').value.trim(); if (!t) return false;
         const disp = $('deDisp').checked;
-        const html = `<span class="ol-eq${disp ? ' display' : ''}" contenteditable="false" data-latex="${esc(t)}" data-display="${disp ? 1 : 0}" title="Click to edit">${renderEq(t, disp)}</span>`;
+        const html = eqHTML(t, disp);
         if (existing) { existing.outerHTML = html; dirty(); }
         else insertObject(html + '\u00a0');
       }

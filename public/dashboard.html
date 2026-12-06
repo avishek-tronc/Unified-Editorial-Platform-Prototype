@@ -10,6 +10,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/acs-theme.css">
+  <link rel="stylesheet" href="/css/integrity.css">
+  <link rel="stylesheet" href="/css/assistant.css">
 </head>
 <body>
   <header class="topbar"></header>
@@ -29,6 +31,13 @@
           <button class="secondary small" id="refreshBtn" title="Reload data, refresh all charts and the table, and clear all filters">↻ Refresh</button>
         </div>
       </div>
+      <div class="dash-head-side">
+      <div class="dash-legend card" id="dashLegend" aria-label="Review and transfer legend">
+        <button type="button" class="dl-item dl-star" id="legendPending" title="MSCs whose review the reviewer has completed and submitted, awaiting your final decision. Click to show them.">
+          <span class="dl-ico">★</span><b id="legendPendingCount">0</b><span>Review complete<small>Final decision pending</small></span></button>
+        <button type="button" class="dl-item dl-transfer" id="legendTransfer" title="MSCs transferred to another journal. Click to show them.">
+          <span class="dl-ico">⇄</span><b id="legendTransferCount">0</b><span>Transferred<small>to another journal</small></span></button>
+      </div>
       <section class="day-status card" aria-labelledby="dayStatusTitle">
         <div class="row" style="margin-bottom:8px"><h3 id="dayStatusTitle" style="margin:0">Today's MSC processing status</h3><span class="spacer"></span><span class="muted small" id="dayStatusDate"></span></div>
         <div class="day-legends">
@@ -40,6 +49,7 @@
         <div class="day-decisions" id="dayDecisions" aria-label="Today's review decisions"></div>
         <div class="muted small" id="dayScope"></div>
       </section>
+      </div>
     </div>
 
     <div class="kpis" id="kpis"></div>
@@ -51,7 +61,7 @@
         <div class="chart-card"><h3>Final verdict &amp; decision</h3><canvas id="chDecision"></canvas></div>
         <div class="chart-card"><h3>Journal-specific MSCs</h3><canvas id="chJournal"></canvas></div>
         <div class="chart-card"><h3>Assigned vs unassigned</h3><canvas id="chAssigned"></canvas></div>
-        <div class="chart-card"><h3>Editor-specific load</h3><canvas id="chEditor"></canvas></div>
+        <div class="chart-card"><h3 title="The six editors with the most Open and In Progress MSCs. See the Editorial Team tab for every editor.">Editor-specific load (top 6)</h3><canvas id="chEditor"></canvas></div>
         <div class="chart-card"><h3>Avg time of fulfillment (h)</h3><canvas id="chFulfil"></canvas></div>
       </div>
 
@@ -75,6 +85,7 @@
     <div class="card">
       <div class="row" style="margin-bottom:10px"><h2>Filters</h2><div class="spacer"></div><button class="ghost small" id="resetFilters">Reset filters</button></div>
       <div class="filters" id="filters">
+        <div><label for="fSearch">Search by MSC ID</label><input type="search" id="fSearch" placeholder="🔎 MSC ID (e.g. MSC-2026-1101), title…" autocomplete="off"></div>
         <div style="grid-column: span 2"><label>Received on (from – to)</label><div class="daterange"><input type="date" id="fFrom"><input type="date" id="fTo"></div></div>
         <div><label for="fAuthor">Submitted by (author)</label><select id="fAuthor"></select></div>
         <div><label for="fReviewer">Pending with (reviewer)</label><select id="fReviewer"></select></div>
@@ -83,8 +94,7 @@
         <div><label for="fJournal">Journal</label><select id="fJournal"></select></div>
         <div><label for="fStatus">Review status</label><select id="fStatus"><option value="">All</option><option>Open</option><option>In Progress</option><option>Complete</option></select></div>
         <div><label for="fFeedback">Feedback incorporation</label><select id="fFeedback"><option value="">All</option><option>In Progress</option><option>Complete</option></select></div>
-        <div><label for="fDecision">Final decision</label><select id="fDecision"><option value="">All</option><option>Accept</option><option>Reject</option><option>Transfer</option><option>Revise</option><option>Assign to PE</option><option value="none">Pending</option></select></div>
-        <div><label for="fSearch">Search</label><input type="text" id="fSearch" placeholder="MSC ID, title…"></div>
+        <div><label for="fDecision">Final decision</label><select id="fDecision"><option value="">All</option><option>Accept</option><option>Reject</option><option>Revise</option><option>Assign to PE</option><option value="none">Pending</option></select></div>
       </div>
     </div>
 
@@ -103,22 +113,18 @@
           <thead><tr>
             <th data-sort="id">MSC ID</th>
             <th data-sort="title">MSC title</th>
-            <th data-sort="authorName">Submitted by</th>
-            <th data-sort="submittedAt">Submitted date</th>
-            <th class="nosort">MSC analysis</th>
-            <th data-sort="integrityPassed">MSC validation</th>
-            <th data-sort="integrityScore">Validation score</th>
-            <th data-sort="fitmentIndex">Journal fitment index</th>
-            <th data-sort="revisions">Revisions done?</th>
-            <th data-sort="assignedEditor">Assigned editor</th>
-            <th data-sort="assignedReviewer">Assigned reviewer</th>
-            <th class="nosort col-lookup">Reviewer lookup</th>
-            <th data-sort="reviewStatus">Review status</th>
-            <th data-sort="elapsedHours">Time elapsed</th>
-            <th data-sort="reviewStartAt">Review start</th>
-            <th data-sort="reviewProgress">Review progress</th>
-            <th data-sort="finalDecision">Final decision</th>
-            <th class="nosort">Review &amp; annotate</th>
+            <th data-sort="submittedAt" title="Author and date of submission">Submitted</th>
+            <th class="nosort" title="Check the journal fitment, MSC summary and integrity check">Fitment</th>
+            <th data-sort="integrityScore" title="MSC validation result and score (out of 10)">Validation</th>
+            <th data-sort="journalAcronym" title="Journal acronym — hover for the full name">Journal</th>
+            <th data-sort="revisions" title="Revisions, current version and the MSC history (audit trail and versions)">Revisions</th>
+            <th data-sort="assignedEditor">Editor</th>
+            <th data-sort="assignedReviewer" title="Assigned reviewer, invitation status and reviewer look-up">Reviewer</th>
+            <th data-sort="reviewStatus" title="Review status and time elapsed since receipt">Status</th>
+            <th data-sort="reviewProgress" title="Review start date and progress">Review</th>
+            <th class="nosort" title="Consolidated reviewer feedback: highlights, notes and underlines. Enabled once the reviewer submits the feedback.">Feedback</th>
+            <th data-sort="finalDecision">Decision</th>
+            <th class="nosort" title="Review &amp; annotate (reviewer only)">Annotate</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -172,7 +178,11 @@
   <script src="/vendor/chart.js/chart.umd.min.js"></script>
   <script src="/js/common.js"></script>
   <script src="/js/clause-breakdown.js"></script>
+  <script src="/js/pio-panel.js"></script>
   <script src="/js/msc-analysis.js"></script>
+  <script src="/js/msc-records.js"></script>
   <script src="/js/dashboard.js"></script>
+  <!-- Editorial Assistant chatbot: renders for the Editor role only -->
+  <script src="/js/editor-assistant.js"></script>
 </body>
 </html>

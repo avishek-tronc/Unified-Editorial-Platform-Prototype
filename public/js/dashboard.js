@@ -5,7 +5,7 @@
   const REVIEWER = me.role === 'Reviewer';
 
   const COLORS = { green: '#12805c', amber: '#e19a17', red: '#c0392b', blue: '#0039a6', violet: '#6d3fc0', grey: '#9aa4b8', teal: '#16a085' };
-  const DECISION_COLORS = { Accept: COLORS.green, Reject: COLORS.red, Transfer: COLORS.violet, Revise: COLORS.amber, 'Assign to PE': '#0e6a7d', Pending: COLORS.grey };
+  const DECISION_COLORS = { Accept: COLORS.green, Reject: COLORS.red, Revise: COLORS.amber, 'Assign to PE': '#0e6a7d', Pending: COLORS.grey };
   let page = 1;
   let tab = 'active'; // 'active' = Open & In Progress, 'complete' = Complete
   let pageSize = Number(localStorage.getItem('uep.pageSize')) || 20;
@@ -16,20 +16,19 @@
   const $ = id => document.getElementById(id);
 
   journals = await api('/api/journals');
-  $('fJournal').innerHTML = '<option value="">All journals</option>' + journals.map(j => `<option value="${j.id}">${esc(j.shortName)}</option>`).join('');
+  $('fJournal').innerHTML = '<option value="">All journals</option>' + journals.map(j => `<option value="${j.id}">${esc(UEP.journalAcronym(j))}</option>`).join('');
   // Prominent journal selector at the top of the page; mirrors the Journal filter below.
-  $('fJournalTop').innerHTML = '<option value="">All journals</option>' + journals.map(j => `<option value="${j.id}">${esc(j.name)}</option>`).join('');
+  $('fJournalTop').innerHTML = '<option value="">All journals</option>' + journals.map(j => `<option value="${j.id}">${esc(UEP.journalAcronym(j))} — ${esc(j.name)}</option>`).join('');
   $('fJournalTop').addEventListener('change', () => { $('fJournal').value = $('fJournalTop').value; page = 1; render(); });
 
   if (REVIEWER) {
     const panelEl = $('chartsPanel');
     if (panelEl) panelEl.remove();
-    document.querySelectorAll('#mscTable .col-lookup').forEach(th => th.remove());
     $('dashTitle').textContent = 'My assigned MSCs';
     $('dashSub').textContent = `Manuscripts assigned to ${me.displayName.replace(/ \(Reviewer\)$/, '')} for review. Unassigned MSCs are not shown.`;
     document.title = 'My assigned MSCs · Unified Editorial Platform';
   }
-  const COLS = REVIEWER ? 17 : 18;
+  const COLS = 14;
 
   async function load() {
     data = await api('/api/editor/mscs');
@@ -43,8 +42,8 @@
       const queued = new Set(data.mscs.filter(m => m.reviewStatus !== 'Complete').map(m => m.journalId));
       const list = journals.filter(j => queued.has(j.id));
       const keepJ = $('fJournal').value;
-      $('fJournal').innerHTML = '<option value="">All my journals</option>' + list.map(j => `<option value="${j.id}">${esc(j.shortName)}</option>`).join('');
-      $('fJournalTop').innerHTML = '<option value="">All my journals</option>' + list.map(j => `<option value="${j.id}">${esc(j.name)} (${data.mscs.filter(m => m.journalId === j.id && m.reviewStatus !== 'Complete').length} in queue)</option>`).join('');
+      $('fJournal').innerHTML = '<option value="">All my journals</option>' + list.map(j => `<option value="${j.id}">${esc(UEP.journalAcronym(j))}</option>`).join('');
+      $('fJournalTop').innerHTML = '<option value="">All my journals</option>' + list.map(j => `<option value="${j.id}">${esc(UEP.journalAcronym(j))} — ${esc(j.name)} (${data.mscs.filter(m => m.journalId === j.id && m.reviewStatus !== 'Complete').length} in queue)</option>`).join('');
       $('fJournal').value = list.some(j => j.id === keepJ) ? keepJ : '';
     }
     $('updatedAt').textContent = `Updated ${new Date().toLocaleTimeString()}`;
@@ -60,7 +59,7 @@
     pending: { label: 'received today and pending (Open & In Progress)', test: m => m.reviewStatus === 'Open' || m.reviewStatus === 'In Progress', tab: 'active' },
     complete: { label: 'received today and complete (decision made)', test: m => m.reviewStatus === 'Complete' && !!m.finalDecision, tab: 'complete' }
   };
-  const DAY_DECISIONS = [['Accept', 'Accepted', 'green'], ['Reject', 'Rejected', 'red'], ['Transfer', 'Transferred', 'violet'], ['Revise', 'Revised', 'amber'], ['Assign to PE', 'Assigned to PE', 'teal']];
+  const DAY_DECISIONS = [['Accept', 'Accepted', 'green'], ['Reject', 'Rejected', 'red'], ['Revise', 'Revised', 'amber'], ['Assign to PE', 'Assigned to PE', 'teal']];
   function dayViewDef(v) {
     if (DAY_VIEWS[v]) return DAY_VIEWS[v];
     const d = DAY_DECISIONS.find(x => x[0] === v);
@@ -77,10 +76,43 @@
     render();
     if (dayView) $('mscTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => setDayView(b.dataset.day)));
+  document.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { assistView = null; setDayView(b.dataset.day); }));
+
+  // List of MSC IDs opened from the Editor Assistant (chatbot), e.g. "MSCs at the bottleneck stage".
+  // The ★ / ⇄ legends at the top right use the same mechanism.
+  let assistView = null; // { label, ids: Set, legend? }
+
+  function setLegendView(kind) {
+    if (assistView && assistView.legend === kind) { assistView = null; page = 1; render(); return; }
+    dayView = null;
+    const rows = filteredBase();
+    const ids = rows.filter(kind === 'pending' ? m => m.decisionPending : m => m.transferred).map(m => m.id);
+    assistView = { legend: kind, label: kind === 'pending' ? '★ review complete, final decision pending' : '⇄ transferred to another journal', ids: new Set(ids), icon: kind === 'pending' ? '★' : '⇄' };
+    tab = kind === 'pending' || rows.some(m => m.transferred && m.reviewStatus !== 'Complete') ? 'active' : 'complete';
+    document.querySelectorAll('#mscTabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+    page = 1;
+    render();
+    $('mscTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('legendPending').addEventListener('click', () => setLegendView('pending'));
+  $('legendTransfer').addEventListener('click', () => setLegendView('transfer'));
+  function renderLegend(rows) {
+    const pend = rows.filter(m => m.decisionPending).length;
+    const tr = rows.filter(m => m.transferred).length;
+    $('legendPendingCount').textContent = pend;
+    $('legendTransferCount').textContent = tr;
+    $('legendPending').classList.toggle('on', !!(assistView && assistView.legend === 'pending'));
+    $('legendTransfer').classList.toggle('on', !!(assistView && assistView.legend === 'transfer'));
+    $('legendPending').classList.toggle('has', pend > 0);
+    if (REVIEWER) {
+      $('legendPending').title = 'MSCs whose feedback you have submitted; the editor\'s final decision is pending. Click to show them.';
+      $('legendPending').querySelector('small').textContent = 'Editor decision pending';
+    }
+  }
 
   function filtered(opts = {}) {
-    const rows = filteredBase();
+    let rows = filteredBase();
+    if (assistView && !opts.skipDay) rows = rows.filter(m => assistView.ids.has(m.id));
     const def = !opts.skipDay && dayViewDef(dayView);
     return def ? rows.filter(m => isToday(m) && def.test(m)) : rows;
   }
@@ -117,17 +149,28 @@
     return `<span class="pill ${s === 'Open' ? 'blue' : s === 'In Progress' ? 'amber' : 'green'}">${s}</span>`;
   }
 
-  function decisionCell(m) {
-    if (!m.finalDecision) return '<span class="muted">Pending</span>';
-    const cls = { Accept: 'green', Reject: 'red', Transfer: 'violet', Revise: 'amber', 'Assign to PE': 'teal' }[m.finalDecision];
-    const extra = m.finalDecision === 'Revise' ? ` (${m.revisionType})` : m.finalDecision === 'Transfer' ? ` → ${m.transferredTo}` : m.finalDecision === 'Assign to PE' && m.publishingEditor ? ` → ${m.publishingEditor}` : '';
-    return `<span class="pill ${cls}">${m.finalDecision}${extra}</span>${m.feedbackStatus ? `<div class="muted small">Feedback: ${m.feedbackStatus}</div>` : ''}`;
+  // IA v1 Integrity Office markers: Restricted Accept, post-publication review, PIO flags, linked submissions.
+  function pioBadges(m) {
+    const p = m.pio;
+    if (!p) return '';
+    const b = [];
+    if (p.restrictedAccept) b.push('<span class="pill amber pio-badge" title="Restricted Accept (IA-05): Accept is blocked while the Integrity Office reviews the MSC">🔒 Restricted Accept</span>');
+    if (p.postPublication) b.push('<span class="pill violet pio-badge" title="Re-activated for post-publication review (IA-10)">↺ Post-pub review</span>');
+    if (!REVIEWER && p.openFlags) b.push(`<span class="pill red pio-badge" title="Open Integrity Office flags (IA-09)">⚑ PIO ${p.openFlags}</span>`);
+    if (!REVIEWER && p.linked) b.push(`<span class="pill grey pio-badge" title="Linked submissions (IA-10)">🔗 ${p.linked}</span>`);
+    return b.length ? `<div class="pio-badges">${b.join('')}</div>` : '';
   }
 
-  function fmtDateShort(iso) {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    return `${d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: '2-digit' })}<br><span class="muted">${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>`;
+  function decisionCell(m) {
+    if (!m.finalDecision) return UEP.decisionBadge('Pending', '', { title: m.decisionPending ? 'Review complete · final decision pending' : 'No final decision yet' });
+    const extra = m.finalDecision === 'Revise' && m.revisionType ? ` (${m.revisionType})` : '';
+    return `${UEP.decisionBadge(m.finalDecision, extra)}${m.finalDecision === 'Assign to PE' && m.publishingEditor ? `<div class="muted small">→ ${esc(m.publishingEditor)}</div>` : ''}${m.feedbackStatus ? `<div class="muted small">Feedback: ${m.feedbackStatus}</div>` : ''}`;
+  }
+
+  const jAcr = id => UEP.journalAcronym(journals.find(x => x.id === id)) || id || '';
+  const jFull = id => (journals.find(x => x.id === id) || {}).name || id || '';
+  function fmtDateInline(iso) {
+    return iso ? new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: '2-digit' }) : '—';
   }
 
   function renderTable(allRows) {
@@ -160,26 +203,25 @@
         : !m.assignedReviewerId ? 'Assign a reviewer first (Look up) to enable review'
         : m.invitationStatus === 'Pending' ? 'Waiting for the reviewer to accept the invitation' : 'Review not available';
       const j = journals.find(x => x.id === m.journalId);
-      return `<tr>
-        <td>${m.canReview ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; annotation page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</td>
+      const transferred = m.transferred;
+      const star = m.decisionPending ? `<span class="msc-star" title="${REVIEWER ? 'Feedback submitted · editor decision pending' : 'Review completed by the reviewer · your final decision is pending'}" aria-label="Review complete, decision pending">★</span>` : '';
+      return `<tr class="${transferred ? 'row-transferred' : ''} ${m.decisionPending ? 'row-pending' : ''}">
+        <td><div class="msc-id-cell">${star}${REVIEWER && m.canReview ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; feedback page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</div>
+          ${transferred ? `<div class="transfer-tag" title="Transferred from ${esc(jFull(m.transferredFrom))} to ${esc(jFull(m.transferredTo))} ${esc(m.transferStage ? m.transferStage.toLowerCase() : '')}">⇄ ${esc(jAcr(m.transferredFrom))} → ${esc(jAcr(m.transferredTo))}</div>` : ''}</td>
         <td class="title-cell" title="${esc(m.intro)}">${esc(m.title)}</td>
-        <td>${esc(m.authorName)}</td>
-        <td>${fmtDateShort(m.submittedAt)}</td>
-        <td><button type="button" class="btn small analysis-launch" data-analysis="${esc(m.id)}" title="MSC summary, integrity check and journal fitment">🔍 Analyse</button></td>
-        <td><span class="pill ${m.integrityPassed ? 'green' : 'red'}">${m.integrityPassed ? 'PASSED' : 'FAILED'}</span></td>
-        <td title="${m.integrityFlags ? `${m.integrityFlags.fail} failed · ${m.integrityFlags.flag} flagged of 21 integrity clauses` : ''}"><b>${m.integrityScore}</b> / 10${m.integrityFlags && (m.integrityFlags.fail || m.integrityFlags.flag) ? `<div class="muted small">${m.integrityFlags.fail ? `${m.integrityFlags.fail} fail` : ''}${m.integrityFlags.fail && m.integrityFlags.flag ? ' · ' : ''}${m.integrityFlags.flag ? `${m.integrityFlags.flag} flag` : ''}</div>` : ''}</td>
-        <td><b>${m.fitmentIndex ?? '—'}</b> <span class="muted small">${esc(j ? j.shortName : m.journalId)}</span>
-          ${m.recommendedJournal && m.recommendedJournal.journalId !== m.journalId && m.recommendedJournal.fitmentIndex >= m.fitmentIndex + 15 ? `<div class="small" style="color:var(--violet)">Better fit: ${esc(m.recommendedJournal.journalId)} (${m.recommendedJournal.fitmentIndex})</div>` : ''}</td>
-        <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}</td>
-        <td>${esc(m.assignedEditor || '—')}</td>
-        <td>${reviewerCell(m)}</td>
-        ${REVIEWER ? '' : `<td>${active ? `<a href="#" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a>` : '<span class="muted">—</span>'}</td>`}
-        <td>${statusPill(m.reviewStatus)}</td>
-        <td><span class="pill ${m.elapsedBand}" title="${m.reviewStatus === 'Complete' ? 'Time from receipt to decision' : 'Time since receipt'}">${fmtElapsed(m.elapsedHours)}</span></td>
-        <td>${fmtDateShort(m.reviewStartAt)}</td>
-        <td><div class="progress"><div class="bar"><span style="width:${m.reviewProgress}%;background:${m.reviewProgress >= 100 ? COLORS.green : COLORS.blue}"></span></div><small>${m.reviewProgress}%</small></div></td>
+        <td>${UEP.personChip(m.authorName, 'Author', fmtDateInline(m.submittedAt))}</td>
+        <td><button type="button" class="btn small analysis-launch" data-analysis="${esc(m.id)}" title="Check Fitment: journal fitment, MSC summary and integrity check">🎯 <span class="btn-label">Check Fitment</span></button></td>
+        <td title="${m.integrityFlags ? `${m.integrityFlags.fail} failed · ${m.integrityFlags.flag} flagged of 21 integrity clauses` : ''}"><span class="pill ${m.integrityPassed ? 'green' : 'red'}">${m.integrityPassed ? '✓ PASS' : '✕ FAIL'}</span><div class="small"><b>${m.integrityScore}</b>/10</div></td>
+        <td class="journal-cell"><b class="j-acr" title="${esc(j ? j.name : m.journalId)}">${esc(j ? UEP.journalAcronym(j) : m.journalId)}</b>${m.transferred ? `<div class="small" style="color:var(--violet)" title="Transferred from ${esc(jFull(m.transferredFrom))} ${esc((m.transferStage || '').toLowerCase())}">⇄ from ${esc(jAcr(m.transferredFrom))}</div>` : ''}</td>
+        <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}<div class="small muted">v${m.versionCount || 1}</div>${REVIEWER ? '' : `<button type="button" class="link-btn small" data-history="${esc(m.id)}" title="Audit trail and versions of this MSC">🕘 <span class="btn-label">History</span></button>`}</td>
+        <td>${UEP.personChip(m.assignedEditor, 'Editor')}</td>
+        <td>${reviewerCell(m)}${REVIEWER ? '' : active && !m.feedbackSubmitted ? `<div><a href="#" class="small" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a></div>` : ''}</td>
+        <td>${statusPill(m.reviewStatus)}${pioBadges(m)}<div><span class="pill ${m.elapsedBand}" title="${m.reviewStatus === 'Complete' ? 'Time from receipt to decision' : 'Time since receipt'}">⏱ ${fmtElapsed(m.elapsedHours)}</span></div></td>
+        <td><div class="progress"><div class="bar"><span style="width:${m.reviewProgress}%;background:${m.reviewProgress >= 100 ? COLORS.green : COLORS.blue}"></span></div><small>${m.reviewProgress}%</small></div><div class="small muted" title="Review start">${m.reviewStartAt ? `Started ${fmtDateInline(m.reviewStartAt)}` : 'Not started'}</div></td>
+        <td>${feedbackCell(m)}</td>
         <td>${decisionCell(m)}</td>
-        <td>${m.canReview ? `<a class="btn small" href="/review/${encodeURIComponent(m.id)}">Review →</a>` : active ? `<span class="btn small disabled" title="${blockedTip}">🔒 Review</span>` : '<span class="btn small disabled" title="Review is complete">Closed</span>'}</td>
+        <td>${!REVIEWER ? `<span class="btn small disabled" title="Review &amp; annotation is done by the reviewer. Use 🗂 Feedback to read the reviewer's feedback and take the decision.">🔒 <span class="btn-label">Reviewer</span></span>`
+          : m.canReview ? `<a class="btn small" href="/review/${encodeURIComponent(m.id)}">${m.feedbackSubmitted ? 'View →' : 'Review →'}</a>` : active ? `<span class="btn small disabled" title="${blockedTip}">🔒 Review</span>` : '<span class="btn small disabled" title="Review is complete">Closed</span>'}</td>
       </tr>`;
     }).join('');
     tb.querySelectorAll('[data-lookup]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openModal(a.dataset.lookup); }));
@@ -187,18 +229,53 @@
     tb.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => refreshInvitation(b)));
     tb.querySelectorAll('[data-respond]').forEach(b => b.addEventListener('click', () => respondInvitation(b.dataset.respond, b.dataset.accept === '1')));
     tb.querySelectorAll('[data-analysis]').forEach(b => b.addEventListener('click', () => openAnalysis(b.dataset.analysis)));
+    tb.querySelectorAll('[data-feedback]').forEach(b => b.addEventListener('click', () => openFeedback(b.dataset.feedback)));
+    tb.querySelectorAll('[data-history]').forEach(b => b.addEventListener('click', () => openHistory(b.dataset.history)));
   }
 
+  // ----- reviewer feedback control (consolidated highlights · notes · underlines) -----
+  function feedbackCell(m) {
+    const c = m.feedbackCounts || { highlight: 0, comment: 0, underline: 0 };
+    const counts = `<div class="fb-mini"><span title="Highlights">🖍 ${c.highlight}</span><span title="Notes">📝 ${c.comment}</span><span title="Underlines">U̲ ${c.underline}</span></div>`;
+    if (REVIEWER) {
+      return m.feedbackSubmitted ? `<span class="pill green">✓ Submitted</span>${counts}` : m.annotationCount ? `<span class="pill amber fb-draft">Draft · auto-saved</span>${counts}` : '<span class="muted small">Not started</span>';
+    }
+    return `${MscRecords.feedbackButton(m)}${m.feedbackSubmitted ? counts : `<div class="muted small">${!m.assignedReviewerId ? 'No reviewer' : 'Not submitted'}</div>`}`;
+  }
+
+  // Shared dialogs (public/js/msc-records.js): consolidated feedback + decision, MSC history
+  const pickRow = MscRecords.pickRow;
+  function openFeedback(id) {
+    const m = data.mscs.find(x => x.id === id);
+    if (!m) return;
+    MscRecords.openFeedback(m, {
+      onDecided: row => { const i = data.mscs.findIndex(x => x.id === row.id); if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...row }; render(); },
+      onTransfer: row => openAnalysis(row.id, 'transfer')
+    });
+  }
+  function openHistory(id) { const m = data.mscs.find(x => x.id === id); if (m) MscRecords.openHistory(m); }
+
   // ----- MSC analysis overlay (Summary · Integrity check · Journal fitment) -----
-  function openAnalysis(id) {
+  function openAnalysis(id, tab) {
     const m = data.mscs.find(x => x.id === id);
     if (!m) return;
     const note = m.reviewStatus === 'Complete' ? 'Review is complete (read-only)'
-      : !m.assignedReviewerId ? 'Assign a reviewer to add feedback'
-      : !m.canReview ? 'Feedback opens once the reviewer accepts the invitation' : '';
+      : !REVIEWER ? 'Feedback points are added by the reviewer'
+      : m.feedbackSubmitted ? 'Your feedback has been submitted (read-only)'
+      : !m.canReview ? 'Feedback opens once you accept the invitation' : '';
     MscAnalysis.open(m, {
-      readOnly: !m.canReview,
+      tab,
+      readOnly: !REVIEWER || !m.canReview || m.feedbackSubmitted,
       readOnlyNote: note,
+      // Editor: Transfer decision from the analysis context, before or after the reviewer assignment and review.
+      transfer: !REVIEWER && m.reviewStatus !== 'Complete' ? {
+        onTransfer: async (journalId, summary) => {
+          const updated = await api(`/api/editor/mscs/${encodeURIComponent(m.id)}/transfer`, { method: 'POST', body: { journalId, summary } });
+          const i = data.mscs.findIndex(x => x.id === m.id);
+          if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...pickRow(updated) };
+          render();
+        }
+      } : null,
       // Picked points are appended to the MSC's general feedback (shown on the review page).
       onAddFeedback: async (points, heading) => {
         const block = `${heading ? `${heading}:\n` : ''}${points.map(p => `• ${p}`).join('\n')}`;
@@ -243,7 +320,7 @@
   function reviewerCell(m) {
     if (!m.assignedReviewer) return '<span class="pill amber">Unassigned</span>';
     if (REVIEWER) {
-      return `<div class="rv-cell"><div class="rv-name"><b>${esc(m.assignedReviewer)}</b></div>
+      return `<div class="rv-cell"><div class="rv-name">${UEP.avatar(m.assignedReviewer, 'Reviewer', 26)}<b>${esc(m.assignedReviewer)}</b></div>
         ${m.invitationStatus === 'Pending'
           ? `<div><span class="pill amber" title="Invitation received ${esc(UEP.fmtDate(m.invitationSentAt))}">✉ Invitation pending</span></div>
              <div class="row small rv-respond"><button type="button" class="small" data-respond="${esc(m.id)}" data-accept="1">✓ Accept</button><button type="button" class="small secondary" data-respond="${esc(m.id)}" data-accept="0">Decline</button></div>`
@@ -255,9 +332,8 @@
     const refresh = m.invitationStatus === 'Pending'
       ? `<button type="button" class="rv-refresh" data-refresh="${esc(m.id)}" title="Check whether ${esc(m.assignedReviewer)} has accepted the invitation" aria-label="Refresh invitation status"><span>⟳</span></button>`
       : '';
-    return `<div class="rv-cell"><div class="rv-name"><b>${esc(m.assignedReviewer)}</b>${refresh}</div>
-      <a class="rv-mail small" href="mailto:${esc(m.assignedReviewerEmail)}" title="${esc(m.assignedReviewerEmail)}">${esc(m.assignedReviewerEmail).replace('@', '<wbr>@')}</a>
-      <div>${pill}${m.invitationSentAt ? ` <a href="#" class="small" data-invite="${esc(m.id)}" title="View the invitation e-mail">View invite</a>` : ''}</div></div>`;
+    return `<div class="rv-cell"><div class="rv-name">${UEP.avatar(m.assignedReviewer, 'Reviewer', 24)}<a href="mailto:${esc(m.assignedReviewerEmail)}" title="E-mail ${esc(m.assignedReviewerEmail)}"><b>${esc(m.assignedReviewer)}</b></a>${refresh}</div>
+      <div>${pill}${m.invitationSentAt ? ` <a href="#" class="small" data-invite="${esc(m.id)}" title="View the invitation e-mail">✉ View</a>` : ''}</div></div>`;
   }
 
   function renderPager(pages) {
@@ -285,6 +361,7 @@
       ['Open', rows.filter(m => m.reviewStatus === 'Open').length, 'awaiting review start'],
       ['In progress', rows.filter(m => m.reviewStatus === 'In Progress').length, 'being reviewed'],
       ['Complete', done.length, 'decision made'],
+      ['★ Decision pending', rows.filter(m => m.decisionPending).length, 'review complete, awaiting editor', rows.some(m => m.decisionPending) ? '#b7791f' : null],
       ['Delayed > 24 h', overdue, 'active MSCs in red', overdue ? 'var(--red)' : null],
       ['Unassigned', unassigned, 'active MSCs without reviewer', unassigned ? 'var(--amber)' : null],
       ['Avg time of fulfillment', avgFul == null ? '—' : fmtElapsed(avgFul), 'receipt → decision'],
@@ -309,7 +386,7 @@
       data: { labels: ['< 8 h', '8–24 h', '> 24 h'], datasets: [{ data: bands.map(b => active.filter(m => m.elapsedBand === b).length), backgroundColor: [COLORS.green, COLORS.amber, COLORS.red] }] },
       options: { onClick: (e, els) => { if (els.length) { $('fElapsed').value = bands[els[0].index]; render(); } } }
     });
-    const decisions = ['Accept', 'Reject', 'Transfer', 'Revise', 'Assign to PE', 'Pending'];
+    const decisions = ['Accept', 'Reject', 'Revise', 'Assign to PE', 'Pending'];
     chart('chDecision', {
       type: 'bar',
       data: { labels: decisions, datasets: [{ label: 'MSCs', data: decisions.map(d => rows.filter(m => (m.finalDecision || 'Pending') === d).length), backgroundColor: decisions.map(d => DECISION_COLORS[d]) }] },
@@ -320,7 +397,7 @@
     const statuses = [['Open', COLORS.blue], ['In Progress', COLORS.amber], ['Complete', COLORS.green]];
     chart('chJournal', {
       type: 'bar',
-      data: { labels: jIds.map(id => journals.find(j => j.id === id).shortName), datasets: statuses.map(([s, c]) => ({ label: s, backgroundColor: c, data: jIds.map(id => rows.filter(m => m.journalId === id && m.reviewStatus === s).length) })) },
+      data: { labels: jIds.map(id => UEP.journalAcronym(journals.find(j => j.id === id))), datasets: statuses.map(([s, c]) => ({ label: s, backgroundColor: c, data: jIds.map(id => rows.filter(m => m.journalId === id && m.reviewStatus === s).length) })) },
       options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
         onClick: (e, els) => { if (els.length) { $('fJournal').value = jIds[els[0].index]; render(); } } }
     });
@@ -329,11 +406,14 @@
       data: { labels: ['Assigned', 'Unassigned'], datasets: [{ data: [rows.filter(m => m.assignedReviewerId).length, rows.filter(m => !m.assignedReviewerId).length], backgroundColor: [COLORS.blue, COLORS.amber] }] },
       options: { onClick: (e, els) => { if (els.length) { $('fAssigned').value = els[0].index ? 'Unassigned' : 'Assigned'; render(); } } }
     });
+    // The busiest editors only, so the small chart stays readable (the full team is on the Editorial Team tab).
+    const edLoad = e => active.filter(m => m.assignedEditorId === e.id).length;
+    const topEditors = data.editors.slice().sort((a, b) => edLoad(b) - edLoad(a) || a.name.localeCompare(b.name)).slice(0, 6);
     chart('chEditor', {
       type: 'bar',
-      data: { labels: data.editors.map(e => e.name.replace(/^Dr\.\s*/, '').split(' ').pop()), datasets: [
-        { label: 'Open', backgroundColor: COLORS.blue, data: data.editors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'Open').length) },
-        { label: 'In Progress', backgroundColor: COLORS.amber, data: data.editors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'In Progress').length) }
+      data: { labels: topEditors.map(e => e.name.replace(/^(Dr|Prof)\.\s*/, '').split(' ').pop()), datasets: [
+        { label: 'Open', backgroundColor: COLORS.blue, data: topEditors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'Open').length) },
+        { label: 'In Progress', backgroundColor: COLORS.amber, data: topEditors.map(e => rows.filter(m => m.assignedEditorId === e.id && m.reviewStatus === 'In Progress').length) }
       ] },
       options: { indexAxis: 'y', scales: { x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }, y: { stacked: true } } }
     });
@@ -341,7 +421,7 @@
     const fj = journals.filter(j => done.some(m => m.journalId === j.id));
     chart('chFulfil', {
       type: 'bar',
-      data: { labels: fj.map(j => j.shortName), datasets: [{ label: 'Avg hours to decision', backgroundColor: COLORS.teal, data: fj.map(j => { const d = done.filter(m => m.journalId === j.id); return Math.round(d.reduce((s, m) => s + m.elapsedHours, 0) / d.length); }) }] },
+      data: { labels: fj.map(j => UEP.journalAcronym(j)), datasets: [{ label: 'Avg hours to decision', backgroundColor: COLORS.teal, data: fj.map(j => { const d = done.filter(m => m.journalId === j.id); return Math.round(d.reduce((s, m) => s + m.elapsedHours, 0) / d.length); }) }] },
       options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
     });
   }
@@ -392,7 +472,7 @@
     const label = d => period === 'week'
       ? `Wk of ${d.toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}`
       : d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-    const decisions = ['Accept', 'Reject', 'Transfer', 'Revise', 'Assign to PE'];
+    const decisions = ['Accept', 'Reject', 'Revise', 'Assign to PE'];
     chart('chPeriod', {
       type: 'bar',
       data: {
@@ -434,29 +514,39 @@
     $('dayDecisions').querySelectorAll('[data-dayd]').forEach(b => b.addEventListener('click', () => setDayView(b.dataset.dayd)));
     document.querySelectorAll('.day-legend[data-day]').forEach(b => { b.classList.toggle('on', dayView === b.dataset.day); b.setAttribute('aria-pressed', dayView === b.dataset.day); });
     const def = dayViewDef(dayView);
-    $('dayFilterNote').classList.toggle('hidden', !def);
+    $('dayFilterNote').classList.toggle('hidden', !def && !assistView);
+    if (assistView && !def) {
+      $('dayFilterNote').innerHTML = `<span class="ea-note-ico" aria-hidden="true">${assistView.icon || '🤖'}</span> ${assistView.legend ? 'Legend view' : 'Editorial Assistant view'}: <b>${esc(assistView.label)}</b> (${assistView.ids.size} MSC${assistView.ids.size === 1 ? '' : 's'}). <a href="#" id="clearAssist">Show all MSCs</a>`;
+      $('clearAssist').addEventListener('click', e => { e.preventDefault(); assistView = null; page = 1; render(); });
+    }
     if (def) {
       $('dayFilterNote').innerHTML = `Showing only MSCs <b>${esc(def.label)}</b> (from Today's MSC processing status). <a href="#" id="clearDay">Show all MSCs</a>`;
       $('clearDay').addEventListener('click', e => { e.preventDefault(); setDayView(dayView); });
     }
     const j = journals.find(x => x.id === $('fJournal').value);
-    $('dayScope').textContent = `${j ? j.shortName : 'All journals'}${REVIEWER ? ' · assigned to you' : ''} · follows the active filters`;
+    $('dayScope').textContent = `${j ? UEP.journalAcronym(j) : 'All journals'}${REVIEWER ? ' · assigned to you' : ''} · follows the active filters`;
   }
 
   function renderJournalHome() {
     const j = journals.find(x => x.id === $('fJournal').value);
     $('journalHome').innerHTML = j
-      ? `${UEP.journalCover(j, 'xs')}<a class="small" href="${esc(j.homepage)}" target="_blank" rel="noopener">Journal homepage ↗</a>`
-      : `<a class="jcover jcover-xs acs-home" href="https://pubs.acs.org/" target="_blank" rel="noopener" title="ACS Publications — all journals"><span>ACS</span></a><a class="small" href="https://pubs.acs.org/" target="_blank" rel="noopener">ACS Publications ↗</a>`;
+      ? `<a class="small" href="${esc(j.homepage)}" target="_blank" rel="noopener" title="${esc(j.name)} homepage">${esc(UEP.journalAcronym(j))} homepage ↗</a>`
+      : `<a class="small" href="https://pubs.acs.org/" target="_blank" rel="noopener">ACS Publications ↗</a>`;
   }
 
   function render() {
+    if (assistView && assistView.legend) {
+      // legend views follow the current data (e.g. after a decision the ★ disappears)
+      const base = filteredBase();
+      assistView.ids = new Set(base.filter(assistView.legend === 'pending' ? m => m.decisionPending : m => m.transferred).map(m => m.id));
+    }
+    renderLegend(filteredBase());
     renderDayStatus(filtered({ skipDay: true }));
     const rows = filtered();
     $('fJournalTop').value = $('fJournal').value;
     renderJournalHome();
     const j = journals.find(x => x.id === $('fJournal').value);
-    $('journalPickNote').textContent = j ? `${rows.length} MSC${rows.length === 1 ? '' : 's'} for ${j.shortName}` : `${rows.length} MSCs across all journals`;
+    $('journalPickNote').textContent = j ? `${rows.length} MSC${rows.length === 1 ? '' : 's'} for ${UEP.journalAcronym(j)}` : `${rows.length} MSCs across all journals`;
     renderKpis(rows);
     if (!REVIEWER) {
       renderCharts(rows);
@@ -469,9 +559,27 @@
   function clearFilters() {
     document.querySelectorAll('#filters input, #filters select').forEach(el => { el.value = ''; });
     dayView = null;
+    assistView = null;
   }
 
-  document.querySelectorAll('#filters input, #filters select').forEach(el => el.addEventListener(el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change', () => { page = 1; render(); }));
+  // Hook for the Editor Assistant: applies a view (filters, tab, today's status, or an MSC ID list) to the table.
+  window.UEPDashboard = {
+    applyView(v = {}) {
+      clearFilters();
+      Object.entries(v.filters || {}).forEach(([id, val]) => { if ($(id)) $(id).value = val; });
+      if (v.ids) assistView = { label: v.label || 'selected by the assistant', ids: new Set(v.ids) };
+      if (v.tab) {
+        tab = v.tab;
+        document.querySelectorAll('#mscTabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+      }
+      page = 1;
+      if (v.day) { dayView = null; setDayView(v.day); return; }
+      render();
+      $('mscTable').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  document.querySelectorAll('#filters input, #filters select').forEach(el => el.addEventListener(el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search') ? 'input' : 'change', () => { page = 1; render(); }));
   document.querySelectorAll('#mscTabs button').forEach(b => b.addEventListener('click', () => {
     tab = b.dataset.tab;
     document.querySelectorAll('#mscTabs button').forEach(x => x.classList.toggle('active', x === b));
@@ -536,7 +644,7 @@
       <div class="reviewer ${r.available || r.current ? '' : 'disabled'} ${r.current ? 'selected' : ''}" data-id="${r.id}" data-ok="${r.available || r.current}">
         <input type="radio" name="rv" value="${r.id}" ${r.available || r.current ? '' : 'disabled'} ${r.current ? 'checked' : ''} aria-label="Select ${esc(r.name)}">
         <div>
-          <div><b>${esc(r.name)}</b> <a class="rv-email" href="mailto:${esc(r.email)}" onclick="event.stopPropagation()">&lt;${esc(r.email)}&gt;</a>
+          <div>${UEP.avatar(r.name, 'Reviewer', 30)} <b>${esc(r.name)}</b> <a class="rv-email" href="mailto:${esc(r.email)}" onclick="event.stopPropagation()">&lt;${esc(r.email)}&gt;</a>
             ${r.recommended ? '<span class="pill green">Recommended</span>' : ''}
             ${r.current ? (r.invitationStatus === 'Pending' ? '<span class="pill amber">✉ Invited · pending</span>' : '<span class="pill blue">✓ Accepted · assigned</span>') : ''}</div>
           <div class="small muted">${esc(r.affiliation)} · ${esc(r.expertise.join(' · '))}</div>

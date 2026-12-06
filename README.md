@@ -68,7 +68,7 @@ To start a demo from a clean slate at any time, use **Manual Deploy → Restart 
 ## How the spec maps to the prototype
 
 ### Login
-* Single prototype account **Admin / Admin**, with a role toggle for the **Author**, **Editor** and **Reviewer** views (`POST /api/login`). Choosing Reviewer shows a **Sign in as reviewer** picker (reviewers with the most active MSCs first). Pages and APIs are protected by role.
+* Single prototype account **Admin / Admin**, with a role toggle for the **Author**, **Editor**, **Reviewer** and **Integrity Office** (Publishing Integrity Office, PIO) views (`POST /api/login`). Choosing Reviewer shows a **Sign in as reviewer** picker (reviewers with the most active MSCs first). Pages and APIs are protected by role.
 * A **person logo** beside *Signed in as* shows the role: green with a pen (Author), blue with a clipboard tick (Editor), violet with a magnifier (Reviewer).
 
 ### Author view: MSC upload page (`/author`)
@@ -117,6 +117,8 @@ Two or more critical issues cap the score at 5.
 * **Today's MSC processing status** panel at the top right: total MSCs received today, pending (Open & In Progress) and complete (processing complete & decision made). It follows the active filters.
 * **MSC analysis** column: **🔍 Analyse** opens a modal overlay (background disabled) with three tabs: **MSC Summary**, **MSC Integrity Check** (same rules as the Author upload page, 1–10 score with PASS/FAIL and reviewer guidance) and **Journal Fitment** (% compatibility with the journal the author chose, plus feedback). Picked points are appended to the MSC's general feedback once the review is open with an accepted reviewer.
 
+* **Editorial Assistant (chatbot), Editors only:** a floating assistant (🤖, bottom right) answers questions about the live dashboard data and gives a next-step *Direction*. It opens with the six sample questions (MSCs received today; Review Complete vs In Progress; current throughput; overloaded editor; underloaded editor; potential delay on the critical path) and understands other phrasings, typos, an MSC ID (`status of 1105`), an editor's name and a journal (`delayed MSCs in JACS`). Answers carry stat tiles, bars with avatars, MSC links and buttons that filter the dashboard table (*Editorial Assistant view*). The **📖 Knowledge base** button lists all 19 entries by topic, also in [docs/EDITORIAL_ASSISTANT_KNOWLEDGE_BASE.md](docs/EDITORIAL_ASSISTANT_KNOWLEDGE_BASE.md). Voice input where the browser supports it; the conversation is kept for the browser tab. Authors, Reviewers and the Integrity Office never get the script's UI, and the API returns 403 for them. Code: `src/assistant-kb.js` (knowledge base), `src/assistant.js` (matching + answers), `public/js/editor-assistant.js`, `public/css/assistant.css`.
+
 ### Reviewer view (`/dashboard`, `/review/:id`)
 * After login the reviewer lands on **My assigned MSCs**: the same dashboard, listing **only the MSCs assigned to that reviewer** (unassigned MSCs and other reviewers' MSCs are hidden, also at API level).
 * The **KPIs & Metrics** panel and the reviewer lookup column are Editor-only; the reviewer keeps the KPI tiles, today's status panel, journal selector, filters and MSC analysis.
@@ -135,6 +137,23 @@ Two or more critical issues cap the score at 5.
   * *Transfer:* the page shows the MSC's applicability (fitment index) for the current journal and proposes an alternate journal from the backend journal mapping (genre, context and subject terms plus related-journal mapping). The alternate journal can only be selected, and is only accepted by the API, when the decision is Transfer.
   * *Revise:* the MSC goes back to the author with the reviewer's comments. Feedback incorporation is *In Progress* until the author re-submits. Then it becomes *Complete*, "Revisions done?" increments, and the MSC returns to *Open*.
 * Review progress is tracked from reading progress (up to 90%), and a decision completes it (100%). Opening the page moves an Open MSC to In Progress and records the review start time.
+
+### Integrity Office (`/integrity`, PIO role) and Integrity Assurance IA v1 (IA-01 … IA-10)
+Added on top of the 21 integrity clauses; MSCs without an Integrity Office record behave exactly as before.
+
+| IA v1 clause | Where | What the prototype does |
+|---|---|---|
+| IA-01 PIO role | Login tile **Integrity Office** → `/integrity` | Own role and page: quarantine queue, all MSCs (incl. final decisions), flags & communications, tool settings, watch-lists, NERDS feed. Editors, reviewers and authors get 403 / redirect. |
+| IA-02 Device & IP | Every page (`X-UEP-Device` header) | Each browser gets a device ID (UUID v4, the S1 method) kept in `localStorage`; it is logged with the IP at upload and matched against the PIO device / IP watch-lists. The author sees *Device ID recorded* on the **Integrity pre-screening** tab. |
+| IA-03 Modular tools | Integrity Office → *Integrity tools & visibility*, *Data feed (NERDS)* | iThenticate, STM Integrity Hub, Signals, Pangram, image & data checks, identity/COI, OFAC, device/IP — each maps to clauses; auto-run per article type (editorials and front matter skipped by default); results visible to the editorial office or **PIO only** (shown as *restricted* to editors/reviewers, score unchanged); PIO can run tools on demand, also on MSCs with final decisions; CSV / JSON export for Snowflake (NERDS). |
+| IA-04 Quarantine | Submit → automatic screening; Integrity Office queue | A watch-list hit (person, device, IP, institution), a failed sanctions screen, a duplicate submission or similarity above the threshold holds the MSC in **Quarantine**: not on the dashboard, not readable by editors. PIO **releases** it to the journal or **Publisher Rejects** it, and can move any active MSC into quarantine. The author only sees *Integrity screening*. |
+| IA-05 Restricted Accept | Integrity Office MSC detail; review page | Editors keep working with reviewers, but **Accept** and **Assign to PE** are locked (UI and API 409) with a banner and a dashboard badge. |
+| IA-06 Author blinding | Author *My submissions* | Authors see decisions and comments only; reviewer identity (`decidedBy`) is removed from the author API. |
+| IA-07 / IA-08 COI & sanctions | Review page **🛡 Integrity Office** tab, MSC Integrity Check overlay, PIO detail | Each conflict (I-14 … I-16) or sanctions (I-17) signal shows its basis; editor or PIO can **Confirm**, **Dismiss** or **Escalate** with a recorded rationale (escalation opens a PIO flag). |
+| IA-09 PIO communications | Review page tab (editor) ↔ Integrity Office (PIO) | Editors **flag** an MSC for PIO review with a category and description; both sides write on a recorded thread with file attachments (no e-mail); PIO can add **PIO-only notes** that editors never see. |
+| IA-10 Post-publication | Integrity Office MSC detail | Re-activate an accepted MSC for more peer review (back in the editor queue as *Post-pub review*) and create linked submissions: Additions & Corrections, Retraction, Editor Retraction, Expression of Concern. |
+
+**Try it:** log in as *Integrity Office*, open *Watch-lists & quarantine rules* and click **Add this device to the watch-list (demo)**. Then log in as *Author* in the same browser and submit a passing MSC: it is held in the quarantine queue instead of reaching the editors. On first start, the app also adds demo cases: two quarantined submissions, one MSC with Restricted Accept and a PIO conversation, and one accepted MSC with a reader report.
 
 ### Usage Metrics (`/metrics`, link beside **Log out**)
 Tracks how the application is used and keeps an audit trail. Available to both views.
@@ -171,6 +190,8 @@ src/
   png.js              Tiny PNG chart renderer for figures in generated documents
   store.js            JSON-file persistence (data/db.json)
   usage.js            Usage sessions (footprint, IP, OS, location, pages, duration) and the audit trail
+  pio.js              Integrity Office (IA v1 IA-01 … IA-10): quarantine, Restricted Accept, tools, watch-lists, COI / sanctions resolutions, communications, post-publication
+  pio-routes.js       Integrity Office API (PIO and editorial office)
 public/               Login, author, dashboard and review pages (vanilla JS + Chart.js)
 samples/              Demo MSCs (pass / fail), the JACS template, and seed/ (sample MSCs behind the demo data)
 scripts/              reset-data, make-samples, smoke-test
@@ -195,7 +216,12 @@ docs/screenshots/     Screenshots of the prototype
 | `GET /api/mscs/:id`, `POST …/start`, `POST …/progress` | Editor | Review page data, start review, reading progress |
 | `POST/PUT/DELETE /api/mscs/:id/annotations[/:aid]`, `PUT …/feedback` | Editor | Annotations (highlights take a `color`) and general feedback |
 | `GET /api/mscs/:id/analysis` | Editor | MSC analysis for the reviewer: summary, integrity check, journal fitment |
-| `POST /api/mscs/:id/decision` | Editor | Final decision |
+| `POST /api/mscs/:id/decision` | Editor | Final decision (Accept / Assign to PE blocked by Restricted Accept) |
+| `GET /api/assistant/kb`, `POST /api/assistant/ask` `{q, tzOffset}` | Editor | Editorial Assistant knowledge base and answers |
+| `GET /api/pio/overview`, `GET /api/pio/mscs/:id` | PIO | Integrity Office queue, counts, config and MSC detail |
+| `POST /api/pio/mscs/:id/{quarantine,release,publisher-reject,restrict-accept,run-tools,reactivate,linked,flag-status}` | PIO | Integrity Office actions |
+| `PUT /api/pio/config`, `POST/DELETE /api/pio/watchlist…`, `GET /api/pio/export/nerds?format=csv` | PIO | Tool settings, quarantine rules, watch-lists, NERDS feed |
+| `GET /api/mscs/:id/pio`, `POST …/pio/flag`, `POST …/pio/resolution`, `POST …/pio/messages` (multipart) | Editor, PIO | Flags, COI / sanctions resolutions, messages with files |
 
 ## Prototype limitations and next steps
 * One hard-coded account (Admin/Admin). The Editor login also acts as the reviewer on the review page, and annotations are attributed to the assigned reviewer. Next step: real users and roles (author, editor, reviewer) with SSO.

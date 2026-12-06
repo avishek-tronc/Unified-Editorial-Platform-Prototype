@@ -324,6 +324,7 @@
         <button data-tab="issues">Readiness feedback (${r.issues.filter(i => i.severity !== 'info').length})</button>
         <button data-tab="scope">Journal fit</button>
         <button data-tab="details">MSC details</button>
+        ${check.screening ? '<button data-tab="screening">Integrity pre-screening</button>' : ''}
         <button type="button" id="jumpPreview" style="margin-left:auto">↑ View uploaded MSC</button>
       </div>
       <div data-pane="clauses">
@@ -359,7 +360,8 @@
           <dt>Typos</dt><dd>${r.stats.typoCount} (${r.stats.typosPer1000Words} per 1,000 words)</dd>
           <dt>File fingerprint</dt><dd class="small" style="word-break:break-all">SHA-256 ${esc(r.contentHash)}</dd>
         </dl>
-      </div>`;
+      </div>
+      ${check.screening ? screeningPane(check.screening) : ''}`;
 
     result.querySelectorAll('.tabs button[data-tab]').forEach(b => b.addEventListener('click', () => {
       result.querySelectorAll('.tabs button[data-tab]').forEach(x => x.classList.toggle('active', x === b));
@@ -371,6 +373,24 @@
     const resubmitBtn = document.getElementById('resubmitBtn');
     if (resubmitBtn) resubmitBtn.addEventListener('click', () => { fileInput.value = ''; showFile(); fileInput.click(); });
     result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ----- IA v1 pre-screening (device ID, tools that run for this article type, screening outcome) -----
+  function screeningPane(sc) {
+    return `<div data-pane="screening" class="hidden">
+      <div class="alert info small">On submission the MSC is also screened by the <b>Publishing Integrity Office</b> (ACS Integrity Assurance, IA v1). These screens don't change your MSC validation score.</div>
+      <dl class="kv">
+        <dt>Device ID</dt><dd>${sc.deviceRecorded ? `<span class="pill green">Recorded</span> <code class="small">${esc(sc.deviceId)}</code> <span class="muted small">UUID v4, kept with your submission activity (IA-02)</span>` : '<span class="pill grey">Not recorded</span>'}</dd>
+        <dt>Article type</dt><dd>${esc(sc.articleType)} <span class="muted small">— decides which integrity tools run automatically (IA-03)</span></dd>
+      </dl>
+      <div class="section-title">Integrity tools for this article type</div>
+      <div class="row small">${sc.tools.map(t => `<span class="pill ${t.runs ? 'blue' : 'grey'}" title="${t.runs ? 'Runs automatically on submission' : 'Not run automatically for this article type'}">${t.runs ? '✓' : '–'} ${esc(t.name)}</span>`).join('')}</div>
+      <div class="section-title">Screens run on submission</div>
+      <ul class="small">${sc.screens.map(x => `<li>${esc(x.label)}</li>`).join('')}</ul>
+      ${sc.hold
+        ? '<div class="alert warn small"><b>Additional integrity review.</b> After you submit, the MSC will be held for a review by the Publishing Integrity Office before it goes to the editors. You don\'t need to do anything; you will be contacted if more information is needed.</div>'
+        : '<div class="alert ok small">No pre-screening holds. After you submit, the MSC goes straight to the editorial office.</div>'}
+    </div>`;
   }
 
   // ----- organized MSC preview -----
@@ -426,7 +446,9 @@
     btn.disabled = true;
     try {
       const res = await api('/api/author/submit', { method: 'POST', body: { checkId: lastCheck.checkId } });
-      result.insertAdjacentHTML('afterbegin', `<div class="alert ok"><b>${res.revision ? 'Revision submitted' : 'Submitted'}:</b> ${esc(res.mscId)} is now with the editorial team for review.</div>`);
+      result.insertAdjacentHTML('afterbegin', res.held
+        ? `<div class="alert warn"><b>${res.revision ? 'Revision submitted' : 'Submitted'}:</b> ${esc(res.mscId)} is in an integrity screening by the Publishing Integrity Office and will go to the editorial team once it is released.</div>`
+        : `<div class="alert ok"><b>${res.revision ? 'Revision submitted' : 'Submitted'}:</b> ${esc(res.mscId)} is now with the editorial team for review.</div>`);
       submitted = true;
       updateSubmit();
       toast(`${res.mscId} submitted for review`);
@@ -440,26 +462,26 @@
 
   function decisionPill(d) {
     if (!d) return '<span class="muted">—</span>';
-    const cls = { Accept: 'green', Reject: 'red', Transfer: 'violet', Revise: 'amber', 'Assign to PE': 'teal' }[d.type];
     const extra = d.type === 'Revise' ? ` (${d.revisionType})` : d.type === 'Transfer' ? ` → ${d.alternateJournalId}` : d.type === 'Assign to PE' && d.publishingEditor ? ` → ${d.publishingEditor}` : '';
-    return `<span class="pill ${cls}">${d.type}${extra}</span>`;
+    return UEP.decisionBadge(d.type, extra, d.publisherReject ? { label: 'Reject (Publisher)' } : {});
   }
 
   async function loadSubs() {
     const subs = await api('/api/author/submissions');
     const el = document.getElementById('subs');
     if (!subs.length) { el.innerHTML = '<p class="muted">No submissions yet. MSCs that pass the MSC validation and are submitted appear here.</p>'; return; }
-    el.innerHTML = `<div class="table-wrap"><table class="data"><thead><tr>
+    // IA-06: peer review is blinded — authors see decisions and comments, never reviewers or the review process.
+    el.innerHTML = `<div class="muted small blind-note">🔒 Peer review is blinded: reviewer identities and the review process are not shown to authors.</div><div class="table-wrap"><table class="data"><thead><tr>
       <th class="nosort">MSC ID</th><th class="nosort">Title</th><th class="nosort">Journal</th><th class="nosort">Submitted</th><th class="nosort">MSC validation</th>
       <th class="nosort">Revisions</th><th class="nosort">Review status</th><th class="nosort">Decision</th><th class="nosort">Reviewer feedback</th><th class="nosort"></th></tr></thead><tbody>
       ${subs.map(s => `<tr>
         <td><b>${esc(s.id)}</b></td>
         <td class="title-cell">${esc(s.title)}</td>
-        <td>${esc(s.journalName)}</td>
+        <td>${esc(s.journalName)}${s.transfers && s.transfers.length ? `<div class="small" style="color:var(--violet)" title="${esc(s.transfers[s.transfers.length - 1].summary)}">⇄ Transferred from ${esc(s.transfers[0].from)}</div>` : ''}</td>
         <td>${fmtDate(s.submittedAt)}</td>
         <td><span class="pill ${s.integrityPassed ? 'green' : 'red'}">${s.integrityPassed ? 'PASSED' : 'FAILED'}</span> ${s.integrityScore}</td>
         <td>${s.revisions ? `Yes (${s.revisions})` : 'No'}</td>
-        <td>${esc(s.reviewStatus)}</td>
+        <td>${s.integrityScreening ? '<span class="pill amber" title="The Publishing Integrity Office is screening this MSC before it goes to the editors">Integrity screening</span>' : esc(s.reviewStatus)}</td>
         <td>${decisionPill(s.decision)}${s.feedbackStatus ? `<div class="muted small">Feedback: ${esc(s.feedbackStatus)}</div>` : ''}</td>
         <td style="min-width:260px">${s.reviewerFeedback ? `<div>${esc(s.reviewerFeedback.summary)}</div>
           ${s.reviewerFeedback.general ? `<div class="muted small" style="margin-top:4px">${esc(s.reviewerFeedback.general)}</div>` : ''}

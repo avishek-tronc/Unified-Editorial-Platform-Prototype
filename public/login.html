@@ -16,7 +16,7 @@
     <form class="card login-card" id="loginForm" autocomplete="off">
       <div class="brand-lockup"><span class="name">Unified Editorial Platform</span><span class="tagline">ACS Publications · Editorial Office</span></div>
       <h1>Sign in</h1>
-      <p class="muted">Sign in to submit manuscripts or manage reviews.</p>
+      <p class="muted">Sign in to submit manuscripts, manage reviews or screen for research integrity.</p>
       <label for="username">Username</label>
       <input type="text" id="username" name="username" placeholder="Admin" required autofocus>
       <label for="password">Password</label>
@@ -29,10 +29,13 @@
         <label for="roleEditor">Editor<small>Dashboard &amp; review</small></label>
         <input type="radio" name="role" id="roleReviewer" value="Reviewer">
         <label for="roleReviewer">Reviewer<small>Assigned MSCs</small></label>
+        <input type="radio" name="role" id="rolePIO" value="PIO">
+        <label for="rolePIO">Integrity Office<small>PIO screening</small></label>
       </div>
       <div id="reviewerPick" class="hidden">
         <label for="reviewerId">Sign in as reviewer</label>
         <select id="reviewerId"></select>
+        <div id="reviewerFace" class="reviewer-face" aria-live="polite"></div>
         <div class="muted small" style="margin-top:4px">The dashboard lists only the MSCs assigned to this reviewer.</div>
       </div>
       <div id="err" class="alert error hidden"></div>
@@ -57,8 +60,17 @@
         const list = await fetch('/api/login/reviewers').then(r => r.json()).catch(() => []);
         document.getElementById('reviewerId').innerHTML = list.map(r =>
           `<option value="${UEP.esc(r.id)}">${UEP.esc(r.name)} · ${UEP.esc(r.affiliation)} (${r.active} active)</option>`).join('');
+        reviewerList = list;
+        showReviewerFace();
       }
     }
+    // Avatar preview of the reviewer you are about to sign in as.
+    let reviewerList = [];
+    function showReviewerFace() {
+      const r = reviewerList.find(x => x.id === document.getElementById('reviewerId').value);
+      document.getElementById('reviewerFace').innerHTML = r ? UEP.personChip(r.name, 'Reviewer', UEP.esc(r.affiliation)) : '';
+    }
+    document.getElementById('reviewerId').addEventListener('change', showReviewerFace);
     document.querySelectorAll('input[name=role]').forEach(r => r.addEventListener('change', syncRole));
     syncRole();
     document.getElementById('loginForm').addEventListener('submit', async e => {
