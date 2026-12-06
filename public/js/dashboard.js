@@ -367,7 +367,9 @@
       ['Avg time of fulfillment', avgFul == null ? '—' : fmtElapsed(avgFul), 'receipt → decision'],
       ['Avg integrity score', avgScore == null ? '—' : avgScore.toFixed(1), 'out of 10']
     ];
-    $('kpis').innerHTML = tiles.map(([l, v, s, c]) => `<div class="kpi"><div class="label">${l}</div><div class="value" ${c ? `style="color:${c}"` : ''}>${v}</div><div class="sub">${s}</div></div>`).join('');
+    // Compact tiles in the header: two even rows that fill the space beside the side panels.
+    $('kpis').style.setProperty('--kpi-cols', Math.ceil(tiles.length / 2));
+    $('kpis').innerHTML = tiles.map(([l, v, s, c]) => `<div class="kpi" title="${esc(String(l).replace(/<[^>]+>/g, ''))}: ${esc(String(s).replace(/<[^>]+>/g, ''))}"><div class="label">${l}</div><div class="value" ${c ? `style="color:${c}"` : ''}>${v}</div><div class="sub">${s}</div></div>`).join('');
   }
 
   function chart(id, config) {
@@ -529,9 +531,10 @@
 
   function renderJournalHome() {
     const j = journals.find(x => x.id === $('fJournal').value);
+    // Journal homepage image (current issue cover) beside the dropdown; changes with the selected journal.
     $('journalHome').innerHTML = j
-      ? `<a class="small" href="${esc(j.homepage)}" target="_blank" rel="noopener" title="${esc(j.name)} homepage">${esc(UEP.journalAcronym(j))} homepage ↗</a>`
-      : `<a class="small" href="https://pubs.acs.org/" target="_blank" rel="noopener">ACS Publications ↗</a>`;
+      ? `${UEP.journalCover(j, 'sm')}<span class="jh-text"><b title="${esc(j.name)}">${esc(UEP.journalAcronym(j))}</b><a class="small" href="${esc(j.homepage)}" target="_blank" rel="noopener" title="${esc(j.name)} homepage">Journal homepage ↗</a></span>`
+      : `<a class="jcover jcover-sm acs-home" href="https://pubs.acs.org/" target="_blank" rel="noopener" title="ACS Publications — all journals"><span>ACS<small>Publications</small></span></a><span class="jh-text"><b>All journals</b><a class="small" href="https://pubs.acs.org/" target="_blank" rel="noopener">ACS Publications ↗</a></span>`;
   }
 
   function render() {
