@@ -106,7 +106,7 @@
     $('legendPending').classList.toggle('has', pend > 0);
     if (REVIEWER) {
       $('legendPending').title = 'MSCs whose feedback you have submitted; the editor\'s final decision is pending. Click to show them.';
-      $('legendPending').querySelector('small').textContent = 'Editor decision pending';
+      $('legendPending').querySelector('small').textContent = "awaiting the editor's decision";
     }
   }
 
