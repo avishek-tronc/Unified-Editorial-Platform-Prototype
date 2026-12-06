@@ -644,3 +644,4 @@ button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 
 @media (max-width: 1300px) { #mscTable td.title-cell { min-width: 110px; } #mscTable th, #mscTable td { padding: 6px 4px; } }
 #mscTable .fb-draft { white-space: normal; }
 @media (max-width: 1340px) { #mscTable .btn-label { display: none; } #mscTable .btn.small { padding: 4px 7px; font-size: 13px; } }
+#mscTable .btn.small.analysis-launch { white-space: normal; line-height: 1.2; max-width: 74px; text-align: center; }

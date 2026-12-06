@@ -85,6 +85,7 @@
     <div class="card">
       <div class="row" style="margin-bottom:10px"><h2>Filters</h2><div class="spacer"></div><button class="ghost small" id="resetFilters">Reset filters</button></div>
       <div class="filters" id="filters">
+        <div><label for="fSearch">Search by MSC ID</label><input type="search" id="fSearch" placeholder="🔎 MSC ID (e.g. MSC-2026-1101), title…" autocomplete="off"></div>
         <div style="grid-column: span 2"><label>Received on (from – to)</label><div class="daterange"><input type="date" id="fFrom"><input type="date" id="fTo"></div></div>
         <div><label for="fAuthor">Submitted by (author)</label><select id="fAuthor"></select></div>
         <div><label for="fReviewer">Pending with (reviewer)</label><select id="fReviewer"></select></div>
@@ -94,7 +95,6 @@
         <div><label for="fStatus">Review status</label><select id="fStatus"><option value="">All</option><option>Open</option><option>In Progress</option><option>Complete</option></select></div>
         <div><label for="fFeedback">Feedback incorporation</label><select id="fFeedback"><option value="">All</option><option>In Progress</option><option>Complete</option></select></div>
         <div><label for="fDecision">Final decision</label><select id="fDecision"><option value="">All</option><option>Accept</option><option>Reject</option><option>Revise</option><option>Assign to PE</option><option value="none">Pending</option></select></div>
-        <div><label for="fSearch">Search</label><input type="text" id="fSearch" placeholder="MSC ID, title…"></div>
       </div>
     </div>
 
@@ -114,7 +114,7 @@
             <th data-sort="id">MSC ID</th>
             <th data-sort="title">MSC title</th>
             <th data-sort="submittedAt" title="Author and date of submission">Submitted</th>
-            <th class="nosort" title="MSC summary, integrity check and journal fitment">Analysis</th>
+            <th class="nosort" title="Check the journal fitment, MSC summary and integrity check">Fitment</th>
             <th data-sort="integrityScore" title="MSC validation result and score (out of 10)">Validation</th>
             <th data-sort="journalAcronym" title="Journal acronym — hover for the full name">Journal</th>
             <th data-sort="revisions" title="Revisions, current version and the MSC history (audit trail and versions)">Revisions</th>

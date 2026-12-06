@@ -210,7 +210,7 @@
           ${transferred ? `<div class="transfer-tag" title="Transferred from ${esc(jFull(m.transferredFrom))} to ${esc(jFull(m.transferredTo))} ${esc(m.transferStage ? m.transferStage.toLowerCase() : '')}">⇄ ${esc(jAcr(m.transferredFrom))} → ${esc(jAcr(m.transferredTo))}</div>` : ''}</td>
         <td class="title-cell" title="${esc(m.intro)}">${esc(m.title)}</td>
         <td>${UEP.personChip(m.authorName, 'Author', fmtDateInline(m.submittedAt))}</td>
-        <td><button type="button" class="btn small analysis-launch" data-analysis="${esc(m.id)}" title="MSC summary, integrity check and journal fitment">🔍 <span class="btn-label">Analyse</span></button></td>
+        <td><button type="button" class="btn small analysis-launch" data-analysis="${esc(m.id)}" title="Check Fitment: journal fitment, MSC summary and integrity check">🎯 <span class="btn-label">Check Fitment</span></button></td>
         <td title="${m.integrityFlags ? `${m.integrityFlags.fail} failed · ${m.integrityFlags.flag} flagged of 21 integrity clauses` : ''}"><span class="pill ${m.integrityPassed ? 'green' : 'red'}">${m.integrityPassed ? '✓ PASS' : '✕ FAIL'}</span><div class="small"><b>${m.integrityScore}</b>/10</div></td>
         <td class="journal-cell"><b class="j-acr" title="${esc(j ? j.name : m.journalId)}">${esc(j ? UEP.journalAcronym(j) : m.journalId)}</b>${m.transferred ? `<div class="small" style="color:var(--violet)" title="Transferred from ${esc(jFull(m.transferredFrom))} ${esc((m.transferStage || '').toLowerCase())}">⇄ from ${esc(jAcr(m.transferredFrom))}</div>` : ''}</td>
         <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}<div class="small muted">v${m.versionCount || 1}</div>${REVIEWER ? '' : `<button type="button" class="link-btn small" data-history="${esc(m.id)}" title="Audit trail and versions of this MSC">🕘 <span class="btn-label">History</span></button>`}</td>
@@ -579,7 +579,7 @@
     }
   };
 
-  document.querySelectorAll('#filters input, #filters select').forEach(el => el.addEventListener(el.tagName === 'INPUT' && el.type === 'text' ? 'input' : 'change', () => { page = 1; render(); }));
+  document.querySelectorAll('#filters input, #filters select').forEach(el => el.addEventListener(el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search') ? 'input' : 'change', () => { page = 1; render(); }));
   document.querySelectorAll('#mscTabs button').forEach(b => b.addEventListener('click', () => {
     tab = b.dataset.tab;
     document.querySelectorAll('#mscTabs button').forEach(x => x.classList.toggle('active', x === b));
