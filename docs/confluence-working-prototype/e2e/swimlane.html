@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Roboto,Arial,sans-serif;background:#fff;color:#1a1a1a}
+.wrap{width:1800px;padding:28px 30px 24px}
+h1{font-size:28px;margin:0 0 4px;color:#0039A6}.sub{color:#555;font-size:15px;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:170px repeat(6,1fr);gap:0;border:1px solid #c9d3e6}
+.lane{display:contents}
+.lh{display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:700;font-size:17px;border-top:1px solid #c9d3e6;padding:10px;text-align:center}
+.cell{border-top:1px solid #c9d3e6;border-left:1px dashed #dde4f0;padding:12px 10px;min-height:118px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+.b{border-radius:8px;padding:9px 11px;font-size:14px;line-height:1.3;border:1.5px solid;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.b b{display:block;font-size:14.5px;margin-bottom:2px}
+.n{display:inline-block;min-width:22px;height:22px;border-radius:11px;color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:22px;margin-right:6px}
+.A{border-color:#1b8a5a}.A .n{background:#1b8a5a}.la{background:#e8f5ee;color:#126b44}
+.S{border-color:#b26b00}.S .n{background:#b26b00}.ls{background:#fff4e0;color:#8a5300}
+.E{border-color:#0039A6}.E .n{background:#0039A6}.le{background:#e6ecf8;color:#0039A6}
+.R{border-color:#6a3fc2}.R .n{background:#6a3fc2}.lr{background:#f0eafb;color:#55309e}
+.hd{display:contents}.hc{background:#0039A6;color:#fff;font-weight:700;font-size:15px;padding:10px;text-align:center;border-left:1px solid #2b5cc0}
+.st{display:flex;gap:0;margin-top:16px;align-items:stretch}
+.st div{flex:1;padding:12px 14px;font-size:14px;color:#fff;position:relative;margin-right:18px;border-radius:6px}
+.st div b{display:block;font-size:17px}
+.dot{font-size:13px;color:#555;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>Unified Editorial Platform: end-to-end workflow by persona</h1>
+<div class="sub">One MSC from upload to the Editor's final decision, as it runs in the working prototype (Dec 2026). Numbers match the steps in the End-to-End Workflow section.</div>
+<div class="grid">
+ <div class="hd"><div class="hc">Persona</div><div class="hc">1. Prepare &amp; validate</div><div class="hc">2. Submit &amp; screen</div><div class="hc">3. Triage &amp; route</div><div class="hc">4. Invite &amp; review</div><div class="hc">5. Decide</div><div class="hc">6. Close the loop</div></div>
+ <div class="lane"><div class="lh la">Author</div>
+  <div class="cell"><div class="b A"><span class="n">A1</span><b>Sign in, choose journal</b>Template download, upload .docx, organized preview</div><div class="b A"><span class="n">A2</span><b>Run MSC validation</b>Score 1-10 on 21 clauses, Journal fit</div></div>
+  <div class="cell"><div class="b A"><span class="n">A3</span><b>Submit MSC for review</b>Enabled only on PASS (score &gt; 6)</div></div>
+  <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+  <div class="cell"><div class="b A"><span class="n">A4</span><b>See the decision</b>My submissions: decision, blinded feedback; Revise → upload revision (back to A2)</div></div></div>
+ <div class="lane"><div class="lh ls">System &amp; Integrity Office</div>
+  <div class="cell"></div>
+  <div class="cell"><div class="b S"><span class="n">S1</span><b>Quarantine screening</b>Watch-lists &amp; rules; a hit holds the MSC for the PIO</div><div class="b S"><span class="n">S2</span><b>Auto-assign Editor</b>Least-loaded editor of the journal</div></div>
+  <div class="cell"><div class="b S"><span class="n">S3</span><b>Live re-validation</b>Workflow clauses I-13 to I-21</div></div>
+  <div class="cell"><div class="b S"><span class="n">S4</span><b>Invitation e-mail</b>Secret accept / decline link</div></div>
+  <div class="cell"><div class="b S"><span class="n">S5</span><b>Audit &amp; history</b>Versions, timeline, audit log</div></div>
+  <div class="cell"><div class="b S"><span class="n">S6</span><b>Feedback rounds kept</b>Earlier rounds saved on a revision or transfer</div></div></div>
+ <div class="lane"><div class="lh le">Editor</div>
+  <div class="cell"></div><div class="cell"></div>
+  <div class="cell"><div class="b E"><span class="n">E1</span><b>Dashboard triage</b>MSC ID search, ★ / ⇄ legend, time elapsed, Editorial Assistant</div><div class="b E"><span class="n">E2</span><b>Check Fitment</b>Fitment, summary, integrity; ⇄ Transfer at any stage</div></div>
+  <div class="cell"><div class="b E"><span class="n">E3</span><b>Look up reviewer</b>Ranked by availability, expertise; COI flagged; send invitation</div></div>
+  <div class="cell"><div class="b E"><span class="n">E4</span><b>🗂 Feedback → decision</b>Consolidated feedback; Accept, Reject, Revise or Assign to PE</div></div>
+  <div class="cell"><div class="b E"><span class="n">E5</span><b>History &amp; Editorial Team</b>Audit trail per MSC; editor workload by journal</div></div></div>
+ <div class="lane"><div class="lh lr">Reviewer</div>
+  <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+  <div class="cell"><div class="b R"><span class="n">R1</span><b>Accept invitation</b>My assigned MSCs</div><div class="b R"><span class="n">R2</span><b>Annotate &amp; submit</b>Highlights, notes, underlines; auto-save; Outline Tool notes</div></div>
+  <div class="cell"></div><div class="cell"></div></div>
+</div>
+<div class="st">
+ <div style="background:#6b778c"><b>Open</b>No reviewer yet, or review not started</div>
+ <div style="background:#b26b00"><b>In Progress</b>Reviewer reading or annotating</div>
+ <div style="background:#c79200"><b>★ In Progress, decision pending</b>Feedback submitted, waiting for the Editor</div>
+ <div style="background:#1b8a5a;margin-right:0"><b>Complete</b>Editor took Accept, Reject, Revise or Assign to PE</div>
+</div>
+<div class="dot">⇄ Transfer is not a final decision: the MSC moves to the new journal and its least-loaded editor, keeps its status (Open or In Progress) and carries the accepted review and submitted feedback with it.</div>
+</div></body></html>
