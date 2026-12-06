@@ -645,3 +645,19 @@ button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 
 #mscTable .fb-draft { white-space: normal; }
 @media (max-width: 1340px) { #mscTable .btn-label { display: none; } #mscTable .btn.small { padding: 4px 7px; font-size: 13px; } }
 #mscTable .btn.small.analysis-launch { white-space: normal; line-height: 1.2; max-width: 74px; text-align: center; }
+
+/* Dashboard header: journal homepage image beside the picker + compact KPI tiles in the header */
+.journal-home { display: inline-flex; align-items: center; gap: 10px; }
+.journal-home .jcover-sm { width: 52px; }
+.journal-home .jh-text { display: flex; flex-direction: column; line-height: 1.3; }
+.journal-home .jh-text b { font-size: 15px; color: var(--brand); }
+.jcover.acs-home.jcover-sm { width: 52px; font-size: 13px; flex-direction: column; }
+.jcover.acs-home small { display: block; font-size: 6.5px; font-weight: 400; margin-top: 3px; letter-spacing: .2px; }
+.dash-head-main { display: flex; flex-direction: column; }
+.kpis.kpis-compact { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin: 12px 0 0; }
+.kpis-compact .kpi { padding: 8px 10px; border-top-width: 3px; }
+.kpis-compact .kpi .label { font-size: 10.5px; letter-spacing: .3px; line-height: 1.25; }
+.kpis-compact .kpi .value { font-size: 20px; margin-top: 2px; line-height: 1.2; }
+.kpis-compact .kpi .sub { font-size: 11px; line-height: 1.25; }
+.kpis.kpis-compact { grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr)); margin-top: auto; padding-top: 12px; }
+@media (max-width: 1100px) { .kpis.kpis-compact { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
