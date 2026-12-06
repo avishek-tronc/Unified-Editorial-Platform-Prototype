@@ -361,7 +361,6 @@
       ['Open', rows.filter(m => m.reviewStatus === 'Open').length, 'awaiting review start'],
       ['In progress', rows.filter(m => m.reviewStatus === 'In Progress').length, 'being reviewed'],
       ['Complete', done.length, 'decision made'],
-      ['★ Decision pending', rows.filter(m => m.decisionPending).length, 'review complete, awaiting editor', rows.some(m => m.decisionPending) ? '#b7791f' : null],
       ['Delayed > 24 h', overdue, 'active MSCs in red', overdue ? 'var(--red)' : null],
       ['Unassigned', unassigned, 'active MSCs without reviewer', unassigned ? 'var(--amber)' : null],
       ['Avg time of fulfillment', avgFul == null ? '—' : fmtElapsed(avgFul), 'receipt → decision'],
