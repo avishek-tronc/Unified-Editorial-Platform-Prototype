@@ -69,7 +69,7 @@ def kv_table(tbl):
             else:
                 val = f'<p>{linkify(v) if v.startswith("https") else runs_html(paras[0]).strip()}</p>' if v else '<p></p>'
         rows.append(f'<tr><th data-highlight-colour="{LABEL}"><p><strong>{esc(label)}</strong></p></th><td>{val}</td></tr>')
-    return ('<table data-table-width="1000" data-layout="default"><colgroup><col style="width: 300px;" /><col style="width: 700px;" /></colgroup><tbody>'
+    return ('<table data-table-width="1200" data-layout="wide"><colgroup><col style="width: 300px;" /><col style="width: 700px;" /></colgroup><tbody>'
             + ''.join(rows) + '</tbody></table>')
 
 def grid_table(tbl, rowspan_first=False, total_row=False, widths=None):
@@ -103,10 +103,10 @@ def grid_table(tbl, rowspan_first=False, total_row=False, widths=None):
     cg = ''
     if widths:
         cg = '<colgroup>' + ''.join(f'<col style="width: {w}px;" />' for w in widths) + '</colgroup>'
-    return f'<table data-table-width="1000" data-layout="default">{cg}<tbody>' + ''.join(out) + '</tbody></table>'
+    return f'<table data-table-width="1200" data-layout="wide">{cg}<tbody>' + ''.join(out) + '</tbody></table>'
 
 def image(fn):
-    return (f'<ac:image ac:align="center" ac:layout="center" ac:width="1000" ac:alt="{fn}">'
+    return (f'<ac:image ac:align="center" ac:layout="full-width" ac:width="1800" ac:alt="{fn}">'
             f'<ri:attachment ri:filename="{fn}" /></ac:image>')
 
 def caption(p):
