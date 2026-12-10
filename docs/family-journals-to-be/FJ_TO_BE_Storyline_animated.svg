@@ -1,0 +1,363 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080">
+<style>text{font-family:Inter, 'Segoe UI', Arial, sans-serif}.ants{stroke-dasharray:10 12;animation:ants 1.2s linear infinite}@keyframes ants{to{stroke-dashoffset:-22}}.pulse{animation:pulse 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}@keyframes hl1{0%{opacity:0}0.00%{opacity:0}1.00%{opacity:1}9.50%{opacity:1}10.50%{opacity:0}100%{opacity:0}} .hl1{opacity:0;animation:hl1 16.0s linear infinite}@keyframes hl2{0%{opacity:0}13.02%{opacity:0}14.52%{opacity:1}23.02%{opacity:1}24.02%{opacity:0}100%{opacity:0}} .hl2{opacity:0;animation:hl2 16.0s linear infinite}@keyframes hl3{0%{opacity:0}26.53%{opacity:0}28.03%{opacity:1}36.53%{opacity:1}37.53%{opacity:0}100%{opacity:0}} .hl3{opacity:0;animation:hl3 16.0s linear infinite}@keyframes hl5{0%{opacity:0}46.45%{opacity:0}47.95%{opacity:1}56.45%{opacity:1}57.45%{opacity:0}100%{opacity:0}} .hl5{opacity:0;animation:hl5 16.0s linear infinite}@keyframes hl6{0%{opacity:0}59.97%{opacity:0}61.47%{opacity:1}69.97%{opacity:1}70.97%{opacity:0}100%{opacity:0}} .hl6{opacity:0;animation:hl6 16.0s linear infinite}@keyframes hl7{0%{opacity:0}73.48%{opacity:0}74.98%{opacity:1}83.48%{opacity:1}84.48%{opacity:0}100%{opacity:0}} .hl7{opacity:0;animation:hl7 16.0s linear infinite}@keyframes hl8{0%{opacity:0}87.00%{opacity:0}88.50%{opacity:1}97.00%{opacity:1}98.00%{opacity:0}100%{opacity:0}} .hl8{opacity:0;animation:hl8 16.0s linear infinite}@keyframes hl4{0%{opacity:0}27.80%{opacity:0}29.30%{opacity:1}38.30%{opacity:1}39.30%{opacity:0}100%{opacity:0}} .hl4{opacity:0;animation:hl4 16.0s linear infinite}</style>
+<defs><marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1e3a8a"/></marker><marker id="t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F766E"/></marker><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#BE185D"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker></defs>
+<rect width="1600" height="1080" fill="#fff"/>
+<text x="40" y="50" font-size="31" font-weight="800" fill="#0f172a">Family Journals MVP: High-Level TO-BE Storyline</text>
+<text x="40" y="80" font-size="17" fill="#475569">One manuscript, seven personas: how a paper finds the right home within ACS instead of being lost to another publisher.</text>
+<rect x="40" y="102" width="1520" height="96" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="62" y="142" font-size="15" font-weight="800" letter-spacing="1.4" fill="#475569">PERSONAS</text>
+<text x="62" y="164" font-size="15" font-weight="800" letter-spacing="1.4" fill="#475569">IN SCOPE</text>
+<g class="pulse" style="animation-delay:0.0s"><circle cx="216" cy="150" r="26" fill="#0E7490"/><g transform="translate(200.92000000000002,134.92000000000002) scale(1.2566666666666666)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 21h8" />
+  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+</g></g>
+<text x="252" y="146" font-size="15" font-weight="800" fill="#0E7490">Author</text>
+<text x="252" y="163" font-size="12.5" fill="#475569">submits the paper</text>
+<g class="pulse" style="animation-delay:0.3s"><circle cx="416" cy="150" r="26" fill="#7C3AED"/><g transform="translate(400.92,134.92000000000002) scale(1.2566666666666666)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" />
+</g></g>
+<text x="452" y="146" font-size="15" font-weight="800" fill="#7C3AED">Platform</text>
+<text x="452" y="163" font-size="12.5" fill="#475569">automated steps</text>
+<g class="pulse" style="animation-delay:0.6s"><circle cx="616" cy="150" r="26" fill="#1D4ED8"/><g transform="translate(600.92,134.92000000000002) scale(1.2566666666666666)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m16 11 2 2 4-4" />
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="652" y="138" font-size="15" font-weight="800" fill="#1D4ED8">Assigned</text>
+<text x="652" y="155" font-size="15" font-weight="800" fill="#1D4ED8">Editor</text>
+<text x="652" y="172" font-size="12.5" fill="#475569">journal submitted to</text>
+<g class="pulse" style="animation-delay:0.9s"><circle cx="816" cy="150" r="26" fill="#0F766E"/><g transform="translate(800.92,134.92000000000002) scale(1.2566666666666666)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="852" y="138" font-size="15" font-weight="800" fill="#0F766E">Family Journal</text>
+<text x="852" y="155" font-size="15" font-weight="800" fill="#0F766E">Editors</text>
+<text x="852" y="172" font-size="12.5" fill="#475569">one per family journal</text>
+<g class="pulse" style="animation-delay:1.2s"><circle cx="1016" cy="150" r="26" fill="#BE185D"/><g transform="translate(1000.92,134.92000000000002) scale(1.2566666666666666)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+  <path d="m14.305 16.53.923-.382" />
+  <path d="m15.228 13.852-.923-.383" />
+  <path d="m16.852 12.228-.383-.923" />
+  <path d="m16.852 17.772-.383.924" />
+  <path d="m19.148 12.228.383-.923" />
+  <path d="m19.53 18.696-.382-.924" />
+  <path d="m20.772 13.852.924-.383" />
+  <path d="m20.772 16.148.924.383" />
+  <circle cx="18" cy="15" r="3" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="1052" y="138" font-size="15" font-weight="800" fill="#BE185D">Production</text>
+<text x="1052" y="155" font-size="15" font-weight="800" fill="#BE185D">Editor (PE)</text>
+<text x="1052" y="172" font-size="12.5" fill="#475569">safety net</text>
+<g class="pulse" style="animation-delay:1.5s"><circle cx="1216" cy="150" r="26" fill="#B45309"/><g transform="translate(1200.92,134.92000000000002) scale(1.2566666666666666)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="6" cy="15" r="4" />
+  <circle cx="18" cy="15" r="4" />
+  <path d="M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+  <path d="M2.5 13 5 7c.7-1.3 1.4-2 3-2" />
+  <path d="M21.5 13 19 7c-.7-1.3-1.5-2-3-2" />
+</g></g>
+<text x="1252" y="146" font-size="15" font-weight="800" fill="#B45309">Reviewers</text>
+<text x="1252" y="163" font-size="12.5" fill="#475569">editor- or PE-picked</text>
+<g class="pulse" style="animation-delay:1.8s"><circle cx="1416" cy="150" r="26" fill="#1e3a8a"/><g transform="translate(1400.92,134.92000000000002) scale(1.2566666666666666)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" />
+  <path d="m16 16 6-6" />
+  <path d="m21.5 10.5-8-8" />
+  <path d="m8 8 6-6" />
+  <path d="m8.5 7.5 8 8" />
+</g></g>
+<text x="1452" y="138" font-size="15" font-weight="800" fill="#1e3a8a">Associate</text>
+<text x="1452" y="155" font-size="15" font-weight="800" fill="#1e3a8a">Editor (AE)</text>
+<text x="1452" y="172" font-size="12.5" fill="#475569">final decision</text>
+<path d="M350 264 L728 264" fill="none" stroke="#1e3a8a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M350 264 L728 264" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M728 264 L1106 264" fill="none" stroke="#1e3a8a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M728 264 L1106 264" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M1484 746 L1106 746" fill="none" stroke="#1e3a8a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1484 746 L1106 746" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M1106 746 L728 746" fill="none" stroke="#1e3a8a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1106 746 L728 746" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M728 746 L350 746" fill="none" stroke="#1e3a8a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M728 746 L350 746" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M1106 264 L1484 264" fill="none" stroke="#0F766E" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M1106 264 L1484 264" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M1518 264 L1546 264 L1546 746 L1528 746" fill="none" stroke="#0F766E" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#t)"/>
+<path d="M1518 264 L1546 264 L1546 746 L1528 746" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M1106 472 L1106 668 L1484 668 L1484 710" fill="none" stroke="#1e3a8a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#n)"/>
+<path d="M1106 472 L1106 668 L1484 668 L1484 710" fill="none" stroke="#fff" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M478 472 L478 564.0 L360 564.0" fill="none" stroke="#B45309" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M478 472 L478 564.0 L360 564.0" fill="none" stroke="#fff" stroke-width="1.575" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M210 512 L210 480" fill="none" stroke="#B45309" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M210 512 L210 480" fill="none" stroke="#fff" stroke-width="1.575" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M1294 472 L1294 502" fill="none" stroke="#BE185D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#p)"/>
+<path d="M1294 472 L1294 502" fill="none" stroke="#fff" stroke-width="1.575" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M1374 648 L1374 710" fill="none" stroke="#BE185D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#p)"/>
+<path d="M1374 648 L1374 710" fill="none" stroke="#fff" stroke-width="1.575" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<path d="M650.0 718 L650.0 492 L1214 492 L1214 480" fill="none" stroke="#B91C1C" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="9 7" marker-end="url(#r)"/>
+<path d="M650.0 718 L650.0 492 L1214 492 L1214 480" fill="none" stroke="#fff" stroke-width="1.575" stroke-linejoin="round" stroke-linecap="round" class="ants"/>
+<rect x="34" y="230" width="356" height="248" rx="22" fill="none" stroke="#1e3a8a" stroke-width="5" class="hl1"/>
+<rect x="40" y="236" width="344" height="236" rx="18" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M40 254 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#1e3a8a"/>
+<circle cx="70" cy="264" r="17" fill="#fff"/><text x="70" y="270" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">1</text>
+<text x="98" y="271" font-size="20" font-weight="800" fill="#fff">Submit once</text>
+<g><circle cx="73" cy="320" r="17" fill="#0E7490"/><g transform="translate(63.14,310.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 21h8" />
+  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+</g></g>
+<text x="96" y="326" font-size="15" font-weight="700" fill="#0E7490">Author</text>
+<text x="56" y="368" font-size="15.5" fill="#0f172a">Author uploads to the journal's</text>
+<text x="56" y="389" font-size="15.5" fill="#0f172a">submission page and opts in to be</text>
+<text x="56" y="410" font-size="15.5" fill="#0f172a">considered by family journals.</text>
+<g transform="translate(56,430) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#0F766E"/><rect x="28" y="22" width="40" height="52" rx="5" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 38 l5 5 l9 -10" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 58 l5 5 l9 -10" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 41 h6 M56 61 h6" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="94" y="450" font-size="13" font-weight="700" fill="#0f172a">GR</text>
+<text x="122" y="450" font-size="12.5" fill="#475569">Guided Readiness</text>
+<rect x="412" y="230" width="356" height="248" rx="22" fill="none" stroke="#1e3a8a" stroke-width="5" class="hl2"/>
+<rect x="418" y="236" width="344" height="236" rx="18" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M418 254 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#1e3a8a"/>
+<circle cx="448" cy="264" r="17" fill="#fff"/><text x="448" y="270" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">2</text>
+<text x="476" y="271" font-size="20" font-weight="800" fill="#fff">Screen and record</text>
+<g><circle cx="451" cy="320" r="17" fill="#7C3AED"/><g transform="translate(441.14,310.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" />
+</g></g>
+<text x="474" y="326" font-size="15" font-weight="700" fill="#7C3AED">Platform</text>
+<text x="434" y="368" font-size="15.5" fill="#0f172a">Manuscript extracted; integrity, tech</text>
+<text x="434" y="389" font-size="15.5" fill="#0f172a">and OFAC checks run; issues logged.</text>
+<text x="434" y="410" font-size="15.5" fill="#0f172a">Manuscript is officially Submitted.</text>
+<g transform="translate(434,430) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#334155"/><ellipse cx="48" cy="28" rx="22" ry="8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 28 v40 c0 5 10 8 22 8 s22 -3 22 -8 v-40" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 48 c0 5 10 8 22 8 s22 -3 22 -8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="472" y="450" font-size="13" font-weight="700" fill="#0f172a">SIC</text>
+<text x="511" y="450" font-size="12.5" fill="#475569">Submission</text>
+<g transform="translate(584,430) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#B45309"/><path d="M48 18 l24 9 v18 c0 16 -11 27 -24 33 c-13 -6 -24 -17 -24 -33 v-18 z" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M37 48 l8 8 l14 -15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="622" y="450" font-size="13" font-weight="700" fill="#0f172a">IA</text>
+<text x="650" y="450" font-size="12.5" fill="#475569">Integrity Assur.</text>
+<rect x="790" y="230" width="356" height="248" rx="22" fill="none" stroke="#1e3a8a" stroke-width="5" class="hl3"/>
+<rect x="796" y="236" width="344" height="236" rx="18" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M796 254 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#1e3a8a"/>
+<circle cx="826" cy="264" r="17" fill="#fff"/><text x="826" y="270" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">3</text>
+<text x="854" y="271" font-size="20" font-weight="800" fill="#fff">Assign and decide</text>
+<g><circle cx="829" cy="320" r="17" fill="#7C3AED"/><g transform="translate(819.14,310.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" />
+</g></g>
+<text x="852" y="326" font-size="15" font-weight="700" fill="#7C3AED">Platform</text>
+<g><circle cx="989" cy="320" r="17" fill="#1D4ED8"/><g transform="translate(979.14,310.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m16 11 2 2 4-4" />
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="1012" y="326" font-size="15" font-weight="700" fill="#1D4ED8">Editor</text>
+<text x="812" y="368" font-size="15.5" fill="#0f172a">An editor is assigned automatically</text>
+<text x="812" y="389" font-size="15.5" fill="#0f172a">and decides: review here, or offer</text>
+<text x="812" y="410" font-size="15.5" fill="#0f172a">the paper to family journals.</text>
+<g transform="translate(812,430) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#1D4ED8"/><path d="M22 66 h14 c10 0 12 -8 16 -18 s6 -18 16 -18 h6" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 66 h52" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 22 l8 8 l-8 8 M66 58 l8 8 l-8 8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="850" y="450" font-size="13" font-weight="700" fill="#0f172a">TR</text>
+<text x="878" y="450" font-size="12.5" fill="#475569">Triage and Routing</text>
+<rect x="1168" y="230" width="356" height="248" rx="22" fill="none" stroke="#0F766E" stroke-width="5" class="hl4"/>
+<rect x="1174" y="236" width="344" height="236" rx="18" fill="#fff" stroke="#0F766E" stroke-width="2"/>
+<path d="M1174 254 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#0F766E"/>
+<circle cx="1204" cy="264" r="17" fill="#fff"/><text x="1204" y="270" text-anchor="middle" font-size="17" font-weight="800" fill="#0F766E">4</text>
+<text x="1232" y="271" font-size="20" font-weight="800" fill="#fff">Find the right home</text>
+<g><circle cx="1207" cy="320" r="17" fill="#7C3AED"/><g transform="translate(1197.14,310.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" />
+</g></g>
+<text x="1230" y="326" font-size="15" font-weight="700" fill="#7C3AED">Platform</text>
+<g><circle cx="1367" cy="320" r="17" fill="#0F766E"/><g transform="translate(1357.14,310.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="1390" y="326" font-size="15" font-weight="700" fill="#0F766E">Family editors</text>
+<text x="1190" y="368" font-size="15.5" fill="#0f172a">An editor at each family journal</text>
+<text x="1190" y="389" font-size="15.5" fill="#0f172a">sees the paper (time-boxed);</text>
+<text x="1190" y="410" font-size="15.5" fill="#0f172a">one or more champion it.</text>
+<g transform="translate(1190,430) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#1D4ED8"/><path d="M22 66 h14 c10 0 12 -8 16 -18 s6 -18 16 -18 h6" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 66 h52" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 22 l8 8 l-8 8 M66 58 l8 8 l-8 8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1228" y="450" font-size="13" font-weight="700" fill="#0f172a">TR</text>
+<text x="1256" y="450" font-size="12.5" fill="#475569">Triage and Routing</text>
+<rect x="1168" y="712" width="356" height="248" rx="22" fill="none" stroke="#1e3a8a" stroke-width="5" class="hl5"/>
+<rect x="1174" y="718" width="344" height="236" rx="18" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M1174 736 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#1e3a8a"/>
+<circle cx="1204" cy="746" r="17" fill="#fff"/><text x="1204" y="752" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">5</text>
+<text x="1232" y="753" font-size="20" font-weight="800" fill="#fff">Pick reviewers</text>
+<g><circle cx="1207" cy="802" r="17" fill="#1D4ED8"/><g transform="translate(1197.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m16 11 2 2 4-4" />
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="1230" y="808" font-size="15" font-weight="700" fill="#1D4ED8">Editor</text>
+<g><circle cx="1367" cy="802" r="17" fill="#0F766E"/><g transform="translate(1357.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="1390" y="808" font-size="15" font-weight="700" fill="#0F766E">Family editors</text>
+<text x="1190" y="850" font-size="15.5" fill="#0f172a">The original or championing editor</text>
+<text x="1190" y="871" font-size="15.5" fill="#0f172a">picks reviewers. One track per</text>
+<text x="1190" y="892" font-size="15.5" fill="#0f172a">manuscript: editor or PE.</text>
+<g transform="translate(1190,912) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#7C3AED"/><circle cx="42" cy="38" r="9" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 66 c2 -10 8 -15 16 -15 s14 5 16 15" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="64" cy="62" r="8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 68 l7 7" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1228" y="932" font-size="13" font-weight="700" fill="#0f172a">RD</text>
+<text x="1256" y="932" font-size="12.5" fill="#475569">Reviewer Discovery</text>
+<rect x="790" y="712" width="356" height="248" rx="22" fill="none" stroke="#1e3a8a" stroke-width="5" class="hl6"/>
+<rect x="796" y="718" width="344" height="236" rx="18" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M796 736 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#1e3a8a"/>
+<circle cx="826" cy="746" r="17" fill="#fff"/><text x="826" y="752" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">6</text>
+<text x="854" y="753" font-size="20" font-weight="800" fill="#fff">Invite and chase</text>
+<g><circle cx="829" cy="802" r="17" fill="#7C3AED"/><g transform="translate(819.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" />
+</g></g>
+<text x="852" y="808" font-size="15" font-weight="700" fill="#7C3AED">Platform</text>
+<g><circle cx="989" cy="802" r="17" fill="#B45309"/><g transform="translate(979.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="6" cy="15" r="4" />
+  <circle cx="18" cy="15" r="4" />
+  <path d="M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2" />
+  <path d="M2.5 13 5 7c.7-1.3 1.4-2 3-2" />
+  <path d="M21.5 13 19 7c-.7-1.3-1.5-2-3-2" />
+</g></g>
+<text x="1012" y="808" font-size="15" font-weight="700" fill="#B45309">Reviewers</text>
+<text x="812" y="850" font-size="15.5" fill="#0f172a">Platform invites reviewers, chases</text>
+<text x="812" y="871" font-size="15.5" fill="#0f172a">them and collects the reports;</text>
+<text x="812" y="892" font-size="15.5" fill="#0f172a">reviewers review and report.</text>
+<g transform="translate(812,912) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#BE185D"/><circle cx="28" cy="32" r="7" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="68" cy="32" r="7" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="66" r="7" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M35 32 h26 M64 38 l-12 22 M32 38 l12 22" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="850" y="932" font-size="13" font-weight="700" fill="#0f172a">WC</text>
+<text x="878" y="932" font-size="12.5" fill="#475569">Workflow Coord.</text>
+<rect x="412" y="712" width="356" height="248" rx="22" fill="none" stroke="#1e3a8a" stroke-width="5" class="hl7"/>
+<rect x="418" y="718" width="344" height="236" rx="18" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M418 736 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#1e3a8a"/>
+<circle cx="448" cy="746" r="17" fill="#fff"/><text x="448" y="752" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">7</text>
+<text x="476" y="753" font-size="20" font-weight="800" fill="#fff">Decide</text>
+<g><circle cx="451" cy="802" r="17" fill="#1e3a8a"/><g transform="translate(441.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" />
+  <path d="m16 16 6-6" />
+  <path d="m21.5 10.5-8-8" />
+  <path d="m8 8 6-6" />
+  <path d="m8.5 7.5 8 8" />
+</g></g>
+<text x="474" y="808" font-size="15" font-weight="700" fill="#1e3a8a">AE</text>
+<g><circle cx="611" cy="802" r="17" fill="#BE185D"/><g transform="translate(601.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+  <path d="m14.305 16.53.923-.382" />
+  <path d="m15.228 13.852-.923-.383" />
+  <path d="m16.852 12.228-.383-.923" />
+  <path d="m16.852 17.772-.383.924" />
+  <path d="m19.148 12.228.383-.923" />
+  <path d="m19.53 18.696-.382-.924" />
+  <path d="m20.772 13.852.924-.383" />
+  <path d="m20.772 16.148.924.383" />
+  <circle cx="18" cy="15" r="3" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="634" y="808" font-size="15" font-weight="700" fill="#BE185D">PE</text>
+<text x="434" y="850" font-size="15.5" fill="#0f172a">The AE makes the final decision.</text>
+<text x="434" y="871" font-size="15.5" fill="#0f172a">On the PE track, the PE first</text>
+<text x="434" y="892" font-size="15.5" fill="#0f172a">sends a recommendation.</text>
+<g transform="translate(434,912) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#0E7490"/><rect x="20" y="24" width="56" height="48" rx="5" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 36 h56 M40 36 v36" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 48 h20 M48 58 h14" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="472" y="932" font-size="13" font-weight="700" fill="#0f172a">CW</text>
+<text x="500" y="932" font-size="12.5" fill="#475569">Contextual Workspaces</text>
+<rect x="34" y="712" width="356" height="248" rx="22" fill="none" stroke="#1e3a8a" stroke-width="5" class="hl8"/>
+<rect x="40" y="718" width="344" height="236" rx="18" fill="#fff" stroke="#1e3a8a" stroke-width="2"/>
+<path d="M40 736 a18 18 0 0 1 18 -18 h308 a18 18 0 0 1 18 18 v38 h-344 z" fill="#1e3a8a"/>
+<circle cx="70" cy="746" r="17" fill="#fff"/><text x="70" y="752" text-anchor="middle" font-size="17" font-weight="800" fill="#1e3a8a">8</text>
+<text x="98" y="753" font-size="20" font-weight="800" fill="#fff">Publish</text>
+<g><circle cx="73" cy="802" r="17" fill="#1e3a8a"/><g transform="translate(63.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" />
+  <path d="m16 16 6-6" />
+  <path d="m21.5 10.5-8-8" />
+  <path d="m8 8 6-6" />
+  <path d="m8.5 7.5 8 8" />
+</g></g>
+<text x="96" y="808" font-size="15" font-weight="700" fill="#1e3a8a">AE</text>
+<g><circle cx="233" cy="802" r="17" fill="#0E7490"/><g transform="translate(223.14,792.14) scale(0.8216666666666667)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 21h8" />
+  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+</g></g>
+<text x="256" y="808" font-size="15" font-weight="700" fill="#0E7490">Author</text>
+<text x="56" y="850" font-size="15.5" fill="#0f172a">Accept or revise, then the paper</text>
+<text x="56" y="871" font-size="15.5" fill="#0f172a">moves to publication, retained</text>
+<text x="56" y="892" font-size="15.5" fill="#0f172a">in the ACS portfolio.</text>
+<g transform="translate(56,912) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#15803D"/><path d="M22 74 h52" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 74 v-16 M44 74 v-28 M58 74 v-20 M72 74 v-38" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 44 l14 -12 l12 8 l18 -16" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="94" y="932" font-size="13" font-weight="700" fill="#0f172a">OI</text>
+<text x="122" y="932" font-size="12.5" fill="#475569">Operational Intel.</text>
+<rect x="60" y="512" width="300" height="104" rx="14" fill="#FFF7ED" stroke="#B45309" stroke-width="2" stroke-dasharray="7 5"/>
+<g><circle cx="90" cy="546" r="18" fill="#0E7490"/><g transform="translate(79.56,535.56) scale(0.87)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 21h8" />
+  <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+</g></g>
+<text x="118" y="552" font-size="16" font-weight="800" fill="#B45309">Required items missing</text>
+<text x="78" y="584" font-size="15" fill="#0f172a">Author revises and re-uploads,</text>
+<text x="78" y="604" font-size="15" fill="#0f172a">then screening runs again.</text>
+<rect x="316" y="504" width="36" height="24" rx="7" fill="#B45309"/><text x="334" y="521" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">A1</text>
+<rect x="1244" y="508" width="274" height="140" rx="14" fill="#FDF2F8" stroke="#BE185D" stroke-width="2" stroke-dasharray="7 5"/>
+<g><circle cx="1274" cy="540" r="18" fill="#BE185D"/><g transform="translate(1263.56,529.56) scale(0.87)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+  <path d="m14.305 16.53.923-.382" />
+  <path d="m15.228 13.852-.923-.383" />
+  <path d="m16.852 12.228-.383-.923" />
+  <path d="m16.852 17.772-.383.924" />
+  <path d="m19.148 12.228.383-.923" />
+  <path d="m19.53 18.696-.382-.924" />
+  <path d="m20.772 13.852.924-.383" />
+  <path d="m20.772 16.148.924.383" />
+  <circle cx="18" cy="15" r="3" />
+  <circle cx="9" cy="7" r="4" />
+</g></g>
+<text x="1302" y="546" font-size="16" font-weight="800" fill="#BE185D">No editor champions it</text>
+<text x="1260" y="576" font-size="14.5" fill="#0f172a">PE provides peer review to entice</text>
+<text x="1260" y="595" font-size="14.5" fill="#0f172a">journals and picks reviewers</text>
+<text x="1260" y="614" font-size="14.5" fill="#0f172a">(verify with AE?), or:</text>
+<rect x="1260" y="614" width="150" height="26" rx="13" fill="#B91C1C"/><text x="1335" y="632" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fff">Reject / transfer</text>
+<rect x="1474" y="500" width="36" height="24" rx="7" fill="#BE185D"/><text x="1492" y="517" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">A3</text>
+<rect x="1048.11" y="616" width="111.77999999999999" height="26" rx="13.0" fill="#fff" stroke="#1e3a8a" stroke-width="1.6"/>
+<text x="1104" y="633" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Review here</text>
+<rect x="1526" y="583.0" width="36" height="24" rx="7" fill="#0F766E"/><text x="1544" y="600.0" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">A2</text>
+<rect x="748.815" y="480" width="446.36999999999995" height="25" rx="12.5" fill="#fff" stroke="#B91C1C" stroke-width="1.6"/>
+<text x="972.0" y="496" text-anchor="middle" font-size="13" font-weight="700" fill="#B91C1C">Reject, transfer or major revision: offer to family again</text>
+<rect x="632.0" y="550" width="36" height="24" rx="7" fill="#B91C1C"/><text x="650.0" y="567" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">A4</text>
+<g><circle r="19" fill="#1e3a8a" stroke="#fff" stroke-width="3"/><g transform="translate(-10,-10) scale(0.8333333333333334)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</g><animateMotion dur="16.0s" repeatCount="indefinite" calcMode="linear" path="M350 264 L728 264 L1106 264 L1106 668 L1484 668 L1484 746 L1106 746 L728 746 L350 746" keyPoints="0.0000;0.0000;0.1375;0.1375;0.2749;0.2749;0.5876;0.5876;0.7251;0.7251;0.8625;0.8625;1.0000;1.0000;1.0000" keyTimes="0.0000;0.0850;0.1352;0.2202;0.2703;0.3553;0.4695;0.5545;0.6047;0.6897;0.7398;0.8248;0.8750;0.9600;1.0000"/></g>
+<g><circle r="16" fill="#0F766E" stroke="#fff" stroke-width="3"/><g transform="translate(-8.5,-8.5) scale(0.7083333333333334)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</g><animateMotion dur="16.0s" repeatCount="indefinite" calcMode="linear" path="M1106 264 L1484 264 L1546 264 L1546 746 L1484 746" keyPoints="0.0000;0.0000;0.0000;0.3841;0.3841;1.0000;1.0000;1.0000" keyTimes="0.0000;0.1700;0.2600;0.2830;0.3730;0.4100;0.5000;1.0000"/><animate attributeName="opacity" dur="16.0s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.165;0.17;0.5;0.505;1"/></g>
+<rect x="40" y="1004" width="1520" height="56" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<path d="M62 1034 H102" stroke="#1e3a8a" stroke-width="5" />
+<text x="114" y="1039" font-size="14.5" font-weight="600" fill="#0f172a">Primary storyline (review at the journal submitted to)</text>
+<path d="M568.8 1034 H608.8" stroke="#0F766E" stroke-width="5" />
+<text x="620.8" y="1039" font-size="14.5" font-weight="600" fill="#0f172a">A2 family journal path</text>
+<path d="M813.1999999999999 1034 H853.1999999999999" stroke="#BE185D" stroke-width="5" stroke-dasharray="8 6"/>
+<text x="865.1999999999999" y="1039" font-size="14.5" font-weight="600" fill="#0f172a">A1, A3, A4 alternate paths</text>
+<g transform="translate(1090.3999999999999,1019) scale(0.3125)"><rect width="96" height="96" rx="20" fill="#1D4ED8"/><path d="M22 66 h14 c10 0 12 -8 16 -18 s6 -18 16 -18 h6" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 66 h52" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 22 l8 8 l-8 8 M66 58 l8 8 l-8 8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="1130.3999999999999" y="1039" font-size="14.5" font-weight="600" fill="#0f172a">UEP module that supports the step</text>
+</svg>
