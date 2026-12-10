@@ -326,9 +326,9 @@
   <circle cx="9" cy="7" r="4" />
 </g></g>
 <text x="1302" y="546" font-size="16" font-weight="800" fill="#BE185D">No editor champions it</text>
-<text x="1260" y="576" font-size="14.5" fill="#0f172a">PE provides peer review to entice</text>
-<text x="1260" y="595" font-size="14.5" fill="#0f172a">journals and picks reviewers</text>
-<text x="1260" y="614" font-size="14.5" fill="#0f172a">(verify with AE?), or:</text>
+<text x="1260" y="570" font-size="14" fill="#0f172a">PE provides peer review to entice</text>
+<text x="1260" y="588" font-size="14" fill="#0f172a">journals and picks reviewers</text>
+<text x="1260" y="606" font-size="14" fill="#0f172a">(verify with AE?), or:</text>
 <rect x="1260" y="614" width="150" height="26" rx="13" fill="#B91C1C"/><text x="1335" y="632" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fff">Reject / transfer</text>
 <rect x="1474" y="500" width="36" height="24" rx="7" fill="#BE185D"/><text x="1492" y="517" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">A3</text>
 <rect x="1048.11" y="616" width="111.77999999999999" height="26" rx="13.0" fill="#fff" stroke="#1e3a8a" stroke-width="1.6"/>

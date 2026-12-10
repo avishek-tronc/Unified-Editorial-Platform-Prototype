@@ -201,7 +201,7 @@ o.append(f'<rect x="{pex}" y="{pey}" width="{pew}" height="{peh}" rx="14" fill="
 o.append(disc('user-cog', pex + 30, pey + 32, 18, PINK))
 o.append(f'<text x="{pex+58}" y="{pey+38}" font-size="16" font-weight="800" fill="{PINK}">No editor champions it</text>')
 for k, t in enumerate(['PE provides peer review to entice', 'journals and picks reviewers', '(verify with AE?), or:']):
-    o.append(f'<text x="{pex+16}" y="{pey+68+k*19}" font-size="14.5" fill="{INK}">{esc(t)}</text>')
+    o.append(f'<text x="{pex+16}" y="{pey+62+k*18}" font-size="14" fill="{INK}">{esc(t)}</text>')
 o.append(f'<rect x="{pex+16}" y="{pey+peh-34}" width="150" height="26" rx="13" fill="{RED}"/>'
          f'<text x="{pex+91}" y="{pey+peh-16}" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fff">Reject / transfer</text>')
 tag(pex + pew - 26, pey + 4, 'A3', PINK)
