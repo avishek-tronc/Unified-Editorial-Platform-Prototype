@@ -1,0 +1,511 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1620" viewBox="0 0 1600 1620" font-family="Inter, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#334155"/></marker><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7C3AED"/></marker><marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#BE185D"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803D"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1D4ED8"/></marker><marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B45309"/></marker><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#B91C1C"/></marker></defs>
+<rect width="1600" height="1620" fill="#fff"/>
+<text x="30" y="48" font-size="30" font-weight="800" fill="#0f172a">Integrity Assurance: Proposed Workflow</text>
+<text x="30" y="78" font-size="17" fill="#475569">How a submission moves through the 32 IA use cases. Each numbered box is the use case with the same number in the table.</text>
+<rect x="30" y="100" width="1540" height="166" rx="16" fill="#15803D" fill-opacity=".06" stroke="#15803D" stroke-width="2"/>
+<rect x="46" y="114" width="44" height="44" rx="10.559999999999999" fill="#15803D"/><g transform="translate(54.8,122.8) scale(1.0999999999999999)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+  <path d="m14.305 16.53.923-.382" />
+  <path d="m15.228 13.852-.923-.383" />
+  <path d="m16.852 12.228-.383-.923" />
+  <path d="m16.852 17.772-.383.924" />
+  <path d="m19.148 12.228.383-.923" />
+  <path d="m19.53 18.696-.382-.924" />
+  <path d="m20.772 13.852.924-.383" />
+  <path d="m20.772 16.148.924.383" />
+  <circle cx="18" cy="15" r="3" />
+  <circle cx="9" cy="7" r="4" />
+</g>
+<text x="104" y="133" font-size="19" font-weight="800" letter-spacing="1" fill="#15803D">SETUP AND</text>
+<text x="104" y="156" font-size="19" font-weight="800" letter-spacing="1" fill="#15803D">ACCESS</text>
+<text x="46" y="232" font-size="14" fill="#475569">Before any submission;</text>
+<text x="46" y="250" font-size="14" fill="#475569">drives every stage below</text>
+<rect x="310" y="112" width="408" height="66" rx="12" fill="#fff" stroke="#15803D" stroke-width="2"/>
+<circle cx="336" cy="145.0" r="17" fill="#15803D"/>
+<text x="336" y="151.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">1</text>
+<rect x="362" y="128.0" width="34" height="34" rx="8" fill="#15803D" fill-opacity=".12"/>
+<g transform="translate(368,134.0) scale(0.9166666666666666)" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 15H6a4 4 0 0 0-4 4v2" />
+  <path d="m14.305 16.53.923-.382" />
+  <path d="m15.228 13.852-.923-.383" />
+  <path d="m16.852 12.228-.383-.923" />
+  <path d="m16.852 17.772-.383.924" />
+  <path d="m19.148 12.228.383-.923" />
+  <path d="m19.53 18.696-.382-.924" />
+  <path d="m20.772 13.852.924-.383" />
+  <path d="m20.772 16.148.924.383" />
+  <circle cx="18" cy="15" r="3" />
+  <circle cx="9" cy="7" r="4" />
+</g>
+<text x="408" y="140.6" font-size="16" font-weight="600" fill="#0f172a">PIO role: reports, quarantine</text>
+<text x="408" y="160.6" font-size="16" font-weight="600" fill="#0f172a">and PIO-only features</text>
+<rect x="732" y="112" width="408" height="66" rx="12" fill="#fff" stroke="#15803D" stroke-width="2"/>
+<circle cx="758" cy="145.0" r="17" fill="#15803D"/>
+<text x="758" y="151.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">2</text>
+<rect x="784" y="128.0" width="34" height="34" rx="8" fill="#15803D" fill-opacity=".12"/>
+<g transform="translate(790,134.0) scale(0.9166666666666666)" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</g>
+<text x="830" y="140.6" font-size="16" font-weight="600" fill="#0f172a">Auto-run rules by journal,</text>
+<text x="830" y="160.6" font-size="16" font-weight="600" fill="#0f172a">manuscript type and stage</text>
+<rect x="1154" y="112" width="408" height="66" rx="12" fill="#fff" stroke="#15803D" stroke-width="2"/>
+<circle cx="1180" cy="145.0" r="17" fill="#15803D"/>
+<text x="1180" y="151.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">3</text>
+<rect x="1206" y="128.0" width="34" height="34" rx="8" fill="#15803D" fill-opacity=".12"/>
+<g transform="translate(1212,134.0) scale(0.9166666666666666)" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 22v-5" />
+  <path d="M15 8V2" />
+  <path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z" />
+  <path d="M9 8V2" />
+</g>
+<text x="1252" y="140.6" font-size="16" font-weight="600" fill="#0f172a">Plug-in integrity providers,</text>
+<text x="1252" y="160.6" font-size="16" font-weight="600" fill="#0f172a">normalised results</text>
+<rect x="310" y="188" width="408" height="66" rx="12" fill="#fff" stroke="#15803D" stroke-width="2"/>
+<circle cx="336" cy="221.0" r="17" fill="#15803D"/>
+<text x="336" y="227.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">4</text>
+<rect x="362" y="204.0" width="34" height="34" rx="8" fill="#15803D" fill-opacity=".12"/>
+<g transform="translate(368,210.0) scale(0.9166666666666666)" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 5H3" />
+  <path d="M12 19H3" />
+  <path d="M14 3v4" />
+  <path d="M16 17v4" />
+  <path d="M21 12h-9" />
+  <path d="M21 19h-5" />
+  <path d="M21 5h-7" />
+  <path d="M8 10v4" />
+  <path d="M8 12H3" />
+</g>
+<text x="408" y="216.6" font-size="16" font-weight="600" fill="#0f172a">Result visibility per tool:</text>
+<text x="408" y="236.6" font-size="16" font-weight="600" fill="#0f172a">editorial office or PIO only</text>
+<rect x="732" y="188" width="408" height="66" rx="12" fill="#fff" stroke="#15803D" stroke-width="2"/>
+<circle cx="758" cy="221.0" r="17" fill="#15803D"/>
+<text x="758" y="227.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">5</text>
+<rect x="784" y="204.0" width="34" height="34" rx="8" fill="#15803D" fill-opacity=".12"/>
+<g transform="translate(790,210.0) scale(0.9166666666666666)" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 5h8" />
+  <path d="M13 12h8" />
+  <path d="M13 19h8" />
+  <path d="m3 17 2 2 4-4" />
+  <path d="m3 7 2 2 4-4" />
+</g>
+<text x="830" y="216.6" font-size="16" font-weight="600" fill="#0f172a">Watch-lists and quarantine</text>
+<text x="830" y="236.6" font-size="16" font-weight="600" fill="#0f172a">rules, easy to update</text>
+<rect x="1154" y="188" width="408" height="66" rx="12" fill="#fff" stroke="#15803D" stroke-width="2"/>
+<circle cx="1180" cy="221.0" r="17" fill="#15803D"/>
+<text x="1180" y="227.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">6</text>
+<rect x="1206" y="204.0" width="34" height="34" rx="8" fill="#15803D" fill-opacity=".12"/>
+<g transform="translate(1212,210.0) scale(0.9166666666666666)" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49" />
+  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+  <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+  <path d="m2 2 20 20" />
+</g>
+<text x="1252" y="216.6" font-size="16" font-weight="600" fill="#0f172a">Authors blinded from the</text>
+<text x="1252" y="236.6" font-size="16" font-weight="600" fill="#0f172a">peer review process</text>
+<rect x="30" y="461.0" width="150" height="164" rx="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+<g transform="translate(83,475.0) scale(1.8333333333333333)" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</g>
+<text x="105" y="557.0" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">Submission</text>
+<text x="105" y="579.0" text-anchor="middle" font-size="17" font-weight="700" fill="#0f172a">received</text>
+<rect x="210" y="304" width="1030" height="478" rx="18" fill="#1D4ED8" fill-opacity=".06" stroke="#1D4ED8" stroke-width="2"/>
+<rect x="226" y="318" width="40" height="40" rx="9.6" fill="#1D4ED8"/><g transform="translate(234.0,326.0) scale(1.0)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+  <circle cx="12" cy="12" r="3" />
+  <path d="m16 16-1.9-1.9" />
+</g>
+<text x="278" y="346" font-size="21" font-weight="800" letter-spacing="1" fill="#1D4ED8">SCREENING</text>
+<text x="1222" y="346" text-anchor="end" font-size="15" font-style="italic" fill="#475569">Automatic, by the rules in Setup</text>
+<path d="M180 543.0 H206" fill="none" stroke="#334155" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="230" y="392" font-size="14" font-weight="800" letter-spacing="1.2" fill="#1D4ED8" fill-opacity=".8">TRIGGERS AND PEOPLE</text>
+<rect x="226" y="406" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="252" cy="446.0" r="17" fill="#1D4ED8"/>
+<text x="252" y="452.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">7</text>
+<rect x="278" y="429.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(284,435.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</g>
+<text x="324" y="441.6" font-size="16" font-weight="600" fill="#0f172a">Screen at lifecycle events,</text>
+<text x="324" y="461.6" font-size="16" font-weight="600" fill="#0f172a">re-screen on change</text>
+<rect x="226" y="498" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="252" cy="538.0" r="17" fill="#1D4ED8"/>
+<text x="252" y="544.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">8</text>
+<rect x="278" y="521.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(284,527.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+  <path d="M2 12a10 10 0 0 1 18-6" />
+  <path d="M2 16h.01" />
+  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+  <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+  <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+</g>
+<text x="324" y="533.6" font-size="16" font-weight="600" fill="#0f172a">Device and IP IDs (UUID v4)</text>
+<text x="324" y="553.6" font-size="16" font-weight="600" fill="#0f172a">vs paper-mill devices</text>
+<rect x="226" y="590" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="252" cy="630.0" r="17" fill="#1D4ED8"/>
+<text x="252" y="636.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">9</text>
+<rect x="278" y="613.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(284,619.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
+  <path d="M4 6h.01" />
+  <path d="M2.29 9.62a10 10 0 1 0 19.02-1.27" />
+  <path d="M16.24 7.76a6 6 0 1 0-8.01 8.91" />
+  <path d="M12 18h.01" />
+  <path d="M17.99 11.66a6 6 0 0 1-2.22 5.01" />
+  <circle cx="12" cy="12" r="2" />
+  <path d="m13.41 10.59 5.66-5.66" />
+</g>
+<text x="324" y="625.6" font-size="16" font-weight="600" fill="#0f172a">Paper-mill and suspicious</text>
+<text x="324" y="645.6" font-size="16" font-weight="600" fill="#0f172a">activity indicators</text>
+<rect x="226" y="682" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="252" cy="722.0" r="17" fill="#1D4ED8"/>
+<text x="252" y="728.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">10</text>
+<rect x="278" y="705.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(284,711.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 19a4 4 0 0 0-8 0" />
+  <path d="M16 10h2" />
+  <path d="M16 14h2" />
+  <circle cx="9" cy="12" r="3" />
+  <rect x="2" y="5" width="20" height="14" rx="2" />
+</g>
+<text x="324" y="717.6" font-size="16" font-weight="600" fill="#0f172a">Verify identity and</text>
+<text x="324" y="737.6" font-size="16" font-weight="600" fill="#0f172a">affiliation</text>
+<text x="570" y="392" font-size="14" font-weight="800" letter-spacing="1.2" fill="#1D4ED8" fill-opacity=".8">CONTENT CHECKS</text>
+<rect x="566" y="406" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="592" cy="446.0" r="17" fill="#1D4ED8"/>
+<text x="592" y="452.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">11</text>
+<rect x="618" y="429.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(624,435.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <circle cx="11.5" cy="14.5" r="2.5" />
+  <path d="M13.3 16.3 15 18" />
+</g>
+<text x="664" y="441.6" font-size="16" font-weight="600" fill="#0f172a">Text similarity and</text>
+<text x="664" y="461.6" font-size="16" font-weight="600" fill="#0f172a">plagiarism</text>
+<rect x="566" y="498" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="592" cy="538.0" r="17" fill="#1D4ED8"/>
+<text x="592" y="544.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">12</text>
+<rect x="618" y="521.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(624,527.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</g>
+<text x="664" y="533.6" font-size="16" font-weight="600" fill="#0f172a">Duplicate or concurrent</text>
+<text x="664" y="553.6" font-size="16" font-weight="600" fill="#0f172a">submissions</text>
+<rect x="566" y="590" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="592" cy="630.0" r="17" fill="#1D4ED8"/>
+<text x="592" y="636.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">13</text>
+<rect x="618" y="613.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(624,619.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+  <circle cx="9" cy="9" r="2" />
+  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+</g>
+<text x="664" y="625.6" font-size="16" font-weight="600" fill="#0f172a">Image and figure</text>
+<text x="664" y="645.6" font-size="16" font-weight="600" fill="#0f172a">manipulation</text>
+<rect x="566" y="682" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="592" cy="722.0" r="17" fill="#1D4ED8"/>
+<text x="592" y="728.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">14</text>
+<rect x="618" y="705.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(624,711.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+  <path d="M3 12a9 3 0 0 0 18 0" />
+</g>
+<text x="664" y="717.6" font-size="16" font-weight="600" fill="#0f172a">Research data integrity</text>
+<text x="664" y="737.6" font-size="16" font-weight="600" fill="#0f172a">and fabrication signals</text>
+<text x="910" y="392" font-size="14" font-weight="800" letter-spacing="1.2" fill="#1D4ED8" fill-opacity=".8">EVIDENCE AND COMPLIANCE</text>
+<rect x="906" y="406" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="932" cy="446.0" r="17" fill="#1D4ED8"/>
+<text x="932" y="452.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">15</text>
+<rect x="958" y="429.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(964,435.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 5v16" />
+  <path d="m16 12 2 2 4-4" />
+  <path d="M22 6V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2h4.001A2 2 0 0 0 22 17v-1.344" />
+</g>
+<text x="1004" y="441.6" font-size="16" font-weight="600" fill="#0f172a">References: existence</text>
+<text x="1004" y="461.6" font-size="16" font-weight="600" fill="#0f172a">and retractions</text>
+<rect x="906" y="498" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="932" cy="538.0" r="17" fill="#1D4ED8"/>
+<text x="932" y="544.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">16</text>
+<rect x="958" y="521.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(964,527.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" />
+</g>
+<text x="1004" y="533.6" font-size="16" font-weight="600" fill="#0f172a">AI-generated content and</text>
+<text x="1004" y="553.6" font-size="16" font-weight="600" fill="#0f172a">AI-use disclosures</text>
+<rect x="906" y="590" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="932" cy="630.0" r="17" fill="#1D4ED8"/>
+<text x="932" y="636.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">17</text>
+<rect x="958" y="613.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(964,619.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M12 3v18" />
+  <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" />
+  <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" />
+  <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" />
+  <path d="M7 21h10" />
+</g>
+<text x="1004" y="625.6" font-size="16" font-weight="600" fill="#0f172a">Conflicts of interest,</text>
+<text x="1004" y="645.6" font-size="16" font-weight="600" fill="#0f172a">basis explained</text>
+<rect x="906" y="682" width="326" height="80" rx="12" fill="#fff" stroke="#1D4ED8" stroke-width="2"/>
+<circle cx="932" cy="722.0" r="17" fill="#1D4ED8"/>
+<text x="932" y="728.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">18</text>
+<rect x="958" y="705.0" width="34" height="34" rx="8" fill="#1D4ED8" fill-opacity=".12"/>
+<g transform="translate(964,711.0) scale(0.9166666666666666)" fill="none" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="M12 8v4" />
+  <path d="M12 16h.01" />
+</g>
+<text x="1004" y="717.6" font-size="16" font-weight="600" fill="#0f172a">Sanctions screening</text>
+<text x="1004" y="737.6" font-size="16" font-weight="600" fill="#0f172a">(e.g. OFAC)</text>
+<path d="M1240 543.0 H1254" fill="none" stroke="#334155" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M1322 479.0 L1386 543.0 L1322 607.0 L1258 543.0 Z" fill="#fff" stroke="#0f172a" stroke-width="2.5"/>
+<text x="1322" y="540.0" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a">Material</text>
+<text x="1322" y="561.0" text-anchor="middle" font-size="17" font-weight="800" fill="#0f172a">risk?</text>
+<rect x="1404" y="314" width="166" height="170" rx="18" fill="#15803D" fill-opacity=".08" stroke="#15803D" stroke-width="2"/>
+<g transform="translate(1418,328) scale(1.4166666666666667)" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M21.801 10A10 10 0 1 1 17 3.335" />
+  <path d="m9 11 3 3L22 4" />
+</g>
+<text x="1418" y="390" font-size="17" font-weight="800" fill="#0f172a">Released to</text>
+<text x="1418" y="412" font-size="17" font-weight="800" fill="#0f172a">journal editors</text>
+<text x="1418" y="438" font-size="16" font-weight="600" fill="#15803D">→ Triage and</text>
+<text x="1418" y="458" font-size="16" font-weight="600" fill="#15803D">Routing</text>
+<path d="M1322 479.0 V399.0 H1400" fill="none" stroke="#15803D" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="1302.6" y="439.0" width="38.8" height="27" rx="13.5" fill="#fff" stroke="#15803D" stroke-opacity=".6"/>
+<text x="1322" y="456.0" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">No</text>
+<rect x="1110" y="832" width="460" height="372" rx="18" fill="#B45309" fill-opacity=".06" stroke="#B45309" stroke-width="2"/>
+<rect x="1126" y="846" width="40" height="40" rx="9.6" fill="#B45309"/><g transform="translate(1134.0,854.0) scale(1.0)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m4.243 5.21 14.39 12.472" />
+</g>
+<text x="1178" y="874" font-size="21" font-weight="800" letter-spacing="1" fill="#B45309">HOLD AND QUARANTINE</text>
+<path d="M1322 607.0 V828" fill="none" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#y)"/>
+<rect x="1298.4" y="794" width="47.2" height="27" rx="13.5" fill="#fff" stroke="#B45309" stroke-opacity=".6"/>
+<text x="1322" y="811" text-anchor="middle" font-size="15" font-weight="700" fill="#B45309">Yes</text>
+<rect x="1126" y="906" width="428" height="82" rx="12" fill="#fff" stroke="#B45309" stroke-width="2"/>
+<circle cx="1152" cy="947.0" r="17" fill="#B45309"/>
+<text x="1152" y="953.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">19</text>
+<rect x="1178" y="930.0" width="34" height="34" rx="8" fill="#B45309" fill-opacity=".12"/>
+<g transform="translate(1184,936.0) scale(0.9166666666666666)" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+</g>
+<text x="1224" y="942.6" font-size="16" font-weight="600" fill="#0f172a">Quarantine before editors see</text>
+<text x="1224" y="962.6" font-size="16" font-weight="600" fill="#0f172a">it, from tools and watch-lists</text>
+<rect x="1126" y="1002" width="428" height="82" rx="12" fill="#fff" stroke="#B45309" stroke-width="2"/>
+<circle cx="1152" cy="1043.0" r="17" fill="#B45309"/>
+<text x="1152" y="1049.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">20</text>
+<rect x="1178" y="1026.0" width="34" height="34" rx="8" fill="#B45309" fill-opacity=".12"/>
+<g transform="translate(1184,1032.0) scale(0.9166666666666666)" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="16" r="1" />
+  <rect x="3" y="10" width="18" height="12" rx="2" />
+  <path d="M7 10V7a5 5 0 0 1 10 0v3" />
+</g>
+<text x="1224" y="1038.6" font-size="16" font-weight="600" fill="#0f172a">PIO moves an active</text>
+<text x="1224" y="1058.6" font-size="16" font-weight="600" fill="#0f172a">manuscript into quarantine</text>
+<rect x="1126" y="1098" width="428" height="82" rx="12" fill="#fff" stroke="#B45309" stroke-width="2"/>
+<circle cx="1152" cy="1139.0" r="17" fill="#B45309"/>
+<text x="1152" y="1145.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">21</text>
+<rect x="1178" y="1122.0" width="34" height="34" rx="8" fill="#B45309" fill-opacity=".12"/>
+<g transform="translate(1184,1128.0) scale(0.9166666666666666)" fill="none" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="10" />
+  <path d="M4.929 4.929 19.07 19.071" />
+</g>
+<text x="1224" y="1134.6" font-size="16" font-weight="600" fill="#0f172a">Restricted Accept: reviewers</text>
+<text x="1224" y="1154.6" font-size="16" font-weight="600" fill="#0f172a">continue, no acceptance</text>
+<path d="M1487.0 484 V828" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="8 6" stroke-linejoin="round" marker-end="url(#g)"/>
+<text x="1475.0" y="722" text-anchor="end" font-size="15" font-weight="700" fill="#15803D">Concern on</text>
+<text x="1475.0" y="741" text-anchor="end" font-size="15" font-weight="700" fill="#15803D">an active</text>
+<text x="1475.0" y="760" text-anchor="end" font-size="15" font-weight="700" fill="#15803D">manuscript</text>
+<rect x="210" y="832" width="860" height="470" rx="18" fill="#7C3AED" fill-opacity=".06" stroke="#7C3AED" stroke-width="2"/>
+<rect x="226" y="846" width="40" height="40" rx="9.6" fill="#7C3AED"/><g transform="translate(234.0,854.0) scale(1.0)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</g>
+<text x="278" y="874" font-size="21" font-weight="800" letter-spacing="1" fill="#7C3AED">PIO REVIEW</text>
+<text x="1052" y="874" text-anchor="end" font-size="15" font-style="italic" fill="#475569">Publishing Integrity Office</text>
+<path d="M1110 1018.0 H1074" fill="none" stroke="#7C3AED" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="226" y="906" width="408" height="84" rx="12" fill="#fff" stroke="#7C3AED" stroke-width="2"/>
+<circle cx="252" cy="948.0" r="17" fill="#7C3AED"/>
+<text x="252" y="954.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">22</text>
+<rect x="278" y="931.0" width="34" height="34" rx="8" fill="#7C3AED" fill-opacity=".12"/>
+<g transform="translate(284,937.0) scale(0.9166666666666666)" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />
+</g>
+<text x="324" y="943.6" font-size="16" font-weight="600" fill="#0f172a">Editorial office flags</text>
+<text x="324" y="963.6" font-size="16" font-weight="600" fill="#0f172a">a concern for PIO</text>
+<path d="M430 992 V1002" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="226" y="1004" width="408" height="84" rx="12" fill="#fff" stroke="#7C3AED" stroke-width="2"/>
+<circle cx="252" cy="1046.0" r="17" fill="#7C3AED"/>
+<text x="252" y="1052.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">23</text>
+<rect x="278" y="1029.0" width="34" height="34" rx="8" fill="#7C3AED" fill-opacity=".12"/>
+<g transform="translate(284,1035.0) scale(0.9166666666666666)" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+  <path d="M12 11h4" />
+  <path d="M12 16h4" />
+  <path d="M8 11h.01" />
+  <path d="M8 16h.01" />
+</g>
+<text x="324" y="1041.6" font-size="16" font-weight="600" fill="#0f172a">Consolidated, evidence-</text>
+<text x="324" y="1061.6" font-size="16" font-weight="600" fill="#0f172a">linked integrity report</text>
+<path d="M430 1090 V1100" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="226" y="1102" width="408" height="84" rx="12" fill="#fff" stroke="#7C3AED" stroke-width="2"/>
+<circle cx="252" cy="1144.0" r="17" fill="#7C3AED"/>
+<text x="252" y="1150.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">24</text>
+<rect x="278" y="1127.0" width="34" height="34" rx="8" fill="#7C3AED" fill-opacity=".12"/>
+<g transform="translate(284,1133.0) scale(0.9166666666666666)" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</g>
+<text x="324" y="1139.6" font-size="16" font-weight="600" fill="#0f172a">PIO runs tools on demand,</text>
+<text x="324" y="1159.6" font-size="16" font-weight="600" fill="#0f172a">at any lifecycle point</text>
+<path d="M430 1188 V1198" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="226" y="1200" width="408" height="84" rx="12" fill="#fff" stroke="#7C3AED" stroke-width="2"/>
+<circle cx="252" cy="1242.0" r="17" fill="#7C3AED"/>
+<text x="252" y="1248.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">25</text>
+<rect x="278" y="1225.0" width="34" height="34" rx="8" fill="#7C3AED" fill-opacity=".12"/>
+<g transform="translate(284,1231.0) scale(0.9166666666666666)" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" />
+  <path d="m16 16 6-6" />
+  <path d="m21.5 10.5-8-8" />
+  <path d="m8 8 6-6" />
+  <path d="m8.5 7.5 8 8" />
+</g>
+<text x="324" y="1237.6" font-size="16" font-weight="600" fill="#0f172a">Confirm, dismiss or</text>
+<text x="324" y="1257.6" font-size="16" font-weight="600" fill="#0f172a">escalate each signal</text>
+<rect x="648" y="906" width="408" height="84" rx="12" fill="#fff" stroke="#7C3AED" stroke-width="2"/>
+<circle cx="674" cy="948.0" r="17" fill="#7C3AED"/>
+<text x="674" y="954.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">26</text>
+<rect x="700" y="931.0" width="34" height="34" rx="8" fill="#7C3AED" fill-opacity=".12"/>
+<g transform="translate(706,937.0) scale(0.9166666666666666)" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+  <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" />
+</g>
+<text x="746" y="943.6" font-size="16" font-weight="600" fill="#0f172a">PIO and editorial office</text>
+<text x="746" y="963.6" font-size="16" font-weight="600" fill="#0f172a">communication on record</text>
+<path d="M852 992 V1002" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="648" y="1004" width="408" height="84" rx="12" fill="#fff" stroke="#7C3AED" stroke-width="2"/>
+<circle cx="674" cy="1046.0" r="17" fill="#7C3AED"/>
+<text x="674" y="1052.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">27</text>
+<rect x="700" y="1029.0" width="34" height="34" rx="8" fill="#7C3AED" fill-opacity=".12"/>
+<g transform="translate(706,1035.0) scale(0.9166666666666666)" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" />
+  <path d="M2 6h4" />
+  <path d="M2 10h4" />
+  <path d="M2 14h4" />
+  <path d="M2 18h4" />
+  <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" />
+</g>
+<text x="746" y="1041.6" font-size="16" font-weight="600" fill="#0f172a">PIO-only notes</text>
+<text x="746" y="1061.6" font-size="16" font-weight="600" fill="#0f172a">and files</text>
+<path d="M852 1090 V1100" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="648" y="1102" width="408" height="84" rx="12" fill="#fff" stroke="#7C3AED" stroke-width="2"/>
+<circle cx="674" cy="1144.0" r="17" fill="#7C3AED"/>
+<text x="674" y="1150.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">28</text>
+<rect x="700" y="1127.0" width="34" height="34" rx="8" fill="#7C3AED" fill-opacity=".12"/>
+<g transform="translate(706,1133.0) scale(0.9166666666666666)" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" />
+  <circle cx="18" cy="19" r="3" />
+  <circle cx="6" cy="5" r="3" />
+</g>
+<text x="746" y="1139.6" font-size="16" font-weight="600" fill="#0f172a">Route unresolved concerns</text>
+<text x="746" y="1159.6" font-size="16" font-weight="600" fill="#0f172a">to owners, with SLAs</text>
+<rect x="648" y="1200" width="408" height="84" rx="12" fill="#f8fafc" stroke="#0f172a" stroke-width="2" stroke-dasharray="6 4"/>
+<g transform="translate(664,1216) scale(1.0833333333333333)" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" />
+  <path d="m16 16 6-6" />
+  <path d="m21.5 10.5-8-8" />
+  <path d="m8 8 6-6" />
+  <path d="m8.5 7.5 8 8" />
+</g>
+<text x="664" y="1268" font-size="15" font-weight="800" fill="#0f172a">PIO outcome</text>
+<rect x="782" y="1212" width="258" height="28" rx="14" fill="#15803D" fill-opacity=".1" stroke="#15803D"/>
+<text x="911" y="1231" text-anchor="middle" font-size="15" font-weight="700" fill="#15803D">Release to journal / lift hold</text>
+<rect x="782" y="1246" width="258" height="28" rx="14" fill="#B91C1C" fill-opacity=".1" stroke="#B91C1C"/>
+<text x="911" y="1265" text-anchor="middle" font-size="15" font-weight="700" fill="#B91C1C">Publisher Reject</text>
+<path d="M636 1242 H644" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" marker-end="url(#p)"/>
+<rect x="30" y="1336" width="1540" height="104" rx="16" fill="#BE185D" fill-opacity=".06" stroke="#BE185D" stroke-width="2"/>
+<rect x="46" y="1350" width="44" height="44" rx="10.559999999999999" fill="#BE185D"/><g transform="translate(54.8,1358.8) scale(1.0999999999999999)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+</g>
+<text x="104" y="1369" font-size="19" font-weight="800" letter-spacing="1" fill="#BE185D">POST-</text>
+<text x="104" y="1392" font-size="19" font-weight="800" letter-spacing="1" fill="#BE185D">PUBLICATION</text>
+<text x="46" y="1420" font-size="14" fill="#475569">After acceptance or publication</text>
+<rect x="330" y="1348" width="520" height="80" rx="12" fill="#fff" stroke="#BE185D" stroke-width="2"/>
+<circle cx="356" cy="1388.0" r="17" fill="#BE185D"/>
+<text x="356" y="1394.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">29</text>
+<rect x="382" y="1371.0" width="34" height="34" rx="8" fill="#BE185D" fill-opacity=".12"/>
+<g transform="translate(388,1377.0) scale(0.9166666666666666)" fill="none" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+</g>
+<text x="428" y="1383.6" font-size="16" font-weight="600" fill="#0f172a">Re-activate an accepted manuscript</text>
+<text x="428" y="1403.6" font-size="16" font-weight="600" fill="#0f172a">for review and editor queues</text>
+<rect x="872" y="1348" width="520" height="80" rx="12" fill="#fff" stroke="#BE185D" stroke-width="2"/>
+<circle cx="898" cy="1388.0" r="17" fill="#BE185D"/>
+<text x="898" y="1394.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">30</text>
+<rect x="924" y="1371.0" width="34" height="34" rx="8" fill="#BE185D" fill-opacity=".12"/>
+<g transform="translate(930,1377.0) scale(0.9166666666666666)" fill="none" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+  <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+  <path d="m9 15 6-6" />
+</g>
+<text x="970" y="1383.6" font-size="16" font-weight="600" fill="#0f172a">Linked submissions: A&amp;C, Retraction,</text>
+<text x="970" y="1403.6" font-size="16" font-weight="600" fill="#0f172a">Editor Retraction, EoC</text>
+<path d="M590 1334 V1306" fill="none" stroke="#BE185D" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round" marker-end="url(#k)"/>
+<text x="604" y="1326" font-size="14" font-weight="700" fill="#BE185D">Re-opens PIO review</text>
+<rect x="30" y="1468" width="1540" height="104" rx="16" fill="#0F766E" fill-opacity=".06" stroke="#0F766E" stroke-width="2"/>
+<rect x="46" y="1482" width="44" height="44" rx="10.559999999999999" fill="#0F766E"/><g transform="translate(54.8,1490.8) scale(1.0999999999999999)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" />
+</g>
+<text x="104" y="1501" font-size="19" font-weight="800" letter-spacing="1" fill="#0F766E">GOVERNANCE</text>
+<text x="46" y="1552" font-size="14" fill="#475569">Across every stage above</text>
+<rect x="330" y="1480" width="520" height="80" rx="12" fill="#fff" stroke="#0F766E" stroke-width="2"/>
+<circle cx="356" cy="1520.0" r="17" fill="#0F766E"/>
+<text x="356" y="1526.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">31</text>
+<rect x="382" y="1503.0" width="34" height="34" rx="8" fill="#0F766E" fill-opacity=".12"/>
+<g transform="translate(388,1509.0) scale(0.9166666666666666)" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" />
+</g>
+<text x="428" y="1515.6" font-size="16" font-weight="600" fill="#0f172a">Integrity history, evidence and audit,</text>
+<text x="428" y="1535.6" font-size="16" font-weight="600" fill="#0f172a">role-based, across revisions</text>
+<rect x="872" y="1480" width="520" height="80" rx="12" fill="#fff" stroke="#0F766E" stroke-width="2"/>
+<circle cx="898" cy="1520.0" r="17" fill="#0F766E"/>
+<text x="898" y="1526.0" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">32</text>
+<rect x="924" y="1503.0" width="34" height="34" rx="8" fill="#0F766E" fill-opacity=".12"/>
+<g transform="translate(930,1509.0) scale(0.9166666666666666)" fill="none" stroke="#0F766E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+  <path d="m19 9-5 5-4-4-3 3" />
+</g>
+<text x="970" y="1515.6" font-size="16" font-weight="600" fill="#0f172a">Tool results fed downstream</text>
+<text x="970" y="1535.6" font-size="16" font-weight="600" fill="#0f172a">to Snowflake (NERDS)</text>
+<text x="800.0" y="1602" text-anchor="middle" font-size="14" fill="#94a3b8">Proposed for discussion. Automated signals inform, and authorised people decide: PIO and editors keep every integrity and editorial decision.</text>
+</svg>
