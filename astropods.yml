@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=https://astropods.com/schema/package.json
 # Astropods package spec for the Unified Editorial Platform prototype.
 # The agent is the Node.js/Express web app in server.js, built from the
-# Dockerfile at the repo root. It serves its own web UI on port 3000.
+# Dockerfile at the repo root. It serves its own web UI on port 3000 and
+# answers Astropods chat with the Editorial Assistant (src/astro-chat.js).
 spec: blueprint/v1
 name: uep-agent
 
@@ -11,6 +12,7 @@ agent:
     dockerfile: Dockerfile
   interfaces:
     frontend: http
+    messaging: true
   ports:
     http:
       port: 3000
@@ -33,4 +35,7 @@ inputs:
 
 dev:
   command: npm start
+  interfaces:
+    messaging:
+      adapters: [web]
   watch: [public, src, scripts]

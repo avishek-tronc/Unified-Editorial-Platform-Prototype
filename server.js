@@ -24,6 +24,7 @@ const { JOURNALS, getJournal } = require('./src/journals');
 const service = require('./src/service');
 const { buildOutline } = require('./src/outline');
 const assistant = require('./src/assistant');
+const { startAstroChat } = require('./src/astro-chat');
 const editorDirectory = require('./src/editor-directory');
 const usage = require('./src/usage');
 const analysis = require('./src/analysis');
@@ -787,6 +788,7 @@ async function init() {
 if (require.main === module) {
   init().then(() => {
     app.listen(PORT, '0.0.0.0', () => console.log(`Unified Editorial Platform running at http://localhost:${PORT}  (login: Admin / Admin)`));
+    startAstroChat().catch(e => console.error('Astropods chat could not start:', e && e.message ? e.message : e));
   }).catch(e => { console.error(e); process.exit(1); });
 }
 
