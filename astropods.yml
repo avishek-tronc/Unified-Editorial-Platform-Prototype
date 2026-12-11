@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://astropods.com/schema/package.json
+# Astropods package spec for the Unified Editorial Platform prototype.
+# The agent is the Node.js/Express web app in server.js, built from the
+# Dockerfile at the repo root. It serves its own web UI on port 3000.
+spec: blueprint/v1
+name: uep-agent
+
+agent:
+  build:
+    context: .
+    dockerfile: Dockerfile
+  interfaces:
+    frontend: http
+  ports:
+    http:
+      port: 3000
+      protocol: http
+      expose: true
+  healthcheck:
+    path: /healthz
+    interval: 15s
+    timeout: 5s
+    retries: 5
+
+inputs:
+  SESSION_SECRET:
+    name: SESSION_SECRET
+    datatype: string
+    secret: true
+    optional: true
+    description: "Secret used to sign login session cookies. A built-in default is used if left empty."
+    display-as: short-text
+
+dev:
+  command: npm start
+  watch: [public, src, scripts]
