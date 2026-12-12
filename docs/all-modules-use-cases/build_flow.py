@@ -1,13 +1,15 @@
 """Overall functional workflow across the 8 modules (Figure ALL-1) for page 3533275158.
-Writes UEP_Overall_Functional_Workflow.svg (static) and UEP_Overall_Functional_Workflow_animated.svg (CSS stage reveal
-+ SMIL marker on the main path). Numbers in brackets are the consolidated use case Sl. No# on the page."""
+Writes UEP_Overall_Functional_Workflow.svg (static, colour-coded by module, path type and outcome; no animation). Numbers in brackets are the consolidated use case Sl. No# on the page."""
 import re
 from xml.sax.saxutils import escape as E
 from consolidated import MODULES
 
 COL = {m[0]: m[4] for m in MODULES}
 NAME = {m[0]: m[1] for m in MODULES}
-W, H = 1840, 1460
+W, H = 1840, 1580
+MAIN = "#0F172A"
+OUT = {"Accept": "#15803D", "Revise": "#0891B2", "Reject / withdraw": "#B91C1C", "Transfer": "#1D4ED8"}
+MARK = {}
 INK, MUT = "#0F172A", "#475569"
 o = []
 cur = [None]
@@ -29,9 +31,11 @@ def rect(x, y, w, h, fill, stroke, rx=12, sw=2, dash=None):
              f'{f" stroke-dasharray=\"{dash}\"" if dash else ""}/>')
 
 
-def path(d, col="#334155", dash=None, sw=2.4, head=True):
+def path(d, col=MAIN, dash=None, sw=None, head=True):
+    sw = sw or (3 if col == MAIN and not dash else 2.6)
+    mid = MARK.setdefault(col, f'ah{len(MARK)}')
     o.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{sw}"{f" stroke-dasharray=\"{dash}\"" if dash else ""}'
-             f'{" marker-end=\"url(#ah)\"" if head else ""}/>')
+             f'{f" marker-end=\"url(#{mid})\"" if head else ""}/>')
 
 
 def icon(m, x, y, s):
@@ -46,7 +50,7 @@ def light(hexc, a=0.09):
 
 
 def card(m, x, y, w, h, verb, lines, n):
-    rect(x, y, w, h, "#FFFFFF", COL[m], sw=2.5)
+    rect(x, y, w, h, light(COL[m], .07), COL[m], sw=2.5)
     o.append(f'<path d="M{x} {y + 12} a12 12 0 0 1 12 -12 h{w - 24} a12 12 0 0 1 12 12 v38 h-{w} z" fill="{COL[m]}"/>')
     icon(m, x + 10, y + 7, 36)
     t(x + 54, y + 23, f'{n}. {NAME[m]} ({m})', 15, "#FFFFFF", "bold")
@@ -86,14 +90,13 @@ def band(m, y, h, title, items):
 
 o.append(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
          f'font-family="Segoe UI, Helvetica, Arial, sans-serif">')
-o.append('<defs><marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">'
-         '<path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>/*STYLE*/</defs>')
+o.append('<defs>/*MARKERS*/</defs>')
 rect(0, 0, W, H, "#FFFFFF", "#FFFFFF", rx=0)
 
 grp("s0")
 t(40, 46, "Unified Editorial Platform: overall functional workflow across the 8 modules", 28, INK, "bold")
 t(40, 76, "Built from the consolidated use cases on this page. Numbers in brackets are the use case Sl. No#. "
-          "Solid arrows: main manuscript path. Dashed arrows: loops (transfer, revision, replenishment, release).", 15, MUT)
+          "Colours: each module has its own colour; arrows and outcomes are colour-coded as in the legend at the bottom.", 15, MUT)
 
 # ---- CW participant layer
 grp("s1")
@@ -183,14 +186,15 @@ outs = [("Accept", "WC", "Hand to production [108]", "Authoritative data, no re-
         ("Transfer", "TR", "Route to another journal", "Context carried by SIC [20]")]
 for i, (k, m, a, b) in enumerate(outs):
     x = 470 + i * 320
-    path(f"M{x + 140} 955 L{x + 140} 978")
-    lab(x + 140, 968, k)
-    rect(x, 980, 280, 66, "#FFFFFF", COL[m], sw=2)
-    icon(m, x + 8, 988, 26)
-    t(x + 42, 1004, a, 14, INK, "bold"); t(x + 42, 1028, b, 13, MUT)
-path("M930 1046 L930 1062 L120 1062 L120 400 L168 400", COL["CW"], dash="7 5")
-lab(400, 1068, "Revision loop back to readiness", COL["CW"])
-path("M1710 1013 L1815 1013 L1815 400 L1792 400", COL["TR"], dash="7 5")
+    path(f"M{x + 140} 955 L{x + 140} 978", OUT[k])
+    lab(x + 140, 968, k, OUT[k])
+    rect(x, 980, 280, 66, light(OUT[k], .12), OUT[k], sw=2.5)
+    o.append(f'<rect x="{x}" y="980" width="10" height="66" rx="3" fill="{OUT[k]}"/>')
+    icon(m, x + 16, 988, 26)
+    t(x + 50, 1004, a, 14, INK, "bold"); t(x + 50, 1028, b, 13, MUT)
+path("M930 1046 L930 1062 L120 1062 L120 400 L168 400", OUT["Revise"], dash="7 5")
+lab(400, 1068, "Revision loop back to readiness", OUT["Revise"])
+path("M1710 1013 L1815 1013 L1815 400 L1792 400", OUT["Transfer"], dash="7 5")
 
 # ---- Bands: WC, SIC, OI
 grp("s9")
@@ -206,24 +210,31 @@ band("OI", 1338, 112, "8. Operational Intelligence (OI): learns from events acro
     ("Data foundation", "analyst role, every element [113-114]"), ("Flow and time", "end-to-end, WIP, waiting [115-116]"),
     ("Risk and exceptions", "bottlenecks, SLAs, signals [117]"), ("Capacity and workload", "editors and reviewers [118]"),
     ("Funnel and automation", "reviewers, AI effects [121, 123]"), ("Compare and experiment", "valid baselines [124-125]")])
+# ---- Legend
+SHORT = {"GR": "Guidance", "SIC": "Information", "IA": "Integrity", "TR": "Triage & Routing",
+         "RD": "Reviewer Discovery", "CW": "Workspaces", "WC": "Coordination", "OI": "Intelligence"}
+grp("legend")
+rect(40, 1466, W - 80, 100, "#F8FAFC", "#CBD5E1", sw=1.5)
+t(58, 1492, "Modules", 14, INK, "bold")
+for i, (m, name, *_ ) in enumerate(MODULES):
+    x = 140 + i * 205
+    icon(m, x, 1475, 24)
+    t(x + 30, 1493, f"{m}  {SHORT[m]}", 13, COL[m], "bold")
+t(58, 1544, "Paths", 14, INK, "bold")
+items = [(MAIN, None, "Main manuscript path"), (COL["IA"], "7 5", "Integrity hold / release"),
+         (OUT["Transfer"], "7 5", "Transfer loop"), (OUT["Revise"], "7 5", "Revision loop"), (COL["RD"], "7 5", "Replenishment")]
+for i, (c, d, lbl) in enumerate(items):
+    x = 140 + i * 200
+    path(f"M{x} 1539 L{x + 44} 1539", c, dash=d)
+    t(x + 54, 1544, lbl, 12.5, INK)
+x = 1180
+for k in OUT:
+    rect(x, 1527, 22, 22, light(OUT[k], .12), OUT[k], rx=4, sw=2.5)
+    t(x + 30, 1544, k, 12.5, OUT[k], "bold"); x += 30 + len(k) * 8 + 24
 o.append('</g>')
 o.append('</svg>')
 raw = '\n'.join(o)
-static = raw.replace('/*STYLE*/', '')
+static = raw.replace('/*MARKERS*/', ''.join(f'<marker id="{v}" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="{k}"/></marker>' for k, v in MARK.items()))
 open('UEP_Overall_Functional_Workflow.svg', 'w').write(static)
 
-# animated: groups s1..s9 appear in turn over an 20 s loop; s0 always visible; marker travels the main path
-N, LOOP = 9, 20
-css = ['<style>']
-for i in range(1, N + 1):
-    a = 2 + (i - 1) * 7.5
-    css.append(f'@keyframes k{i}{{0%,{a:.1f}%{{opacity:0;transform:translateY(8px)}}{a + 4:.1f}%,93%{{opacity:1;transform:none}}98%,100%{{opacity:0}}}}'
-               f'.s{i}{{animation:k{i} {LOOP}s ease-out infinite;opacity:0}}')
-css.append('</style>')
-mpath = "M325 245 L325 375 L965 375 L1462 375 L1462 745 L325 745 L325 955"
-anim = raw.replace('/*STYLE*/', ''.join(css))
-marker = (f'<circle r="9" fill="#F59E0B" stroke="#FFFFFF" stroke-width="3"><animateMotion dur="{LOOP}s" repeatCount="indefinite" '
-          f'keyPoints="0;0;1;1" keyTimes="0;0.1;0.8;1" calcMode="linear" path="{mpath}"/></circle>')
-anim = anim[:anim.rfind('</svg>')] + marker + '</svg>'
-open('UEP_Overall_Functional_Workflow_animated.svg', 'w').write(anim)
 print('ok')

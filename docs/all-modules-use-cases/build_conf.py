@@ -1,6 +1,5 @@
 """Storage-format body for 'Editorial Strategy - All Modules (Use Cases)' (page 3533275158), 12 Dec 2026.
-Attachments: UEP-Icon-<CODE>.png (already on the page), UEP-UC-<n>.png (icons/), UEP_Overall_Functional_Workflow_animated.svg
-and UEP-Overall-Functional-Workflow.png."""
+Attachments: UEP-Icon-<CODE>.png (already on the page), UEP-UC-<n>.png (icons/) and UEP-Overall-Functional-Workflow.png."""
 import uuid, re
 from derive import rows, CODES, SRC
 from consolidated import MODULES
@@ -131,13 +130,11 @@ def build():
 
     # workflow
     o.append(h2('UEP-Icon-OI.png', 'Overall functional workflow (all modules)'))
-    o.append('<ac:image ac:align="center" ac:layout="full-width" ac:alt="Overall functional workflow across the 8 modules (animated)">'
-             '<ri:attachment ri:filename="UEP_Overall_Functional_Workflow_animated.svg" /></ac:image>')
-    o.append('<p style="text-align: center;"><em>Figure ALL-1: Overall functional workflow across the 8 modules (animated: stages appear in order '
-             'and the amber marker traces one manuscript from preparation to the editorial decision). Numbers in brackets are the Sl. No# above.</em></p>')
-    o.append(expand('Static version of Figure ALL-1 (for slides and print)',
-                    '<ac:image ac:align="center" ac:layout="full-width" ac:alt="Overall functional workflow across the 8 modules">'
-                    '<ri:attachment ri:filename="UEP-Overall-Functional-Workflow.png" /></ac:image>'))
+    o.append('<ac:image ac:align="center" ac:layout="full-width" ac:alt="Overall functional workflow across the 8 modules">'
+             '<ri:attachment ri:filename="UEP-Overall-Functional-Workflow.png" /></ac:image>')
+    o.append('<p style="text-align: center;"><em>Figure ALL-1: Overall functional workflow across the 8 modules. Each module has its own colour; '
+             'arrows are colour-coded by path (main path, integrity hold, transfer, revision, replenishment) and the decision outcomes by result, as in the legend. '
+             'Numbers in brackets are the Sl. No# above.</em></p>')
     steps = [
         ("CW", "Participant workspaces", "75 to 93", "Every participant (Author, Editor and editorial office, Reviewer, PIO, staff, analyst) works in one role-appropriate workspace that shows what the other modules own, with tasks, status and next actions in one place."),
         ("GR", "Prepare and get ready", "1 to 12", "The Author starts a submission or accepts an invitation (96). GR shows only the expectations that apply now, checks files, data and metadata, explains each finding and lets the Author correct or contest it, then publishes a readiness status for Editors (11). The destination preference and routing authorization are captured for TR (56)."),
