@@ -2,7 +2,7 @@
 
 /**
  * Publishing Integrity Office (PIO) — the IA v1 (Dec 2026) requirements
- * IA-01 … IA-10 that sit on top of the 21 integrity clauses (src/clauses.js).
+ * IA-01 … IA-10 that sit on top of the 23 integrity clauses (src/clauses.js).
  *
  *   IA-01  PIO role: access to reports, quarantined MSCs, PIO-only notes and files
  *   IA-02  Device (UUID v4, same method as S1) and IP recorded per action and
@@ -44,10 +44,10 @@ const SANCTION_CLAUSES = ['I-17'];
 // (existing tools, near-term additions, possibilities).
 const DEFAULT_TOOLS = [
   { id: 'ithenticate', name: 'iThenticate', vendor: 'Crossref Similarity Check', status: 'Existing', clauses: ['I-01', 'I-02'] },
-  { id: 'stm-hub', name: 'STM Integrity Hub', vendor: 'STM Solutions (duplicate submission, paper-mill checker)', status: 'Existing', clauses: ['I-13', 'I-18'] },
+  { id: 'stm-hub', name: 'STM Integrity Hub', vendor: 'STM Solutions (duplicate submission, paper-mill checker)', status: 'Existing', clauses: ['I-13', 'I-18', 'I-23'] },
   { id: 'signals', name: 'Signals', vendor: 'Research Signals (reference & author signals)', status: 'Near term', clauses: ['I-07', 'I-08', 'I-09'] },
   { id: 'pangram', name: 'Pangram', vendor: 'Pangram Labs (AI-text detection)', status: 'Near term', clauses: ['I-11'] },
-  { id: 'image-data', name: 'Image & data checks', vendor: 'Proofig / ImageTwin (possible)', status: 'Possible', clauses: ['I-03', 'I-04', 'I-05', 'I-06', 'I-10'] },
+  { id: 'image-data', name: 'Image & data checks', vendor: 'Proofig / ImageTwin (possible)', status: 'Possible', clauses: ['I-03', 'I-04', 'I-05', 'I-06', 'I-10', 'I-22'] },
   { id: 'identity-coi', name: 'Identity & COI screening', vendor: 'ORCID · ROR · OpenAlex', status: 'Existing', clauses: ['I-12', 'I-14', 'I-15', 'I-16'] },
   { id: 'sanctions', name: 'OFAC / restricted-party screening', vendor: 'OFAC SDN · EU · UN · UK · BIS feeds', status: 'Existing', clauses: ['I-17'] },
   { id: 'device-ip', name: 'Device & IP correlation', vendor: 'Platform telemetry (UUID v4, S1-compatible)', status: 'Existing', clauses: ['I-19', 'I-20', 'I-21'] }

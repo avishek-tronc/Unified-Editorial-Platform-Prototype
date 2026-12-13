@@ -157,19 +157,19 @@ function summarize(msc, content) {
   };
 }
 
-// ---------- integrity (same 21 clauses as the Author MSC validation) ----------
+// ---------- integrity (same 23 clauses as the Author MSC validation) ----------
 
 // What the reviewer should look at for each integrity area (IA-04 … IA-12).
 const AREA_GUIDANCE = {
   'IA-04': { focus: 'Is the text original and not a duplicate submission?', prompts: ['Check that overlapping passages are quoted and cited.', 'Confirm the novelty claim against the matched sources.'] },
   'IA-05': { focus: 'Are the figures, spectra and blots genuine and used once?', prompts: ['Look for repeated panels, unexplained splices or uniform backgrounds.', 'Ask for raw images where a panel looks processed.'] },
-  'IA-06': { focus: 'Do the citations support the claims and are they sound?', prompts: ['Spot-check that key claims are backed by the cited work.', 'Question self-citation or same-venue citation that is not needed.'] },
-  'IA-07': { focus: 'Are the data available and consistent?', prompts: ['Do the values in the text match the tables and SI?', 'Is the data deposited where the policy requires it?'] },
+  'IA-06': { focus: 'Are the references real, sound and cited once?', prompts: ['Spot-check that key claims are backed by the cited work.', 'Question self-citation or same-venue citation that is not needed, and repeated references.'] },
+  'IA-07': { focus: 'Are the data, code and SI available, and are the numbers credible?', prompts: ['Do the values in the text match the tables and SI, and are they physically possible?', 'Are the data and any custom code deposited where the policy requires it?'] },
   'IA-08': { focus: 'Is any AI-generated content disclosed and acceptable?', prompts: ['Note unusual phrasing that may hide copied or generated text.', 'Check whether AI use is disclosed where it appears to have been used.'] },
   'IA-09': { focus: 'Are the authors who they say they are?', prompts: ['Do the e-mail domains and ORCID records match the stated affiliations?'] },
   'IA-10': { focus: 'Are editor and reviewers independent of the authors?', prompts: ['Declare to the editor any shared affiliation or recent co-authorship with the authors.'] },
   'IA-11': { focus: 'Are any parties on a sanctions list?', prompts: ['Matches are resolved by compliance; do not proceed until cleared.'] },
-  'IA-12': { focus: 'Are there signs of coordinated or manipulated review?', prompts: ['Flag shared contact details, look-alike e-mail domains or implausibly fast reviews to the editor.'] }
+  'IA-12': { focus: 'Are there signs of coordinated or manipulated review?', prompts: ['Flag shared contact details, look-alike e-mail domains, reciprocal reviewing or implausibly fast reviews to the editor.'] }
 };
 
 function integrity(msc) {
@@ -199,7 +199,7 @@ function integrity(msc) {
     ? `The MSC does not meet the validation threshold (${v.counts.fail} failed, ${v.counts.flag} flagged clause(s)). Focus the review on the failed clauses; a Revise or Reject decision is likely.`
     : open.length
       ? `The MSC passes the validation threshold with ${open.length} clause(s) needing attention. Confirm them during the review.`
-      : 'All 21 integrity clauses pass. Concentrate the review on scientific merit and novelty.';
+      : 'All 23 integrity clauses pass. Concentrate the review on scientific merit and novelty.';
   return {
     score: v.score,
     passed: v.passed,

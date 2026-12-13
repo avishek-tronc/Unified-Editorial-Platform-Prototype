@@ -244,20 +244,22 @@ docs/screenshots/     Screenshots of the prototype
 | **MSC Analysis · Journal fitment** | **Highlight colour palette** |
 | ![Journal fitment](docs/screenshots/msc-analysis-fitment.png) | ![Highlight palette](docs/screenshots/highlight-palette.png) |
 
-## MSC validation on the integrity clauses (I-01 … I-21)
+## MSC validation on the integrity clauses (I-01 … I-23)
 
-The MSC validation score (1–10, PASS above 6) is computed from the 21 integrity clauses of the Integrity Assurance requirements (IA-04 … IA-12), implemented in `src/clauses.js` with demo reference lists in `src/integrity-lists.js`:
+The MSC validation score (1–10, PASS above 6) is computed from 23 integrity clauses implemented in `src/clauses.js` (demo reference lists in `src/integrity-lists.js`). Clause set v2 (13 Dec 2026) is aligned with the integrity use cases of the consolidated Confluence page *Editorial Strategy - All Modules (Use Cases)* (UEP-UC-32 … 40); every clause and area carries its use case number. Full mapping and the before/after scores: [docs/MSC_VALIDATION_PARAMETERS.md](docs/MSC_VALIDATION_PARAMETERS.md).
 
-| Area | Clauses |
+| Area (use case) | Clauses |
 |---|---|
-| IA-04 Text similarity & plagiarism | I-01 similarity (>25% overall / >10% one source), I-02 duplicate submission |
-| IA-05 Image & figure integrity | I-03 duplicated panels, I-04 figure reuse, I-05 manipulation, I-06 AI-generated images |
-| IA-06 Citation & reference integrity | I-07 retracted citations, I-08 self-citation / stacking / predatory venues, I-09 citation support |
-| IA-07 Data & supporting materials | I-10 data availability and text-to-table consistency |
-| IA-08 AI-use & content signals | I-11 chatbot text, tortured phrases, AI-text score |
-| IA-09 Identity & affiliation | I-12 ORCID / ROR match, I-13 duplicate accounts |
-| IA-10 Conflict of interest | I-14 shared affiliation, I-15 co-authorship, I-16 opposed / conflicted reviewers |
-| IA-11 Sanctions | I-17 restricted-party screening |
-| IA-12 Suspicious behaviour | I-18 shared contact details, I-19 reviewer e-mail domains, I-20 shared IP / device, I-21 review timing and submission bursts |
+| V-1 Similarity, plagiarism & duplicate submission (UC-34) | I-01 similarity (>25% overall / >10% one source), I-02 duplicate or concurrent submission |
+| V-2 Image & figure integrity (UC-35) | I-03 duplicated panels, I-04 figure reuse, I-05 manipulation, I-06 AI-generated images |
+| V-3 Reference validation (UC-37) | I-07 retracted citations, I-08 citation patterns (self-citation / stacking / predatory venues), I-09 references exist, well-formed DOIs, no repeated references |
+| V-4 Research data integrity (UC-36) | I-10 data, code and SI availability, I-22 fabrication indicators (text vs tables, values over 100%) |
+| V-5 AI-generated content & disclosure (UC-38) | I-11 chatbot text, tortured phrases, AI-text score, AI-use disclosure captured as evidence |
+| V-6 Identity & affiliation (UC-33) | I-12 author ORCID / ROR match + verified editor / reviewer accounts, I-13 duplicate people records |
+| V-7 Conflict of interest (UC-39) | I-14 shared affiliation (ineligible), I-15 co-authorship (deprioritised), I-16 opposed / conflicted reviewers (ineligible) |
+| V-8 Sanctions (UC-40) | I-17 restricted-party screening, re-screened on every re-validation |
+| V-9 Device, IP & suspicious patterns (UC-32) | I-18 shared contact details, I-19 reviewer e-mail domains, I-20 shared IP / device, I-21 review timing and submission bursts, I-23 reciprocal reviewing (review rings) |
 
-Each clause passes, is flagged (half deduction) or fails (critical 3 · major 1.5 · minor 0.75 points). Score = 10 − deductions (min 1), capped at 4 for >25% similarity or a duplicate submission and at 5 for two or more critical failures. Evidence is extracted once at upload; the workflow clauses (I-13 … I-21) are re-evaluated live when the editor, reviewer or review activity changes, so the Dashboard and Review pages may show a different score from the one at upload. External services (iThenticate, Proofig/ImageTwin, Crossref, ORCID, ROR, OpenAlex, sanctions feeds) are simulated with local data. The earlier category checks remain as non-scored "Readiness feedback" on the upload page.
+Author blinding (UC-30): on the Author page, clauses about editors, reviewers and the review process (I-14 … I-16, I-19 … I-21, I-23) show their outcome but no names or review details. Stored MSCs are re-validated once on the new clause set at start-up (`service.migrateClauseSet`).
+
+Each clause passes, is flagged (half deduction) or fails (critical 3 · major 1.5 · minor 0.75 points). Score = 10 − deductions (min 1), capped at 4 for >25% similarity or a duplicate submission and at 5 for two or more critical failures. Evidence is extracted once at upload; the workflow clauses (I-12 … I-23) are re-evaluated live when the editor, reviewer or review activity changes, so the Dashboard and Review pages may show a different score from the one at upload. External services (iThenticate, Proofig/ImageTwin, Crossref, ORCID, ROR, OpenAlex, sanctions feeds) are simulated with local data. The earlier category checks remain as non-scored "Readiness feedback" on the upload page.

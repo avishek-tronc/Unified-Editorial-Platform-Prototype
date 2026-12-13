@@ -41,7 +41,7 @@ const MscAnalysis = (() => {
     background(true);
     $('anClose').focus();
     $('anBody').innerHTML = `<div class="an-loading"><div class="spinner"></div><div><b>Analysing the MSC…</b>
-      <div class="muted small">Summarising sections · screening the 21 integrity clauses · checking journal fitment</div></div></div>`;
+      <div class="muted small">Summarising sections · screening the 23 integrity clauses · checking journal fitment</div></div></div>`;
     try {
       state.data = await api(`/api/mscs/${encodeURIComponent(msc.id)}/analysis`);
     } catch (ex) {
@@ -223,7 +223,7 @@ const MscAnalysis = (() => {
   // Integrity Office panel (IA v1): editors only, never reviewers.
   const showPio = () => !!(window.PioPanel && UEP.me && UEP.me.role === 'Editor');
 
-  // ---------- Tab 2: integrity (MSC validation on clauses I-01 … I-21) ----------
+  // ---------- Tab 2: integrity (MSC validation on clauses I-01 … I-23) ----------
   const STATUS_PILL = { pass: 'green', flag: 'amber', fail: 'red' };
   function renderIntegrity(body, r) {
     const color = scoreColor(r.score);
@@ -247,7 +247,7 @@ const MscAnalysis = (() => {
         </div>
       </div>
       <div class="alert ${r.passed ? (r.counts.fail || r.counts.flag ? 'warn' : 'ok') : 'error'}"><b>Reviewer guidance:</b> ${esc(r.recommendation)}</div>
-      <div class="muted small" style="margin:-4px 0 8px">Same 21 integrity clauses (I-01 to I-21, V-1 to V-9) as the Author MSC validation. A failed clause deducts its severity points (critical 3 · major 1.5 · minor 0.75), a flagged clause half; the MSC passes when the score is above ${r.passThreshold}.</div>
+      <div class="muted small" style="margin:-4px 0 8px">Same 23 integrity clauses (I-01 to I-23, V-1 to V-9, mapped to use cases UEP-UC-32 to 40) as the Author MSC validation. A failed clause deducts its severity points (critical 3 · major 1.5 · minor 0.75), a flagged clause half; the MSC passes when the score is above ${r.passThreshold}.</div>
 
       ${areas.length ? `<div class="an-grid">
         <div>

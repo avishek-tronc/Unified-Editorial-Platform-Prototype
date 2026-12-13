@@ -1,8 +1,18 @@
 'use strict';
 
 /**
- * MSC validation on the 21 integrity clauses I-01 … I-21 (IA-04 … IA-12 of
- * the Integrity Assurance requirements, IA v1).
+ * MSC validation on the 23 integrity clauses I-01 … I-23.
+ *
+ * Clause set v2 (13 Dec 2026): aligned with the integrity use cases of the
+ * consolidated "Editorial Strategy - All Modules (Use Cases)" Confluence page
+ * (3533275158, rows UEP-UC-32 … UEP-UC-40). Every clause names the use case it
+ * implements (`useCase`); every integrity area maps to one use case row.
+ * Changes from v1 (IA v1 PDF): I-09 now checks reference existence and
+ * duplicate references (UC-37) instead of semantic claim support; I-10 covers
+ * data, code and SI presence (UC-36) and its fabrication indicators moved to
+ * the new I-22; new I-23 flags reciprocal reviewing / review rings (UC-32);
+ * I-02, I-11, I-12, I-13, I-14…I-17 reworded and extended to their use cases.
+ * See docs/MSC_VALIDATION_PARAMETERS.md for the full mapping.
  *
  *   extractEvidence(ctx)      — runs once at upload: reads the .docx (text,
  *                               references, images, statements) and stores a
@@ -29,44 +39,53 @@ const L = require('./integrity-lists');
 const PASS_THRESHOLD = 6;
 const SEVERITY_POINTS = { critical: 3, major: 1.5, minor: 0.75 };
 
+const CLAUSE_SET_VERSION = 2;
+
+// Integrity areas (keys kept from IA v1 so stored results and UI stay valid),
+// labelled after the consolidated use case each one implements.
 const AREAS = {
-  'IA-04': 'Text similarity & plagiarism',
+  'IA-04': 'Similarity, plagiarism & duplicate submission',
   'IA-05': 'Image & figure integrity',
-  'IA-06': 'Citation & reference integrity',
-  'IA-07': 'Data & supporting materials',
-  'IA-08': 'AI-use disclosure & content signals',
-  'IA-09': 'Identity & affiliation',
+  'IA-06': 'Reference validation',
+  'IA-07': 'Research data integrity',
+  'IA-08': 'AI-generated content & AI-use disclosure',
+  'IA-09': 'Identity & affiliation verification',
   'IA-10': 'Conflict of interest',
   'IA-11': 'Sanctions & restricted parties',
-  'IA-12': 'Suspicious behaviour'
+  'IA-12': 'Device, IP & suspicious patterns'
 };
+
+// Consolidated use case row (UEP-UC-n on page 3533275158) behind each area.
+const AREA_USE_CASES = { 'IA-04': 34, 'IA-05': 35, 'IA-06': 37, 'IA-07': 36, 'IA-08': 38, 'IA-09': 33, 'IA-10': 39, 'IA-11': 40, 'IA-12': 32 };
 
 // Display codes for the integrity areas: V-1 … V-9.
 const CODES = Object.fromEntries(Object.keys(AREAS).map((k, i) => [k, `V-${i + 1}`]));
 
 const CLAUSES = [
-  { id: 'I-01', clause: 'IA-04', severity: 'critical', feasibility: 'Fully (screening)', check: 'iThenticate similarity: over 25% overall or over 10% from one source is flagged', tool: 'Crossref Similarity Check (iThenticate) — prototype: 8-word shingle index of published sources' },
-  { id: 'I-02', clause: 'IA-04', severity: 'critical', feasibility: 'Fully', check: 'The text doesn\'t overlap with other ACS submissions (duplicate submission)', tool: 'Internal submission index (MinHash / shingling)' },
+  { id: 'I-01', clause: 'IA-04', severity: 'critical', feasibility: 'Fully (screening)', check: 'Text similarity / plagiarism: over 25% overall or over 10% from one source is flagged', tool: 'Crossref Similarity Check (iThenticate) — prototype: 8-word shingle index of published sources' },
+  { id: 'I-02', clause: 'IA-04', severity: 'critical', feasibility: 'Fully', check: 'No duplicate or concurrent submission of the same work across journals or publishers', tool: 'Internal submission index (MinHash / shingling) — cross-publisher check by STM Integrity Hub in production' },
   { id: 'I-03', clause: 'IA-05', severity: 'critical', feasibility: 'Fully', check: 'No figure panels are duplicated within the manuscript and SI', tool: 'Image hashing across all embedded figures (Proofig / ImageTwin in production)' },
   { id: 'I-04', clause: 'IA-05', severity: 'critical', feasibility: 'Partly', check: 'Figures aren\'t reused from published papers', tool: 'Figure index of ACS submissions + reuse declarations (Proofig / ImageTwin published-figure database in production)' },
   { id: 'I-05', clause: 'IA-05', severity: 'critical', feasibility: 'Partly', check: 'No splicing, cloning or erased regions in images', tool: 'Image metadata forensics (region-level ELA / clone detection by Proofig / ImageTwin in production)' },
   { id: 'I-06', clause: 'IA-05', severity: 'critical', feasibility: 'Fully', check: 'Images, spectra or blots that look AI-generated or fabricated are flagged', tool: 'C2PA / generator metadata and AI-image markers (specialised detector in production)' },
   { id: 'I-07', clause: 'IA-06', severity: 'critical', feasibility: 'Fully', check: 'No cited work is retracted or under an expression of concern', tool: 'Crossref REST API with Retraction Watch data — prototype: demo retraction list' },
-  { id: 'I-08', clause: 'IA-06', severity: 'major', feasibility: 'Fully', check: 'Excessive self-citation, citation stacking or predatory journals are flagged', tool: 'Reference parser + author matching + venue watch-list (Crossref / OpenAlex in production)' },
-  { id: 'I-09', clause: 'IA-06', severity: 'minor', feasibility: 'Partly', check: 'Each citing claim is supported by the cited source', tool: 'Citation-to-reference linkage (LLM entailment on cited abstracts in production)' },
-  { id: 'I-10', clause: 'IA-07', severity: 'major', feasibility: 'Partly', check: 'Data availability meets policy, and numbers in the text match the tables and SI', tool: 'Statement classifier + text-to-table number cross-check (statcheck / GRIM in production)' },
-  { id: 'I-11', clause: 'IA-08', severity: 'major', feasibility: 'Fully', check: 'Leftover chatbot text, tortured phrases and AI-text scores are flagged', tool: 'Chatbot-artefact and tortured-phrase lists (Problematic Paper Screener style) + AI-style term score' },
-  { id: 'I-12', clause: 'IA-09', severity: 'major', feasibility: 'Fully', check: 'Author name and affiliation match ORCID and ROR', tool: 'ORCID iD checksum + ROR institution ↔ e-mail domain (ORCID / ROR APIs in production)' },
-  { id: 'I-13', clause: 'IA-09', severity: 'minor', feasibility: 'Fully', check: 'Duplicate or suspicious accounts are flagged', tool: 'Fuzzy match of authors against platform accounts (rapidfuzz-style)' },
-  { id: 'I-14', clause: 'IA-10', severity: 'major', feasibility: 'Fully', check: 'Authors don\'t share a recent affiliation with the editor or reviewers', tool: 'Affiliation comparison (ORCID employment + ROR IDs in production)' },
-  { id: 'I-15', clause: 'IA-10', severity: 'major', feasibility: 'Fully', check: 'No recent co-authorship between authors and the editor or reviewers', tool: 'Co-author sets from the reference list (OpenAlex / ORCID works in production)' },
-  { id: 'I-16', clause: 'IA-10', severity: 'critical', feasibility: 'Fully', check: 'Reviewers the authors opposed, or with declared conflicts, aren\'t assigned', tool: 'Rules engine: opposed reviewers + reviewer-declared conflicts' },
-  { id: 'I-17', clause: 'IA-11', severity: 'critical', feasibility: 'Fully (screening)', check: 'Authors, institutions and funders are screened against sanctions lists', tool: 'Fuzzy name match against restricted-party lists (OFAC / EU / UN / UK / BIS feeds in production — demo list here)' },
+  { id: 'I-08', clause: 'IA-06', severity: 'major', feasibility: 'Fully', check: 'Citation patterns: excessive self-citation, citation stacking or predatory journals are flagged', tool: 'Reference parser + author matching + venue watch-list (Crossref / OpenAlex in production)' },
+  { id: 'I-09', clause: 'IA-06', severity: 'minor', feasibility: 'Fully', check: 'Every cited reference exists, is well formed and is listed only once', tool: 'Citation-to-reference linkage, DOI syntax and duplicate-reference detection (Crossref DOI resolution in production)' },
+  { id: 'I-10', clause: 'IA-07', severity: 'major', feasibility: 'Partly', check: 'Data, code and SI are present and available as the data policy requires', tool: 'Data / code availability statement classifier + SI presence (repository link checks in production)' },
+  { id: 'I-11', clause: 'IA-08', severity: 'major', feasibility: 'Fully', check: 'AI-generated content is detected and any AI use is disclosed in a structured statement', tool: 'Chatbot-artefact and tortured-phrase lists, AI-style term score (Pangram in production) + AI-use disclosure capture' },
+  { id: 'I-12', clause: 'IA-09', severity: 'major', feasibility: 'Fully', check: 'Author, editor and reviewer identity and affiliation are verified (ORCID, ROR)', tool: 'ORCID iD checksum + ROR institution ↔ e-mail domain; editorial accounts verified at onboarding (ORCID / ROR APIs in production)' },
+  { id: 'I-13', clause: 'IA-09', severity: 'minor', feasibility: 'Fully', check: 'Duplicate or suspicious people records (authors, reviewers, editors) are flagged for merging', tool: 'Fuzzy match of people against platform accounts (rapidfuzz-style disambiguation)' },
+  { id: 'I-14', clause: 'IA-10', severity: 'major', feasibility: 'Fully', check: 'COI — shared recent affiliation makes an editor or reviewer ineligible', tool: 'Affiliation comparison (ORCID employment + ROR IDs in production)' },
+  { id: 'I-15', clause: 'IA-10', severity: 'major', feasibility: 'Fully', check: 'COI — recent co-authorship with the authors deprioritises (or, as an author, excludes) an editor or reviewer', tool: 'Co-author sets from the reference list (OpenAlex / ORCID works in production)' },
+  { id: 'I-16', clause: 'IA-10', severity: 'critical', feasibility: 'Fully', check: 'COI — reviewers the authors opposed, or with declared conflicts, are ineligible and not assigned', tool: 'Rules engine: opposed reviewers + reviewer-declared conflicts' },
+  { id: 'I-17', clause: 'IA-11', severity: 'critical', feasibility: 'Fully (screening)', check: 'Authors, institutions and funders are screened against sanctions / restricted-party lists (re-screened when lists change)', tool: 'Fuzzy name match against restricted-party lists (OFAC / EU / UN / UK / BIS feeds in production — demo list here)' },
   { id: 'I-18', clause: 'IA-12', severity: 'major', feasibility: 'Fully', check: 'The same email, phone or address used by different people is flagged', tool: 'Normalised contact fields grouped across participants' },
   { id: 'I-19', clause: 'IA-12', severity: 'minor', feasibility: 'Fully', check: 'Free-mail, disposable or look-alike reviewer email domains are flagged', tool: 'Domain lists + edit distance to institutional domains' },
-  { id: 'I-20', clause: 'IA-12', severity: 'major', feasibility: 'Fully (needs logging)', check: 'The same IP address or device used by an author and a reviewer is flagged', tool: 'Platform telemetry: IP and device fingerprint logged per action' },
-  { id: 'I-21', clause: 'IA-12', severity: 'minor', feasibility: 'Fully', check: 'Implausibly fast reviews or bursts of submissions are flagged', tool: 'Workflow event log: invite / accept / decision timestamps and submission rate' }
-];
+  { id: 'I-20', clause: 'IA-12', severity: 'major', feasibility: 'Fully (needs logging)', check: 'The same IP address or device used by an author and a reviewer is flagged', tool: 'Platform telemetry: IP and device fingerprint (UUID v4) logged per action; paper-mill device watch-list in the PIO pre-screen' },
+  { id: 'I-21', clause: 'IA-12', severity: 'minor', feasibility: 'Fully', check: 'Implausibly fast reviews or bursts of submissions are flagged', tool: 'Workflow event log: invite / accept / decision timestamps and submission rate' },
+  { id: 'I-22', clause: 'IA-07', severity: 'major', feasibility: 'Partly', check: 'No data fabrication indicators: values in the text match the tables, and reported percentages are possible', tool: 'Text-to-table number cross-check + impossible-value rules (statcheck / GRIM in production)' },
+  { id: 'I-23', clause: 'IA-12', severity: 'major', feasibility: 'Fully', check: 'Review rings: reciprocal reviewing between the authors and the assigned reviewer is flagged', tool: 'Author ↔ reviewer graph across platform submissions (STM Integrity Hub paper-mill signals in production)' }
+].map(c => ({ ...c, useCase: AREA_USE_CASES[c.clause] }));
 
 // ---------- text helpers ----------
 
@@ -251,13 +270,13 @@ async function extractEvidence(ctx) {
   // IA-04 duplicate submission against other ACS submissions (seeded demo records excluded)
   const duplicates = [];
   (ctx.corpus || []).filter(d => !d.seed).forEach(doc => {
-    if (doc.contentHash && doc.contentHash === ctx.contentHash) { duplicates.push({ id: doc.id, source: doc.source, pct: 100, exact: true }); return; }
+    if (doc.contentHash && doc.contentHash === ctx.contentHash) { duplicates.push({ id: doc.id, source: doc.source, pct: 100, exact: true, journalId: doc.journalId || null, active: !!doc.active }); return; }
     const theirs = shingles(doc.text);
     if (!theirs.size || !mine.size) return;
     let overlap = 0;
     mine.forEach(s => { if (theirs.has(s)) overlap++; });
     const pct = round1(100 * overlap / Math.min(mine.size, theirs.size));
-    if (pct >= 5) duplicates.push({ id: doc.id, source: doc.source, pct, exact: false });
+    if (pct >= 5) duplicates.push({ id: doc.id, source: doc.source, pct, exact: false, journalId: doc.journalId || null, active: !!doc.active });
   });
   duplicates.sort((a, b) => b.pct - a.pct);
 
@@ -362,7 +381,7 @@ async function extractEvidence(ctx) {
   const funders = [...new Set((ack.match(/(?:supported|funded|financed|sponsored) by ([^.;]{4,140})|(?:funding|grant|support) from ([^.;]{4,140})/gi) || [])
     .map(s => s.replace(/^.*?(by|from)\s+/i, '').replace(/\s*\(.*$/, '').trim()))].slice(0, 8);
 
-  return {
+  return upgradeEvidence({
     version: 1,
     articleType: structure.articleType || 'Article',
     similarity,
@@ -378,10 +397,71 @@ async function extractEvidence(ctx) {
     suggestedReviewers,
     opposedReviewers,
     funders
-  };
+  }, text, refs);
 }
 
 function words(s) { return (String(s).match(/[A-Za-z]+/g) || []).length; }
+
+// ---------- clause set v2 evidence (UC-36, UC-37, UC-38) ----------
+
+const CODE_USED_RE = /\b(custom|in-house|home-?made|open-source) (code|scripts?|software|programs?)\b|\b(python|matlab|julia|fortran|c\+\+) (scripts?|codes?|programs?)\b|\bsource code\b|\bcodes? (was|were) (written|developed|implemented)\b|\bwe (wrote|developed|implemented) (a |an |the )?(code|scripts?|program|software|algorithm)\b|\bmachine[- ]learning (model|workflow|pipeline)s?\b/i;
+const CODE_AVAILABLE_RE = /github\.com|gitlab|bitbucket|zenodo|software heritage|code (is|are) (freely |publicly |openly )?available|(code|software) availability|scripts? (is|are) (freely |publicly )?available/i;
+const AI_DISCLOSURE_RE = /\b(chatgpt|gpt-?[345o]|large language model|generative (ai|artificial intelligence)|ai[- ]assisted|ai[- ]based (writing|language) tool|copilot)\b/i;
+const PCT_QTY = '(yields?|conversions?|selectivit(?:y|ies)|ee|enantiomeric excess|purit(?:y|ies)|(?:faradaic |quantum )?efficienc(?:y|ies)|recover(?:y|ies)|coverage)';
+// "yield of 112%" or "112% yield"
+const IMPOSSIBLE_PCT_RES = [new RegExp(`\\b${PCT_QTY}\\b[^.%]{0,40}?\\b(\\d{3}(?:\\.\\d+)?)\\s?%`, 'gi'), new RegExp(`\\b(\\d{3}(?:\\.\\d+)?)\\s?%\\s+(?:isolated |overall |combined )?${PCT_QTY}\\b`, 'gi')];
+
+function refKey(text) {
+  return fold(text).replace(/10\.\d{4,9}\/\S+/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 110);
+}
+
+/**
+ * Adds the clause-set v2 evidence (code availability, AI-use disclosure text,
+ * impossible percentages, duplicate / malformed references) to an evidence
+ * record. Runs at upload, and once on stored records from their saved text,
+ * so earlier MSCs are re-validated on the same parameters.
+ */
+function upgradeEvidence(ev, text, refTexts) {
+  if (!ev) return ev;
+  const body = String(text || '');
+  const paras = body.split(/\n+/).map(p => p.trim()).filter(Boolean);
+  const dataStmt = (ev.data && ev.data.statement) || '';
+  const codeUsed = CODE_USED_RE.test(body);
+  const codeAvail = CODE_AVAILABLE_RE.test(body) || CODE_AVAILABLE_RE.test(dataStmt);
+  const codeLine = paras.find(p => CODE_AVAILABLE_RE.test(p) && /code|software|script/i.test(p));
+  const usedLine = (body.match(CODE_USED_RE) || [])[0];
+  const disclosure = paras.find(p => AI_DISCLOSURE_RE.test(p) && /\b(used|use|using|assist|declare|disclos|edit|polish)/i.test(p));
+  const impossible = [];
+  IMPOSSIBLE_PCT_RES.forEach((re, k) => {
+    for (const m of body.matchAll(re)) {
+      const [value, quantity] = k === 0 ? [m[2], m[1]] : [m[1], m[2]];
+      if (Number(value) > 100 && impossible.length < 6 && !impossible.some(x => x.at === m.index)) impossible.push({ at: m.index, value: `${value}%`, quantity: quantity.toLowerCase(), sentence: clip(body.slice(Math.max(0, m.index - 40), m.index + m[0].length + 20), 120) });
+    }
+  });
+  const refs = (refTexts && refTexts.length ? refTexts : ((ev.references || {}).authorsText || []));
+  const seenDoi = {}; const seenKey = {};
+  const duplicateRefs = []; const malformedDois = [];
+  refs.forEach(r => {
+    const t = r.text || '';
+    const dois = (t.match(/10\.\d{4,9}\/[^\s,;]+/g) || []).map(d => d.replace(/[.)\]]+$/, '').toLowerCase());
+    (t.match(/\bdoi\s*:?\s*(\S+)/gi) || []).forEach(d => { const v = d.replace(/^doi\s*:?\s*/i, ''); if (!/^10\.\d{4,9}\/\S+/.test(v) && !/^https?:/i.test(v)) malformedDois.push({ n: r.n, doi: clip(v, 40) }); });
+    const doiDup = dois.find(d => seenDoi[d]);
+    const key = refKey(t);
+    const keyDup = key.length >= 40 && seenKey[key];
+    if (doiDup) duplicateRefs.push({ n: r.n, of: seenDoi[doiDup], via: `same DOI ${doiDup}` });
+    else if (keyDup) duplicateRefs.push({ n: r.n, of: keyDup, via: 'same authors, title and source' });
+    dois.forEach(d => { if (!seenDoi[d]) seenDoi[d] = r.n; });
+    if (key.length >= 40 && !seenKey[key]) seenKey[key] = r.n;
+  });
+  return {
+    ...ev,
+    clauseSet: CLAUSE_SET_VERSION,
+    code: { used: codeUsed, available: codeAvail, mention: usedLine ? clip(usedLine, 80) : null, statement: codeLine ? clip(codeLine, 160) : null },
+    ai: { ...(ev.ai || {}), disclosed: !!((ev.ai || {}).disclosed || disclosure), disclosure: disclosure ? clip(disclosure, 200) : null },
+    data: { ...(ev.data || {}), impossible },
+    references: { ...(ev.references || {}), duplicates: duplicateRefs.slice(0, 10), malformedDois: malformedDois.slice(0, 10), withDoi: Object.keys(seenDoi).length }
+  };
+}
 
 // ---------- evaluation ----------
 
@@ -389,9 +469,17 @@ function result(def, status, finding, evidence, extra) {
   const points = SEVERITY_POINTS[def.severity];
   const penalty = status === 'fail' ? points : status === 'flag' ? points / 2 : 0;
   return {
-    id: def.id, clause: def.clause, code: CODES[def.clause], area: AREAS[def.clause], check: def.check, feasibility: def.feasibility, severity: def.severity,
+    id: def.id, clause: def.clause, code: CODES[def.clause], area: AREAS[def.clause], useCase: def.useCase, check: def.check, feasibility: def.feasibility, severity: def.severity,
     tool: def.tool, status, finding, evidence: (evidence || []).filter(Boolean), penalty: Math.round(penalty * 1000) / 1000, maxPenalty: points, ...(extra || {})
   };
+}
+
+/** Editorial participants are verified at onboarding (IAM + ORCID); listed once they are assigned (reviewers stay blind to authors). */
+function staffIdentity(env) {
+  const out = [];
+  if (env.editor && env.editorMode === 'assigned') out.push(`Handling editor ${env.editor.name}${env.editor.affiliation ? ` (${env.editor.affiliation})` : ''}: editorial account, identity and affiliation verified at onboarding`);
+  if (env.reviewerMode === 'assigned') (env.reviewers || []).forEach(r => out.push(`Assigned reviewer ${r.name}${r.affiliation ? ` (${r.affiliation})` : ''}: reviewer account, identity and affiliation verified at onboarding`));
+  return out;
 }
 
 function personList(list) {
@@ -409,14 +497,19 @@ const EVALUATORS = {
     if (top && top.pct > 10) return result(d, 'fail', `${top.pct}% of the text matches a single source (over 10%).`, evd, { remediation: 'Paraphrase and cite the matched source; verbatim reuse must be quoted.' });
     return result(d, 'pass', `Similarity ${s.overall}% overall${top ? `, ${top.pct}% highest single source` : ''}: within thresholds.`, evd);
   },
-  'I-02': (d, ev) => {
+  'I-02': (d, ev, env) => {
     const dup = ev.duplicates || [];
     const top = dup[0];
-    const evd = [dup.length ? `Compared with other ACS submissions in the platform; top overlap ${top.pct}% with ${top.source}` : 'Compared with all other ACS submissions in the platform: no overlap above 5%',
-      ...dup.filter(x => x.exact).map(x => `Identical file already submitted as ${x.id}`), 'Seeded demo records are excluded from the duplicate-submission index'];
-    if (top && (top.exact || top.pct >= 40)) return result(d, 'fail', `Duplicate submission: ${top.exact ? 'the same file' : `${top.pct}% of the text`} matches ${top.id}.`, evd, { remediation: 'Withdraw the duplicate or explain the relationship between the two submissions to the editor.' });
+    const concurrent = dup.filter(x => x.active && (x.exact || x.pct >= 40));
+    const elsewhere = x => (x.journalId && env.journalId && x.journalId !== env.journalId ? ` in another journal (${x.journalId})` : '');
+    const evd = [dup.length ? `Compared with other submissions in the platform; top overlap ${top.pct}% with ${top.source}` : 'Compared with all other submissions in the platform: no overlap above 5%',
+      ...dup.filter(x => x.exact).map(x => `Identical file already submitted as ${x.id}${elsewhere(x)}`),
+      ...concurrent.map(x => `${x.id} is still under consideration${elsewhere(x)}: concurrent submission`),
+      'Cross-publisher duplicate / concurrent submission check (STM Integrity Hub) is simulated with the platform index',
+      'Seeded demo records are excluded from the duplicate-submission index'];
+    if (top && (top.exact || top.pct >= 40)) return result(d, 'fail', `${concurrent.length ? 'Concurrent' : 'Duplicate'} submission: ${top.exact ? 'the same file' : `${top.pct}% of the text`} matches ${top.id}${elsewhere(top)}.`, evd, { remediation: 'Withdraw the duplicate or explain the relationship between the two submissions to the editor.' });
     if (top && top.pct >= 15) return result(d, 'flag', `Partial overlap (${top.pct}%) with ${top.id}; check for redundant publication.`, evd, { remediation: 'Explain the overlap with your related submission in the cover letter.' });
-    return result(d, 'pass', 'No substantial overlap with other ACS submissions.', evd);
+    return result(d, 'pass', 'No duplicate or concurrent submission found.', evd);
   },
   'I-03': (d, ev) => {
     const imgs = ev.images || [];
@@ -479,26 +572,34 @@ const EVALUATORS = {
   },
   'I-09': (d, ev) => {
     const c = ev.citations || { detected: 0, missing: [], uncitedCount: 0 };
-    const count = (ev.references || {}).count || 0;
-    const evd = [`${c.detected} citation marker(s) found in the text (${c.superscripts || 0} superscript runs), ${count} references`,
-      c.missing.length ? `Citations to references that do not exist: ${c.missing.join(', ')}` : 'Every citation number points to a reference',
+    const r = ev.references || {};
+    const count = r.count || 0;
+    const dups = r.duplicates || [];
+    const bad = r.malformedDois || [];
+    const evd = [`${c.detected} citation marker(s) found in the text (${c.superscripts || 0} superscript runs), ${count} references, ${r.withDoi || 0} with a DOI`,
+      c.missing.length ? `Citations to references that do not exist: ${c.missing.join(', ')}` : 'Every citation number points to an existing reference',
       c.detected ? `${c.uncitedCount} reference(s) never cited in the text${c.uncitedCount ? ` (e.g. ${c.uncited.slice(0, 8).join(', ')})` : ''}` : 'Citation markers not machine-readable; linkage could not be checked',
-      'Semantic support (does the cited source back the claim?) needs the LLM entailment service and is reported as a signal only'];
-    if (c.missing.length) return result(d, 'flag', `${c.missing.length} citation(s) point to references that are not in the list.`, evd, { remediation: 'Correct the citation numbering so every citation has a matching reference.' });
+      dups.length ? `Duplicate references: ${dups.map(x => `ref ${x.n} repeats ref ${x.of} (${x.via})`).join('; ')}` : 'No reference is listed twice',
+      bad.length ? `Malformed DOI(s): ${bad.map(x => `ref ${x.n} "${x.doi}"`).join('; ')}` : 'All DOIs are well formed (resolution against Crossref simulated)'];
+    const issues = c.missing.length + dups.length + bad.length;
+    if (issues >= 3) return result(d, 'fail', `${issues} reference problems: ${[c.missing.length && `${c.missing.length} missing`, dups.length && `${dups.length} duplicated`, bad.length && `${bad.length} malformed DOI`].filter(Boolean).join(', ')}.`, evd, { remediation: 'Make every citation point to one existing reference, remove repeated entries and correct the DOIs.' });
+    if (issues) return result(d, 'flag', `Reference problems: ${[c.missing.length && `${c.missing.length} citation(s) to missing references`, dups.length && `${dups.length} reference(s) listed twice`, bad.length && `${bad.length} malformed DOI(s)`].filter(Boolean).join(', ')}.`, evd, { remediation: 'Correct the citation numbering, merge repeated references and fix the DOIs.' });
     if (c.detected >= 3 && count && c.uncitedCount / count > 0.3) return result(d, 'flag', `${c.uncitedCount} of ${count} references are never cited in the text.`, evd, { remediation: 'Cite every reference at the claim it supports, or remove unused references.' });
-    return result(d, 'pass', c.detected ? 'Citations link to existing references.' : 'No machine-readable citations; nothing contradicts the reference list.', evd);
+    return result(d, 'pass', count ? 'References exist, are cited and are listed once.' : 'No reference list found to check.', evd);
   },
   'I-10': (d, ev) => {
-    const x = ev.data || { type: 'none', tableMismatches: [] };
+    const x = ev.data || { type: 'none' };
+    const code = ev.code || { used: false, available: false };
     const label = { repository: 'deposited in a repository', si: 'provided in the Supporting Information', request: '"available on request" only', other: 'present but unclear', none: 'missing' }[x.type];
     const evd = [`Data availability statement: ${label}${x.statement ? ` — "${x.statement}"` : ''}`,
-      `${x.tablesCompared} percentage value(s) quoted with a table reference were cross-checked against ${x.tables} table(s)`,
-      ...x.tableMismatches.map(m => `Table ${m.table}: ${m.value} in the text is not in the table — "${m.sentence}"`)];
-    const mism = x.tableMismatches.length;
+      `Supporting Information: ${x.hasSI ? 'present' : 'not found in the MSC'}`,
+      code.used ? `Code / software used ("${code.mention}"): ${code.available ? `availability stated${code.statement ? ` — "${code.statement}"` : ''}` : 'no code availability statement'}` : 'No custom code or software described'];
     if (x.type === 'none' && !x.hasSI) return result(d, 'fail', 'No data availability statement and no Supporting Information.', evd, { remediation: 'Add a Data Availability statement that names the repository or the SI file holding the data.' });
-    if (mism >= 2) return result(d, 'fail', `${mism} values in the text do not match the tables.`, evd, { remediation: 'Make the values quoted in the text identical to those in the tables and SI.' });
-    if (x.type === 'none' || x.type === 'request' || mism) return result(d, 'flag', mism ? `A value in the text does not match the table it cites.` : x.type === 'request' ? '"Available on request" does not meet the data policy.' : 'No data availability statement (data presumably in the SI).', evd, { remediation: 'State where the data are deposited (repository or SI) and align the numbers in the text with the tables.' });
-    return result(d, 'pass', `Data ${label}; ${x.tablesCompared ? 'quoted values match the tables' : 'no table values quoted in the text'}.`, evd);
+    if (x.type === 'none' || x.type === 'request' || (code.used && !code.available)) {
+      const why = x.type === 'request' ? '"Available on request" does not meet the data policy.' : x.type === 'none' ? 'No data availability statement (data presumably in the SI).' : 'Custom code is used but its availability is not stated.';
+      return result(d, 'flag', why, evd, { remediation: 'State where the data and any custom code are deposited (repository, code archive or SI).' });
+    }
+    return result(d, 'pass', `Data ${label}${x.hasSI ? '; SI present' : ''}${code.used ? '; code availability stated' : ''}.`, evd);
   },
   'I-11': (d, ev) => {
     const a = ev.ai || { chatbot: [], tortured: [], styleRate: 0, aiScore: 0 };
@@ -506,12 +607,12 @@ const EVALUATORS = {
     const evd = [a.chatbot.length ? `Chatbot artefacts: ${a.chatbot.map(p => `"${p}"`).join(', ')}` : 'No leftover chatbot text',
       a.tortured.length ? `Tortured phrases: ${a.tortured.map(t => `"${t.phrase}" (for "${t.expected}")`).join(', ')}` : 'No tortured phrases',
       `AI-text indicator ${a.aiScore}/100 (${a.styleRate} AI-style terms per 1,000 words${top ? `: ${top}` : ''})`,
-      `AI-use disclosure: ${a.disclosed ? 'present' : 'none found'}`];
+      a.disclosure ? `Structured AI-use disclosure recorded as evidence: "${a.disclosure}"` : `AI-use disclosure: ${a.disclosed ? 'present' : 'none found in the MSC (collected in the submission form)'}`];
     if (a.chatbot.length || a.tortured.length >= 3) return result(d, 'fail', a.chatbot.length ? 'Leftover chatbot text found in the manuscript.' : `${a.tortured.length} tortured phrases found.`, evd, { remediation: 'Remove the generated text, use standard terminology and disclose any AI assistance.' });
     if (a.tortured.length || (a.aiScore >= 60 && !a.disclosed)) return result(d, 'flag', a.tortured.length ? `Tortured phrase(s) found: ${a.tortured.map(t => t.phrase).join(', ')}.` : `High AI-text indicator (${a.aiScore}/100) without an AI-use disclosure.`, evd, { remediation: 'Use the standard scientific terms and add an AI-use disclosure if AI tools were used.' });
-    return result(d, 'pass', `No chatbot text or tortured phrases; AI-text indicator ${a.aiScore}/100.`, evd);
+    return result(d, 'pass', `No chatbot text or tortured phrases; AI-text indicator ${a.aiScore}/100${a.disclosed ? '; AI use disclosed' : ''}.`, evd);
   },
-  'I-12': (d, ev) => {
+  'I-12': (d, ev, env = {}) => {
     const id = ev.identity || { emails: [], affiliations: [], orcids: [] };
     const invalid = id.orcids.filter(o => !o.valid);
     const free = id.emails.filter(e => L.FREE_MAIL.includes(domainOf(e)));
@@ -521,7 +622,8 @@ const EVALUATORS = {
       id.orcids.length ? `ORCID iD(s): ${id.orcids.map(o => `${o.id} ${o.valid ? '✓ checksum valid' : '✗ invalid checksum'}`).join('; ')} (name lookup via ORCID API simulated)` : 'No ORCID iD in the MSC (collected in the submission form)',
       `${id.affiliations.length} affiliation(s) detected${id.affiliations.length ? `: ${id.affiliations.slice(0, 3).map(a => clip(a, 70)).join(' | ')}` : ''}`,
       ...checks.map(c => `${c.e}: ${c.m.ok ? `matches affiliation (${c.m.via})` : 'domain not linked to any listed institution'}`),
-      ...free.map(e => `${e}: free-mail address — identity cannot be tied to an institution`)];
+      ...free.map(e => `${e}: free-mail address — identity cannot be tied to an institution`),
+      ...staffIdentity(env)];
     if (invalid.length) return result(d, 'fail', `${invalid.length} ORCID iD(s) fail checksum validation.`, evd, { remediation: 'Copy each ORCID iD exactly from orcid.org.' });
     if (!id.emails.length) return result(d, 'flag', id.affiliations.length ? 'No author e-mail in the MSC to tie the authors to their stated institutions.' : 'No author e-mail or affiliation found to verify identity.', evd, { remediation: 'Add the corresponding author\'s institutional e-mail address and full affiliations.' });
     if (free.length || unmatched.length) return result(d, 'flag', free.length ? `Corresponding identity uses free-mail (${free.map(domainOf).join(', ')}).` : `${unmatched.length} e-mail domain(s) do not match the stated affiliations.`, evd, { remediation: 'Use an institutional e-mail address that matches the affiliation, and register ORCID iDs.' });
@@ -545,9 +647,16 @@ const EVALUATORS = {
         if (p && q && p.last === q.last && levenshtein(p.full, q.full) <= 2 && !findings.some(f => f.includes(x.email))) findings.push(`Near-duplicate account: "${x.name}" <${x.email}> resembles the corresponding author "${corr}" <${id.correspondingEmail}>`);
       });
     }
-    const evd = [`${id.authors.length} author(s) compared with ${accounts.length} platform account(s) (authors, reviewers, editors)`, ...findings.slice(0, 6)];
-    if (findings.length) return result(d, 'flag', `${findings.length} duplicate or suspicious account signal(s).`, evd, { remediation: 'Merge duplicate accounts and list each author once.' });
-    return result(d, 'pass', 'No duplicate or suspicious accounts.', evd);
+    id.authors.forEach(a => {
+      const p = personName(a);
+      accounts.filter(x => x.role !== 'Author').forEach(x => {
+        const q = personName(x.name);
+        if (p && q && p.last === q.last && !samePerson(a, x.name) && levenshtein(p.full, q.full) <= 2 && !findings.some(f => f.includes(x.name))) findings.push(`Possible duplicate person record: author "${a}" and ${x.role.toLowerCase()} account "${x.name}"`);
+      });
+    });
+    const evd = [`${id.authors.length} author(s) compared with ${accounts.length} platform account(s) (authors, reviewers, editors) for duplicate people records`, ...findings.slice(0, 6)];
+    if (findings.length) return result(d, 'flag', `${findings.length} duplicate or suspicious people record signal(s).`, evd, { remediation: 'Merge duplicate accounts and list each author once.' });
+    return result(d, 'pass', 'No duplicate or suspicious people records.', evd);
   },
   'I-14': (d, ev, env) => {
     const affText = fold((ev.identity || {}).affiliations.join(' ; '));
@@ -559,8 +668,8 @@ const EVALUATORS = {
     const evd = [`Author affiliations compared with ${env.editor ? '1 editor' : 'no editor'} and ${(env.reviewers || []).length} ${env.reviewerMode === 'assigned' ? 'assigned' : 'candidate'} reviewer(s)`,
       ...hits.map(h => `${h.role} ${h.name} — ${h.affiliation} — appears in the author affiliations`),
       env.reviewerMode !== 'assigned' ? 'Re-screened when a reviewer is assigned' : null];
-    if (blocking.length) return result(d, 'fail', `${blocking.map(b => b.name).join(', ')} share${blocking.length === 1 ? 's' : ''} an affiliation with the authors.`, evd, { remediation: 'Reassign the MSC to an editor / reviewer without a shared affiliation.' });
-    return result(d, 'pass', hits.length ? `No conflict for the assigned editor/reviewer; ${hits.map(h => h.name).join(', ')} share an affiliation and will not be assigned.` : 'No shared affiliation with the editor or reviewers.', evd);
+    if (blocking.length) return result(d, 'fail', `${blocking.map(b => b.name).join(', ')} share${blocking.length === 1 ? 's' : ''} an affiliation with the authors and ${blocking.length === 1 ? 'is' : 'are'} ineligible.`, evd, { remediation: 'Reassign the MSC to an editor / reviewer without a shared affiliation.' });
+    return result(d, 'pass', hits.length ? `No conflict for the assigned editor/reviewer; ${hits.length} candidate(s) sharing an affiliation are ineligible for assignment.` : 'No shared affiliation with the editor or reviewers.', evd);
   },
   'I-15': (d, ev, env) => {
     const refs = (ev.references || {}).authorsText || [];
@@ -578,8 +687,8 @@ const EVALUATORS = {
     const blocking = hits.filter(h => h.p.counts);
     const evd = [`Co-author sets from ${refs.length} references compared with ${people.length} editor/reviewer name(s)`, ...hits.map(h => h.text), 'Name-based match; confirm with ORCID / OpenAlex author IDs'];
     if (blocking.some(h => h.hard)) return result(d, 'fail', 'An editor or reviewer is an author of this MSC.', evd, { remediation: 'Reassign the MSC.' });
-    if (blocking.length) return result(d, 'flag', `Possible recent co-authorship with ${blocking.map(h => h.p.name).join(', ')}.`, evd, { remediation: 'Confirm the co-authorship date; reassign if it is within the conflict window.' });
-    return result(d, 'pass', hits.length ? `No co-authorship with the assigned editor/reviewer; ${hits.length} candidate(s) to exclude.` : 'No co-authorship found between authors and the editor or reviewers.', evd);
+    if (blocking.length) return result(d, 'flag', `Possible recent co-authorship with ${blocking.map(h => h.p.name).join(', ')} (deprioritise).`, evd, { remediation: 'Confirm the co-authorship date; reassign if it is within the conflict window.' });
+    return result(d, 'pass', hits.length ? `No co-authorship with the assigned editor/reviewer; ${hits.length} candidate(s) deprioritised.` : 'No co-authorship found between authors and the editor or reviewers.', evd);
   },
   'I-16': (d, ev, env) => {
     const opposed = (ev.opposedReviewers || []).concat(env.opposed || []);
@@ -598,7 +707,7 @@ const EVALUATORS = {
       `${(env.reviewers || []).length} ${assigned ? 'assigned' : 'candidate'} reviewer(s) checked for opposition and declared conflicts`,
       ...conflicts.map(c => `${c.r.name}: ${c.why}`)];
     if (assigned && conflicts.length) return result(d, 'fail', `${conflicts[0].r.name} is assigned but ${conflicts[0].why}.`, evd, { remediation: 'Withdraw the invitation and assign another reviewer.' });
-    return result(d, 'pass', conflicts.length ? `${conflicts.length} candidate reviewer(s) excluded from assignment (${conflicts.map(c => c.r.name).join(', ')}).` : 'No opposed or conflicted reviewer is assigned.', evd);
+    return result(d, 'pass', conflicts.length ? `${conflicts.length} candidate reviewer(s) ineligible for assignment.` : 'No opposed or conflicted reviewer is assigned.', evd);
   },
   'I-17': (d, ev) => {
     const id = ev.identity || { authors: [], affiliations: [] };
@@ -610,7 +719,7 @@ const EVALUATORS = {
       if (hit) hits.push(`${clip(hit, 70)} ≈ ${s.name} (${s.list})`);
     });
     const evd = [`Screened ${id.authors.length} author(s), ${id.affiliations.length} institution(s) and ${(ev.funders || []).length} funder(s)${(ev.funders || []).length ? ` (${ev.funders.slice(0, 3).map(f => clip(f, 50)).join('; ')})` : ''}`,
-      ...hits, 'Demo restricted-party list stands in for OFAC SDN / EU / UN / UK / BIS feeds; matches are routed to compliance for resolution'];
+      ...hits, 'Demo restricted-party list stands in for OFAC SDN / EU / UN / UK / BIS feeds; matches are routed to compliance for resolution', 'Re-screened automatically whenever the MSC is re-validated or a list is updated'];
     if (hits.length) return result(d, 'fail', `${hits.length} possible restricted-party match(es); route to compliance.`, evd, { remediation: 'Compliance must resolve the match before the MSC can proceed.' });
     return result(d, 'pass', 'No authors, institutions or funders match the sanctions lists.', evd);
   },
@@ -669,7 +778,7 @@ const EVALUATORS = {
       });
     }
     const evd = [author ? `Author upload logged from IP ${author.ip}, device ${String(author.device).slice(0, 8)}…` : 'No author telemetry logged for this MSC',
-      revs.length ? `${revs.length} reviewer session(s) logged` : 'No reviewer activity logged yet', ...hits];
+      revs.length ? `${revs.length} reviewer session(s) logged` : 'No reviewer activity logged yet', ...hits, 'Device and IP are also matched against the known paper-mill watch-list in the Integrity Office pre-screen (results PIO-only)'];
     if (hits.length) return result(d, 'flag', hits.length === 1 ? hits[0].replace(/ \(.*\)$/, '') + '.' : `${hits.length} reviewer sessions share the author's IP or device.`, evd, { remediation: 'Confirm the reviewer is independent of the authors before relying on the review.' });
     return result(d, 'pass', revs.length ? 'Author and reviewer used different IP addresses and devices.' : 'No shared IP or device (no reviewer activity yet).', evd);
   },
@@ -691,6 +800,26 @@ const EVALUATORS = {
       env.ownerSeed ? 'Submission rate: seeded demo account, not evaluated' : `Submission rate: at most ${Math.max(1, burst)} submission(s) in any 24 h from this account (flagged at 5)`, ...hits];
     if (hits.length) return result(d, hard ? 'fail' : 'flag', hits[0] + '.', evd, { remediation: 'Check that the review is substantive and that the submissions are not coordinated.' });
     return result(d, 'pass', 'Review timing and submission rate are plausible.', evd);
+  },
+  'I-22': (d, ev) => {
+    const x = ev.data || {};
+    const mism = x.tableMismatches || [];
+    const imp = x.impossible || [];
+    const evd = [`${x.tablesCompared || 0} percentage value(s) quoted with a table reference were cross-checked against ${x.tables || 0} table(s)`,
+      ...mism.map(m => `Table ${m.table}: ${m.value} in the text is not in the table — "${m.sentence}"`),
+      imp.length ? `Impossible values: ${imp.map(i => `${i.quantity} of ${i.value} — "${i.sentence}"`).join('; ')}` : 'No yield, conversion, purity or efficiency above 100%',
+      'Statistical consistency tests (statcheck / GRIM) run in production'];
+    if (mism.length >= 2 || imp.length) return result(d, 'fail', imp.length ? `${imp.length} reported value(s) exceed 100%.` : `${mism.length} values in the text do not match the tables.`, evd, { remediation: 'Make the values quoted in the text identical to those in the tables and SI, and correct impossible values.' });
+    if (mism.length) return result(d, 'flag', 'A value in the text does not match the table it cites.', evd, { remediation: 'Align the numbers in the text with the tables and SI.' });
+    return result(d, 'pass', x.tablesCompared ? 'Quoted values match the tables; no impossible values.' : 'No table values quoted in the text; no impossible values.', evd);
+  },
+  'I-23': (d, ev, env) => {
+    const ring = env.reciprocal || [];
+    const assigned = env.reviewerMode === 'assigned';
+    const evd = [assigned ? `Assigned reviewer compared with the authors and reviewers of ${env.platformMscs || 0} platform submission(s)` : 'Checked when a reviewer is assigned (no reviewer assigned yet)',
+      ...ring.map(r => r.text)];
+    if (assigned && ring.length) return result(d, ring.length >= 2 ? 'fail' : 'flag', `Reciprocal reviewing: ${ring[0].text}.`, evd, { remediation: 'Assign an independent reviewer and refer the pattern to the Integrity Office.' });
+    return result(d, 'pass', assigned ? 'No reciprocal reviewing between the authors and the assigned reviewer.' : 'No reviewer assigned yet; review-ring check pending.', evd);
   }
 };
 
@@ -724,10 +853,10 @@ function evaluateClauses(ev, env = {}) {
     const rs = results.filter(r => r.clause === key);
     const max = rs.reduce((s, r) => s + r.maxPenalty, 0);
     const lost = rs.reduce((s, r) => s + r.penalty, 0);
-    return { clause: key, code: CODES[key], label: AREAS[key], ids: rs.map(r => r.id), score: round1(10 * (1 - lost / max)), deduction: Math.round(lost * 100) / 100, status: rs.some(r => r.status === 'fail') ? 'fail' : rs.some(r => r.status === 'flag') ? 'flag' : 'pass' };
+    return { clause: key, code: CODES[key], label: AREAS[key], useCase: AREA_USE_CASES[key], ids: rs.map(r => r.id), score: round1(10 * (1 - lost / max)), deduction: Math.round(lost * 100) / 100, status: rs.some(r => r.status === 'fail') ? 'fail' : rs.some(r => r.status === 'flag') ? 'flag' : 'pass' };
   });
   return {
-    score, passed: score > PASS_THRESHOLD, passThreshold: PASS_THRESHOLD, deductions: Math.round(deductions * 100) / 100, caps, counts, results, areas,
+    clauseSet: CLAUSE_SET_VERSION, clauseCount: CLAUSES.length, score, passed: score > PASS_THRESHOLD, passThreshold: PASS_THRESHOLD, deductions: Math.round(deductions * 100) / 100, caps, counts, results, areas,
     context: {
       stage: env.stage || 'upload',
       editor: env.editor ? `${env.editor.name}${env.editorMode === 'assigned' ? '' : ' (proposed)'}` : null,
@@ -738,4 +867,21 @@ function evaluateClauses(ev, env = {}) {
   };
 }
 
-module.exports = { CLAUSES, AREAS, CODES, SEVERITY_POINTS, PASS_THRESHOLD, extractEvidence, evaluateClauses, imageHashes: ev => (ev && ev.images || []).map(i => i.hash), samePerson, institutionsOf };
+// UC-30 (author blinding): clauses whose evidence concerns editors, reviewers or
+// the review process. Authors see the outcome but not who or how.
+const AUTHOR_BLIND = new Set(['I-14', 'I-15', 'I-16', 'I-19', 'I-20', 'I-21', 'I-23']);
+const STAFF_RE = /\b(reviewer|editor)\b/i;
+
+/** A validation result as the Author may see it: no editor / reviewer identity or review-process detail. */
+function forAuthor(v) {
+  if (!v || !Array.isArray(v.results)) return v;
+  const results = v.results.map(r => {
+    if (AUTHOR_BLIND.has(r.id)) {
+      return { ...r, blinded: true, finding: r.status === 'pass' ? 'Screened: no concern for this submission.' : 'Screened: the editorial office will follow this up.', evidence: ['Details concern the peer review process and are not shown to authors (author blinding).'] };
+    }
+    return { ...r, evidence: (r.evidence || []).filter(e => !STAFF_RE.test(e) || /suggested reviewer/i.test(e)) };
+  });
+  return { ...v, results, context: { stage: (v.context || {}).stage || 'upload' } };
+}
+
+module.exports = { forAuthor, AUTHOR_BLIND, CLAUSE_SET_VERSION, AREA_USE_CASES, upgradeEvidence, CLAUSES, AREAS, CODES, SEVERITY_POINTS, PASS_THRESHOLD, extractEvidence, evaluateClauses, imageHashes: ev => (ev && ev.images || []).map(i => i.hash), samePerson, institutionsOf };

@@ -22,6 +22,7 @@ const { analyzeManuscript, parseForPreview } = require('./src/integrity');
 const { buildTemplate } = require('./src/template');
 const { JOURNALS, getJournal } = require('./src/journals');
 const service = require('./src/service');
+const clauses = require('./src/clauses');
 const { buildOutline } = require('./src/outline');
 const assistant = require('./src/assistant');
 const { startAstroChat } = require('./src/astro-chat');
@@ -334,7 +335,8 @@ app.post('/api/author/check', requireRole('Author'), (req, res, next) => {
       attempt: check.attempt,
       revisingMscId: check.revisingMscId,
       fileName: req.file.originalname,
-      report: service.compactReport(report),
+      // UC-30: author blinding — no editor / reviewer detail in the Author's validation view
+      report: { ...service.compactReport(report), validation: clauses.forAuthor(report.validation) },
       screening: check.screening,
       preview: report.html ? buildOutline(report.html, report) : null
     });
@@ -833,6 +835,8 @@ async function init() {
   if (service.migrateFeedbackWorkflow()) store.save();
   // Transfer no longer completes an MSC: earlier transfers move to the new journal (added once)
   if (service.migrateTransfers()) store.save();
+  // MSC validation clause set v2 (consolidated use cases UEP-UC-32 … 40): re-validate stored MSCs once
+  if (service.migrateClauseSet()) store.save();
   // Author approval of journal transfers: one demo proposal awaiting the Author (added once)
   if (service.ensureTransferApprovalDemo()) store.save();
 }

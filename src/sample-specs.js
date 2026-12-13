@@ -8,7 +8,9 @@
  *          also trips the integrity clauses (duplicated figure, chatbot text,
  *          tortured phrases, retracted / predatory references, suggested
  *          reviewer using the author's e-mail, look-alike domain, sanctioned
- *          funder) so every clause type can be demonstrated.
+ *          funder, in-house code without availability, a 112% yield,
+ *          a repeated reference and a malformed DOI) so every clause type
+ *          can be demonstrated.
  */
 
 const refs = n => Array.from({ length: n }, (_, i) => {
@@ -79,8 +81,8 @@ const WEAK = {
     'Kinases are important targets.  Many drugs have been made but more are needed [1]. The the problem is selectivity , wich is difficult to acheive.',
     'Protein kinases regulate a wide range of cellular processes and their dysregulation is associated with cancer and inflammatory diseases. The development of selective kinase inhibitors is complicated by the high structural similarity of the adenosine triphosphate binding site across the kinome. Structure based drug design has enabled the identification of inhibitors that exploit subtle differences in the binding pocket.'
   ],
-  methods: ['Compounds were synthesised using standard proceedures and tested in a kinase assay (see Figure 3). Cell line data were recieved from a collaborator.',
-    'Hits were ranked with counterfeit consciousness and profound learning models; an irregular woodland classifier predicted selectivity.'],
+  methods: ['Compounds were synthesised using standard proceedures and tested in a kinase assay (see Figure 3). Compound 7 was isolated in 112% yield after recrystallisation. Cell line data were recieved from a collaborator.',
+    'Hits were ranked with counterfeit consciousness and profound learning models; an irregular woodland classifier predicted selectivity. Docking scores were rescored with an in-house Python script.'],
   results: [
     'The results are shown in Table 1 and Figure 1. Compound 7 was the most potent with good selectivity and potency in the in vitro assay (',
     { figure: { n: 1, caption: 'Dose-response curves for compounds 1-8.', values: [10, 30, 55, 72, 85, 90], kind: 'line' } },
@@ -108,7 +110,9 @@ const WEAK = {
     'Doe, A. Selectivity of drugs. Nature 2018, 550, 100-105.',
     'Lee, B. Docking studies. J. Chem. Inf. Model. 2019, 59, 200-210.',
     'Wang, Q. Ultrasensitive kinase profiling by quantum dot FRET. Anal. Chem. 2019, 91, 100-108. DOI: 10.5555/retracted.2019.0042',
-    'Kumar, S. Kinase scaffolds revisited. International Journal of Advanced Chemical Research Letters 2021, 3, 1-9.'
+    'Kumar, S. Kinase scaffolds revisited. International Journal of Advanced Chemical Research Letters 2021, 3, 1-9.',
+    'Smith, J. Kinase inhibitors. J. Med. Chem. 2015, 58, 1-10.',
+    'Patel, V. Covalent kinase probes. ACS Chem. Biol. 2020, 15, 300-309. DOI: 2020/acscb.kin77'
   ]
 };
 

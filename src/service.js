@@ -168,11 +168,13 @@ function corpusFor(excludeMscId) {
       seed: !!m.seed,
       contentHash: m.contentHash,
       source: `Prior submission ${m.id}: "${m.title}"`,
+      journalId: m.journalId,
+      active: m.reviewStatus !== 'Complete',
       text: m.seed ? `${m.title}. ${m.abstract || ''}` : getContent(m).text
     }));
 }
 
-// ---------- MSC validation on the integrity clauses I-01 … I-21 ----------
+// ---------- MSC validation on the integrity clauses I-01 … I-23 ----------
 
 /** Image hashes of other (non-demo) submissions, for the figure-reuse check (I-04). */
 function imageIndexFor(excludeMscId) {
@@ -202,10 +204,28 @@ function accountsFor(excludeMscId) {
 }
 
 /**
- * Workflow context for the participant clauses (I-13 … I-21). Before a
+ * Workflow context for the participant clauses (I-12 … I-23). Before a
  * reviewer is assigned, conflicts are screened against the journal's
  * candidate reviewers and the editor who would handle the MSC.
  */
+/**
+ * I-23 (UC-32): review rings. The assigned reviewer authored another platform
+ * submission that is (or was) reviewed by one of this MSC's authors.
+ */
+function reciprocalReviews(msc, reviewer) {
+  const db = store.get();
+  const authors = ((msc.integrity && msc.integrity.evidence && msc.integrity.evidence.identity) || {}).authors || msc.authors || [];
+  const out = [];
+  db.mscs.filter(o => o.id !== msc.id && o.assignedReviewer).forEach(o => {
+    const oAuthors = ((o.integrity && o.integrity.evidence && o.integrity.evidence.identity) || {}).authors || o.authors || [];
+    if (!oAuthors.some(a => clauses.samePerson(a, reviewer.name))) return;
+    const back = db.reviewers.find(r => r.id === o.assignedReviewer);
+    const author = back && authors.find(a => clauses.samePerson(a, back.name));
+    if (author) out.push({ mscId: o.id, text: `reviewer ${reviewer.name} is an author of ${o.id}, which is reviewed by ${author}, an author of this MSC` });
+  });
+  return out;
+}
+
 function screeningEnv({ msc, journalId, owner, telemetry }) {
   const db = store.get();
   const jid = msc ? msc.journalId : journalId;
@@ -218,6 +238,9 @@ function screeningEnv({ msc, journalId, owner, telemetry }) {
   const ownerSubmissions = ownerSeed ? [] : db.mscs.filter(m => m.owner === own && !m.seed).map(m => m.submittedAt).concat(msc ? [] : [new Date().toISOString()]);
   const done = msc && msc.reviewStatus === 'Complete' && msc.completedAt && msc.reviewStartAt && msc.reviewStartAt !== msc.completedAt;
   return {
+    journalId: jid,
+    reciprocal: assigned ? reciprocalReviews(msc, assigned) : [],
+    platformMscs: db.mscs.length,
     stage: !msc ? 'upload' : assigned ? (msc.reviewStatus === 'Complete' ? 'review complete' : 'reviewer assigned') : 'awaiting reviewer',
     editor,
     editorMode: msc && msc.assignedEditor ? 'assigned' : 'proposed',
@@ -247,6 +270,46 @@ function liveValidation(m) {
   const value = clauses.evaluateClauses(ev, screeningEnv({ msc: m }));
   validationCache.set(m.id, { key, value });
   return value;
+}
+
+function validationSummary(v, journalId) {
+  const j = getJournal(journalId);
+  const name = j ? j.shortName : journalId;
+  const open = v.results.filter(r => r.status !== 'pass').length;
+  return v.passed
+    ? `PASS — MSC validation score ${v.score}/10 for ${name} on the ${v.clauseCount} integrity clauses (I-01 to I-${String(v.clauseCount).padStart(2, '0')}). ${open ? `${open} clause(s) flagged for attention, but the MSC may proceed to submission.` : 'All clauses passed.'}`
+    : `FAIL — MSC validation score ${v.score}/10 for ${name}. ${v.counts.fail} clause(s) failed and ${v.counts.flag} flagged: address them and re-submit the MSC.`;
+}
+
+/**
+ * Clause set v2 (UEP-UC-32 … 40): upgrades stored evidence from the saved MSC
+ * text and re-runs the upload-stage validation on every MSC and author check,
+ * so stored scores reflect the revised parameters. Runs once per record.
+ */
+function migrateClauseSet() {
+  const db = store.get();
+  let changed = 0;
+  const redo = (rep, text, env, journalId) => {
+    if (!rep || !rep.evidence || rep.evidence.clauseSet === clauses.CLAUSE_SET_VERSION) return false;
+    if (rep.previousScore === undefined) rep.previousScore = { score: rep.score, passed: rep.passed, clauseSet: rep.evidence.clauseSet || 1 };
+    rep.evidence = clauses.upgradeEvidence(rep.evidence, text);
+    const v = clauses.evaluateClauses(rep.evidence, env);
+    Object.assign(rep, { validation: v, score: v.score, passed: v.passed, caps: v.caps, summary: validationSummary(v, journalId) });
+    return true;
+  };
+  db.mscs.forEach(m => {
+    if (redo(m.integrity, getContent(m).text, screeningEnv({ journalId: m.journalId, owner: m.owner }), m.journalId)) { validationCache.delete(m.id); changed++; }
+  });
+  // Integrity tool configuration (IA-03): new clauses join their provider
+  if (db.pio && Array.isArray(db.pio.tools)) {
+    const add = (toolId, id) => { const t = db.pio.tools.find(x => x.id === toolId); if (t && !t.clauses.includes(id)) { t.clauses.push(id); changed++; } };
+    add('image-data', 'I-22');
+    add('stm-hub', 'I-23');
+  }
+  (db.checks || []).forEach(c => {
+    if (c.report && redo(c.report, c.report.text || '', screeningEnv({ journalId: c.journalId, owner: c.owner }), c.journalId)) changed++;
+  });
+  return changed;
 }
 
 /** The MSC's integrity report with the live clause results (evidence stripped). */
@@ -838,6 +901,6 @@ function authorView(m) {
 module.exports = {
   reviewerEmail, invitationStatus, inviteReviewer, findInvitation, respondInvitation, latestInvitationEmail,
   DECISIONS, PUBLISHING_EDITORS, publishingEditors, peName, canReview,
-  compactReport, corpusFor, imageIndexFor, screeningEnv, liveValidation, integrityView, recordReviewerTelemetry, reviewerConflicts, pickEditor, suggestReviewers, createMsc, reviseMsc,
+  compactReport, corpusFor, imageIndexFor, screeningEnv, liveValidation, migrateClauseSet, validationSummary, integrityView, recordReviewerTelemetry, reviewerConflicts, pickEditor, suggestReviewers, createMsc, reviseMsc,
   dashboardRow, reviewPayload, authorView, feedbackRounds, mscHistory, transferStage, transferMsc, proposeTransfer, respondTransfer, rejectOnScreening, ensureTransferApprovalDemo, transferRequestView, migrateTransfers, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
 };

@@ -87,7 +87,7 @@
       pane.innerHTML = `<h2>Data feed to Snowflake (NERDS)</h2>
         <p class="muted small">Integrity tool results are made available to downstream consumers (IA-03). Each row is one clause result for one MSC, with the tool, its visibility, the MSC score, the PIO state and the decision.</p>
         <div class="row"><a class="btn" href="/api/pio/export/nerds?format=csv">⬇ Download CSV</a><a class="btn secondary" href="/api/pio/export/nerds?format=json">⬇ Download JSON</a></div>
-        <div class="muted small" style="margin-top:8px">${data.mscs.length} MSCs × 21 clauses. In production this is a scheduled load into Snowflake (NERDS); here it is a download.</div>`;
+        <div class="muted small" style="margin-top:8px">${data.mscs.length} MSCs × 23 clauses. In production this is a scheduled load into Snowflake (NERDS); here it is a download.</div>`;
     }
     wireOpen(pane);
   }
