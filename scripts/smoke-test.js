@@ -47,6 +47,22 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual((await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Author' })).status, 200);
     step('Admin/Admin login (Author) and bad credentials rejected');
 
+    // Documentation tab (every role): use cases, diagrams, release notes
+    const docPage = await call('GET', '/documentation');
+    assert.strictEqual(docPage.status, 200);
+    const ucs = await call('GET', '/api/docs/requirements');
+    assert.strictEqual(ucs.body.rows.length, 126, '126 consolidated use cases');
+    assert.strictEqual(ucs.body.modules.length, 8);
+    for (const d of ['swimlane', 'process-flow']) {
+      const svg = await call('GET', `/api/docs/diagram/${d}`);
+      assert.strictEqual(svg.status, 200);
+      assert.ok(Buffer.from(svg.body).toString('utf8', 0, 200).includes('<svg'), `${d} is an SVG`);
+    }
+    assert.strictEqual((await call('GET', '/api/docs/diagram/nope')).status, 404);
+    const relNotes = await call('GET', '/api/docs/release-notes');
+    assert.ok(relNotes.body.entries.length >= 40 && relNotes.body.entries.every(e => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && ['Major', 'Minor', 'Patch'].includes(e.magnitude) && e.change));
+    step(`Documentation: ${ucs.body.rows.length} use cases, swimlane + process flow diagrams, ${relNotes.body.entries.length} release notes`);
+
     // template
     const tpl = await call('GET', '/api/template/JACS');
     assert.strictEqual(tpl.status, 200);

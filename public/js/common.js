@@ -226,6 +226,8 @@ const UEP = (() => {
         + (me.role === 'Reviewer' ? `<a href="/outline" class="${active === 'outline' ? 'active' : ''}" title="Your private review notes">Outline Tool</a>` : '')
         // Editorial Team: directory of editors and their MSCs. Editors only, never shown to Author or Reviewer.
         + (me.role === 'Editor' ? `<a href="/editors" class="${active === 'editors' ? 'active' : ''}" title="All editors, their assigned MSCs and decisions">Editorial Team</a>` : '');
+    // Documentation: requirements and release notes, the far-right tab for every role.
+    const docsNav = `<a href="/documentation" class="docs-link ${active === 'documentation' ? 'active' : ''}" title="Requirements (use cases, flows) and release notes">Documentation</a>`;
     bar.innerHTML = `
       <div class="utility">
         <span class="site active">Unified Editorial Platform</span>
@@ -240,7 +242,7 @@ const UEP = (() => {
         <div class="logo"><span class="name">Unified Editorial Platform</span><span class="tagline">ACS Publications · Editorial Office</span></div>
         <span class="role">${esc(me.role === 'PIO' ? 'Publishing Integrity Office' : me.role)} view</span>
         <span class="spacer"></span>
-        <nav>${nav}</nav>
+        <nav>${nav}${docsNav}</nav>
       </div>`;
     document.getElementById('logoutBtn').onclick = async () => {
       stopTracking();
