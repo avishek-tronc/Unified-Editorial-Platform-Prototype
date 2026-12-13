@@ -460,8 +460,11 @@
     }
   }
 
-  function decisionPill(d) {
+  function decisionPill(d, s) {
+    if (!d && s && s.transferRejected) return UEP.decisionBadge('Transfer-Rejected', '', { title: 'You rejected the transfer to another journal: end of the cycle for this MSC' });
+    if (!d && s && s.transferPending) return '<span class="pill amber" title="Approve or reject the proposed transfer in Notifications">⏳ Transfer awaiting you</span>';
     if (!d) return '<span class="muted">—</span>';
+    if (d.screeningReject) return UEP.decisionBadge('Reject', '', { title: 'Rejected by the Editor on the MSC validation and integrity check (final decision)' });
     const extra = d.type === 'Revise' ? ` (${d.revisionType})` : d.type === 'Transfer' ? ` → ${d.alternateJournalId}` : d.type === 'Assign to PE' && d.publishingEditor ? ` → ${d.publishingEditor}` : '';
     return UEP.decisionBadge(d.type, extra, d.publisherReject ? { label: 'Reject (Publisher)' } : {});
   }
@@ -477,12 +480,12 @@
       ${subs.map(s => `<tr>
         <td><b>${esc(s.id)}</b></td>
         <td class="title-cell">${esc(s.title)}</td>
-        <td>${esc(s.journalName)}${s.transfers && s.transfers.length ? `<div class="small" style="color:var(--violet)" title="${esc(s.transfers[s.transfers.length - 1].summary)}">⇄ Transferred from ${esc(s.transfers[0].from)}</div>` : ''}</td>
+        <td>${esc(s.journalName)}${s.transfers && s.transfers.length ? `<div class="small" style="color:var(--violet)" title="${esc(s.transfers[s.transfers.length - 1].summary)}">⇄ Transferred from ${esc(s.transfers[0].from)}</div>` : ''}${s.transferPending ? `<div class="small" style="color:#8a5a00" title="${esc(s.transferPending.summary)}">⏳ Transfer to ${esc(s.transferPending.toAcronym)} proposed · awaiting you</div>` : ''}${s.transferRejected ? `<div class="small" style="color:#5b3f8f">⇄✕ Transfer to ${esc(s.transferRejected.toAcronym)} rejected</div>` : ''}</td>
         <td>${fmtDate(s.submittedAt)}</td>
         <td><span class="pill ${s.integrityPassed ? 'green' : 'red'}">${s.integrityPassed ? 'PASSED' : 'FAILED'}</span> ${s.integrityScore}</td>
         <td>${s.revisions ? `Yes (${s.revisions})` : 'No'}</td>
-        <td>${s.integrityScreening ? '<span class="pill amber" title="The Publishing Integrity Office is screening this MSC before it goes to the editors">Integrity screening</span>' : esc(s.reviewStatus)}</td>
-        <td>${decisionPill(s.decision)}${s.feedbackStatus ? `<div class="muted small">Feedback: ${esc(s.feedbackStatus)}</div>` : ''}</td>
+        <td>${s.integrityScreening ? '<span class="pill amber" title="The Publishing Integrity Office is screening this MSC before it goes to the editors">Integrity screening</span>' : s.reviewStatus === 'Transfer-Rejected' ? '<span class="pill transfer-rejected">⇄✕ Transfer-Rejected</span>' : esc(s.reviewStatus)}</td>
+        <td>${decisionPill(s.decision, s)}${s.feedbackStatus ? `<div class="muted small">Feedback: ${esc(s.feedbackStatus)}</div>` : ''}</td>
         <td style="min-width:260px">${s.reviewerFeedback ? `<div>${esc(s.reviewerFeedback.summary)}</div>
           ${s.reviewerFeedback.general ? `<div class="muted small" style="margin-top:4px">${esc(s.reviewerFeedback.general)}</div>` : ''}
           ${s.reviewerFeedback.comments.map(c => `<div class="small" style="margin-top:4px">“<i>${esc(c.quote)}</i>” — ${esc(c.comment)}</div>`).join('')}` : '<span class="muted">—</span>'}</td>
@@ -491,6 +494,57 @@
       </tbody></table></div>`;
     el.querySelectorAll('[data-revise]').forEach(b => b.addEventListener('click', () => setRevision(subs.find(s => s.id === b.dataset.revise))));
   }
-  document.getElementById('refreshSubs').addEventListener('click', loadSubs);
+  // ---- Notifications: journal transfers proposed by the Editor (approve / reject) ----
+  async function loadNotifs() {
+    const card = document.getElementById('notifCard');
+    let list = [];
+    try { list = await api('/api/author/notifications'); } catch { list = []; }
+    document.getElementById('notifCount').textContent = list.length;
+    card.classList.toggle('hidden', !list.length);
+    const el = document.getElementById('notifs');
+    el.innerHTML = list.map(n => `<div class="notif-item" data-msc="${esc(n.mscId)}">
+      <div>
+        <div><b>⇄ Transfer proposed for ${esc(n.mscId)}</b> <span class="muted small">· ${fmtDate(n.at)}${n.demo ? ' · demo MSC' : ''}</span></div>
+        <div class="small" style="margin:2px 0 6px"><i>${esc(n.title)}</i></div>
+        <div class="small">The Editor${n.by ? ` (${esc(n.by)})` : ''} proposes to transfer your MSC from <b>${esc(n.fromName)}</b> to <b>${esc(n.toName)}</b>.</div>
+        ${n.summary ? `<div class="alert info small" style="margin:6px 0 0">${esc(n.summary)}</div>` : ''}
+        <div class="muted small" style="margin-top:6px">Approve: the MSC moves to ${esc(n.toName)} and continues with its Editors and Reviewers. Reject: the cycle ends for this MSC and its status becomes Transfer-Rejected.</div>
+        <label class="small" for="nc-${esc(n.mscId)}" style="margin-top:6px">Comment to the Editor (optional)</label>
+        <input type="text" id="nc-${esc(n.mscId)}" maxlength="500" placeholder="Optional comment">
+        <div class="alert error small hidden" data-err></div>
+      </div>
+      <div class="notif-actions">
+        <button type="button" class="success" data-approve="1">✓ Approve transfer</button>
+        <button type="button" class="danger-btn" data-approve="0">✕ Reject transfer</button>
+        <div class="alert warn small hidden" data-confirm></div>
+      </div>
+    </div>`).join('');
+    el.querySelectorAll('.notif-item').forEach(item => {
+      const id = item.dataset.msc;
+      const n = list.find(x => x.mscId === id);
+      const confirmBox = item.querySelector('[data-confirm]');
+      item.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', () => {
+        const approve = b.dataset.approve === '1';
+        confirmBox.innerHTML = `${approve ? `Approve the transfer to <b>${esc(n.toName)}</b>?` : 'Reject the transfer? <b>This ends the cycle for the MSC</b> (Transfer-Rejected).'}
+          <div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="small secondary" data-no>Cancel</button><button type="button" class="small ${approve ? 'success' : 'danger-btn'}" data-yes>Yes</button></div>`;
+        confirmBox.classList.remove('hidden');
+        confirmBox.querySelector('[data-no]').addEventListener('click', () => confirmBox.classList.add('hidden'));
+        confirmBox.querySelector('[data-yes]').addEventListener('click', async ev => {
+          ev.target.disabled = true;
+          try {
+            await api(`/api/author/mscs/${encodeURIComponent(id)}/transfer-response`, { method: 'POST', body: { approve, comment: document.getElementById(`nc-${id}`).value } });
+            toast(approve ? `✓ Transfer approved: ${id} moves to ${n.toName}` : `✕ Transfer rejected: ${id} is closed (Transfer-Rejected)`, 4500);
+            loadNotifs(); loadSubs();
+          } catch (ex) {
+            const e = item.querySelector('[data-err]'); e.textContent = ex.message; e.classList.remove('hidden');
+            ev.target.disabled = false;
+          }
+        });
+      }));
+    });
+  }
+
+  document.getElementById('refreshSubs').addEventListener('click', () => { loadSubs(); loadNotifs(); });
   loadSubs();
+  loadNotifs();
 })();

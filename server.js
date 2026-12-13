@@ -389,6 +389,30 @@ app.get('/api/author/submissions', requireRole('Author'), (req, res) => {
     .map(service.authorView));
 });
 
+// Transfer proposals awaiting the Author. In this single-author prototype the
+// Author account also answers for the seeded demo MSCs (owner 'seed').
+const authorOwns = (req, m) => m.owner === req.session.user.username || m.owner === 'seed';
+
+app.get('/api/author/notifications', requireRole('Author'), (req, res) => {
+  const db = store.get();
+  res.json(db.mscs.filter(m => m.pendingTransfer && authorOwns(req, m))
+    .sort((a, b) => new Date(b.pendingTransfer.at) - new Date(a.pendingTransfer.at))
+    .map(m => ({ kind: 'transfer', mscId: m.id, title: m.title, authorName: m.authorName, demo: m.owner === 'seed', ...service.transferRequestView(m.pendingTransfer) })));
+});
+
+app.post('/api/author/mscs/:id/transfer-response', requireRole('Author'), (req, res) => {
+  const msc = store.get().mscs.find(m => m.id === req.params.id && authorOwns(req, m));
+  if (!msc) return res.status(404).json({ error: 'MSC not found' });
+  if (!msc.pendingTransfer) return res.status(409).json({ error: 'There is no transfer awaiting your response for this MSC.' });
+  const { approve, comment } = req.body || {};
+  if (typeof approve !== 'boolean') return res.status(400).json({ error: 'Approve or reject the transfer.' });
+  const out = service.respondTransfer(msc, { approve, comment, by: req.session.user.displayName });
+  store.save();
+  usage.audit(req, approve ? 'msc.transfer.approved' : 'msc.transfer.rejected', { mscId: msc.id, from: out.from, to: out.to });
+  if (approve) usage.audit(req, 'msc.transferred', { mscId: msc.id, from: out.from, to: out.to, stage: out.stage });
+  res.json({ ok: true, status: out.status, msc: service.authorView(msc) });
+});
+
 // ---------- editor ----------
 
 // Editors see every MSC; a reviewer sees only the MSCs assigned to them.
@@ -694,6 +718,7 @@ app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
   if (type === 'Transfer') return res.status(400).json({ error: 'Transfer is not a final decision. Use Transfer to another journal (POST /api/editor/mscs/:id/transfer).' });
   if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'The review of this MSC is complete; a decision has already been taken.' });
   if (!service.DECISIONS.includes(type)) return res.status(400).json({ error: 'Choose a final decision: Accept, Reject, Revise or Assign to PE.' });
+  if (msc.pendingTransfer) return res.status(409).json({ error: 'A transfer of this MSC is awaiting the author\u2019s approval. The final decision can be taken once the author has responded.' });
   // IA-05: Restricted Accept — the MSC can't be accepted while the PIO review runs.
   if (['Accept', 'Assign to PE'].includes(type) && pio.restrictedAccept(msc)) {
     return res.status(409).json({ error: 'Accept is restricted on this MSC while the Publishing Integrity Office reviews it. You can keep working with the reviewers, or choose another decision.' });
@@ -732,19 +757,44 @@ app.post('/api/mscs/:id/decision', requireRole('Editor'), (req, res) => {
 
 /**
  * Transfer to another journal (Editor): any stage — before reviewer assignment,
- * during the review or after it. Not a final decision: the MSC keeps its status
- * and moves to the new journal and its editor; the reviewer feedback is kept.
+ * during the review or after it. Not a final decision. The Editor proposes the
+ * transfer and the Author is notified: the MSC moves to the new journal (and
+ * its Editor/Reviewer workflow) only when the Author approves. If the Author
+ * rejects it, the cycle ends and the MSC's status becomes Transfer-Rejected.
  */
 app.post('/api/editor/mscs/:id/transfer', requireRole('Editor'), (req, res) => {
   const msc = findMsc(req, res);
   if (!msc) return;
   if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'The final decision has been taken on this MSC; it can no longer be transferred.' });
+  if (msc.pendingTransfer) return res.status(409).json({ error: 'A transfer of this MSC is already awaiting the author\u2019s approval.' });
   const { journalId, summary } = req.body || {};
   if (!getJournal(journalId) || journalId === msc.journalId) return res.status(400).json({ error: 'Select another journal for the transfer.' });
   if (!String(summary || '').trim()) return res.status(400).json({ error: 'Add a transfer note for the author.' });
-  const t = service.transferMsc(msc, { to: journalId, summary, by: req.session.user.displayName });
+  const t = service.proposeTransfer(msc, { to: journalId, summary, by: req.session.user.displayName });
   store.save();
-  usage.audit(req, 'msc.transferred', { mscId: msc.id, from: t.from, to: t.to, stage: t.stage });
+  usage.audit(req, 'msc.transfer.proposed', { mscId: msc.id, from: t.from, to: t.to, stage: t.stage });
+  usage.audit(req, 'author.notified', { mscId: msc.id, kind: 'transfer', to: t.to });
+  res.json(payloadFor(req, msc));
+});
+
+/**
+ * Final rejection from the Check Fitment modal (Editor): the Editor is not
+ * satisfied with the MSC validation and the integrity check. No reviewer
+ * feedback is needed and the decision is final (the MSC is Complete).
+ */
+const SCREENING_REASONS = ['MSC validation', 'Integrity check', 'Journal fitment'];
+app.post('/api/editor/mscs/:id/reject', requireRole('Editor'), (req, res) => {
+  const msc = findMsc(req, res);
+  if (!msc) return;
+  if (msc.reviewStatus === 'Complete') return res.status(409).json({ error: 'The final decision has been taken on this MSC.' });
+  if (msc.pendingTransfer) return res.status(409).json({ error: 'A transfer of this MSC is awaiting the author\u2019s approval. Wait for the author\u2019s response before rejecting it.' });
+  const { summary, reasons } = req.body || {};
+  const picked = (Array.isArray(reasons) ? reasons : []).filter(r => SCREENING_REASONS.includes(r));
+  if (!picked.some(r => r !== 'Journal fitment')) return res.status(400).json({ error: 'Select what the rejection is based on (MSC validation and/or integrity check).' });
+  if (!String(summary || '').trim()) return res.status(400).json({ error: 'Add a rejection summary for the author.' });
+  const d = service.rejectOnScreening(msc, { summary, reasons: picked, by: req.session.user.displayName });
+  store.save();
+  usage.audit(req, 'review.decision', { mscId: msc.id, decision: 'Reject', stage: 'fitment check', reasons: picked, score: d.basis.score });
   res.json(payloadFor(req, msc));
 });
 
@@ -783,6 +833,8 @@ async function init() {
   if (service.migrateFeedbackWorkflow()) store.save();
   // Transfer no longer completes an MSC: earlier transfers move to the new journal (added once)
   if (service.migrateTransfers()) store.save();
+  // Author approval of journal transfers: one demo proposal awaiting the Author (added once)
+  if (service.ensureTransferApprovalDemo()) store.save();
 }
 
 if (require.main === module) {

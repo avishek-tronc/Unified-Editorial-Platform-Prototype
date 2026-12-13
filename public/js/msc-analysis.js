@@ -28,10 +28,12 @@ const MscAnalysis = (() => {
 
   async function open(msc, opts = {}) {
     lastFocus = document.activeElement;
-    state = { msc, data: null, tab: opts.tab || 'summary', onAddFeedback: opts.onAddFeedback, readOnly: !!opts.readOnly, readOnlyNote: opts.readOnlyNote, transfer: opts.transfer || null, charts: [] };
+    state = { msc, data: null, tab: opts.tab || 'summary', onAddFeedback: opts.onAddFeedback, readOnly: !!opts.readOnly, readOnlyNote: opts.readOnlyNote, transfer: opts.transfer || null, reject: opts.reject || null, charts: [] };
     if (state.tab === 'transfer' && !state.transfer) state.tab = 'summary';
+    if (state.tab === 'reject' && !state.reject) state.tab = 'summary';
     ensureTransferTab();
-    $('anSub').textContent = `${msc.id} · MSC analysis${state.transfer ? ' · Editor' : ''}`;
+    ensureRejectControls();
+    $('anSub').textContent = `${msc.id} · MSC analysis${state.transfer || state.reject ? ' · Editor' : ''}`;
     $('anTitle').textContent = msc.title;
     $('anIntBadge').textContent = ''; $('anFitBadge').textContent = '';
     $('anFoot').textContent = '';
@@ -55,7 +57,7 @@ const MscAnalysis = (() => {
     show(state.tab);
   }
 
-  // Editor-only fourth tab: take the Transfer decision from the analysis context.
+  // Editor-only tab: take the Transfer decision from the analysis context.
   function ensureTransferTab() {
     const bar = document.querySelector('.an-tabs');
     if (!bar) return;
@@ -71,6 +73,37 @@ const MscAnalysis = (() => {
       bar.appendChild(tb);
     }
     tb.classList.toggle('hidden', !state.transfer);
+  }
+
+  // Editor-only: final Reject control (tab + footer button), based on the MSC validation and integrity check.
+  function ensureRejectControls() {
+    const bar = document.querySelector('.an-tabs');
+    if (!bar) return;
+    let tb = bar.querySelector('[data-an="reject"]');
+    if (!tb) {
+      tb = document.createElement('button');
+      tb.setAttribute('role', 'tab');
+      tb.dataset.an = 'reject';
+      tb.className = 'an-reject-tab';
+      tb.innerHTML = '✕ Reject MSC';
+      tb.title = 'Reject the MSC (final decision) when the MSC validation and integrity check are not satisfactory';
+      tb.addEventListener('click', () => show('reject'));
+      bar.appendChild(tb);
+    }
+    tb.classList.toggle('hidden', !state.reject);
+    const foot = $('anDone') && $('anDone').parentElement;
+    let fb = $('anRejectBtn');
+    if (foot && !fb) {
+      fb = document.createElement('button');
+      fb.type = 'button';
+      fb.id = 'anRejectBtn';
+      fb.className = 'danger-btn';
+      fb.innerHTML = '✕ Reject MSC';
+      fb.title = 'Final decision: reject the MSC on the MSC validation and integrity check';
+      fb.addEventListener('click', () => show('reject'));
+      foot.insertBefore(fb, $('anDone'));
+    }
+    if (fb) fb.classList.toggle('hidden', !state.reject);
   }
 
   function close() {
@@ -95,6 +128,7 @@ const MscAnalysis = (() => {
     if (tab === 'summary') renderSummary(body, state.data.summary);
     if (tab === 'integrity') renderIntegrity(body, state.data.integrity);
     if (tab === 'fitment') renderFitment(body, state.data.fitment);
+    if (tab === 'reject') renderReject(body, state.data);
     if (tab === 'transfer') {
       if (!journalList) { body.innerHTML = '<p class="muted">Loading journals…</p>'; loadJournals().then(() => { if (state && state.tab === 'transfer') show('transfer'); }); return; }
       renderTransfer(body, state.data);
@@ -368,10 +402,16 @@ const MscAnalysis = (() => {
     const integ = d.integrity;
     const summaryLine = (d.summary && d.summary.oneLiner) || '';
     if (done) {
-      body.innerHTML = `<div class="alert ok"><b>⇄ Transferred to ${esc(done.name)}.</b> ${esc(m.id)} now sits with ${esc(done.name)} and keeps its review status (${esc(stage.label.toLowerCase())}). It is marked ⇄ on the dashboard and becomes Complete only after the reviewer's feedback and a final decision.</div>`;
+      body.innerHTML = `<div class="alert ok"><b>✉ Transfer to ${esc(done.name)} proposed. The author has been notified.</b> ${esc(m.id)} moves to ${esc(done.name)} and its Editor/Reviewer workflow once the author <b>approves</b> the transfer. If the author <b>rejects</b> it, the cycle ends for the MSC and its status becomes <b>Transfer-Rejected</b>. The row is marked ⏳ on the dashboard until the author responds.</div>`;
       return;
     }
-    const defaultText = j => `Following the editorial assessment of the MSC summary, integrity check (${integ.score}/10) and journal fitment, this manuscript is better suited to ${j ? j.name : 'another journal'}${j ? ` (fitment ${j.fitmentIndex}% vs ${f.index}% with ${f.journal.shortName})` : ''}. It is transferred for consideration there.`;
+    if (m.transferPending) {
+      const p = m.transferPending;
+      body.innerHTML = `<div class="alert warn"><b>⏳ Awaiting the author.</b> A transfer of ${esc(m.id)} to <b>${esc(p.toName)}</b> was proposed ${esc(UEP.fmtDate(p.at))}${p.by ? ` by ${esc(p.by)}` : ''}. The author has been notified and can approve or reject it. If approved, the MSC moves to ${esc(p.toName)} and its Editor/Reviewer workflow; if rejected, the cycle ends with the status Transfer-Rejected.</div>
+        ${p.summary ? `<div class="an-card small"><b>Transfer note sent to the author</b><div style="margin-top:4px">${esc(p.summary)}</div></div>` : ''}`;
+      return;
+    }
+    const defaultText = j => `Following the editorial assessment of the MSC summary, integrity check (${integ.score}/10) and journal fitment, this manuscript is better suited to ${j ? j.name : 'another journal'}${j ? ` (fitment ${j.fitmentIndex}% vs ${f.index}% with ${f.journal.shortName})` : ''}. We propose to transfer it for consideration there.`;
     body.innerHTML = `
       <div class="tr-grid">
         <div class="an-card tr-context">
@@ -394,9 +434,10 @@ const MscAnalysis = (() => {
           <label for="trSummary">Transfer note for the author</label>
           <textarea id="trSummary" style="min-height:90px"></textarea>
           <div id="trErr" class="alert error small hidden"></div>
-          <div id="trConfirm" class="alert warn small hidden">Transfer ${esc(m.id)} to <b id="trConfirmName"></b>? The MSC moves to the selected journal and its editor and stays in the workflow: it is not completed. It becomes Complete only after the reviewer's feedback and a final decision (Accept, Reject or Revise).
-            <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="small secondary" id="trNo">Cancel</button><button class="small tr-btn" id="trYes">Yes, transfer</button></div></div>
-          <button class="tr-btn" id="trGo" style="width:100%;margin-top:10px">⇄ Transfer MSC</button>
+          <div class="muted small" style="margin-top:6px">✉ The author is notified and approves or rejects the transfer. Approved: the MSC moves to the selected journal and its Editor/Reviewer workflow. Rejected: end of the cycle, status Transfer-Rejected.</div>
+          <div id="trConfirm" class="alert warn small hidden">Propose the transfer of ${esc(m.id)} to <b id="trConfirmName"></b> and notify the author? Nothing moves until the author approves it.
+            <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="small secondary" id="trNo">Cancel</button><button class="small tr-btn" id="trYes">Yes, notify the author</button></div></div>
+          <button class="tr-btn" id="trGo" style="width:100%;margin-top:10px">⇄ Transfer MSC · notify author</button>
         </div>
       </div>`;
     const sel = $('trJournal');
@@ -422,11 +463,95 @@ const MscAnalysis = (() => {
       try {
         await state.transfer.onTransfer(sel.value, $('trSummary').value);
         state.transferDone = options.find(x => x.id === sel.value) || { name: sel.value };
-        UEP.toast(`⇄ ${m.id} transferred to ${state.transferDone.name}`, 4000);
+        state.reject = null;
+        ensureRejectControls();
+        UEP.toast(`✉ Transfer of ${m.id} to ${state.transferDone.name} proposed · author notified`, 4000);
         renderTransfer(body, d);
       } catch (ex) {
         $('trErr').textContent = ex.message; $('trErr').classList.remove('hidden');
         $('trYes').disabled = false; $('trConfirm').classList.add('hidden'); $('trGo').classList.remove('hidden');
+      }
+    });
+  }
+
+  // ---------- final rejection (Editor) ----------
+  const SEV_ORDER = { critical: 0, major: 1, minor: 2 };
+  function renderReject(body, d) {
+    const m = state.msc;
+    const integ = d.integrity;
+    const f = d.fitment;
+    if (state.rejectDone) {
+      body.innerHTML = `<div class="alert error"><b>✕ ${esc(m.id)} rejected.</b> This is the final decision: the MSC is Complete, the author is informed and it can no longer be reviewed or transferred.</div>`;
+      return;
+    }
+    if (m.transferPending) {
+      body.innerHTML = `<div class="alert warn"><b>⏳ A transfer to ${esc(m.transferPending.toName)} is awaiting the author.</b> The MSC can be rejected once the author has responded.</div>`;
+      return;
+    }
+    const issues = (integ.results || []).filter(r => r.status !== 'pass')
+      .sort((a, b) => (a.status === b.status ? 0 : a.status === 'fail' ? -1 : 1) || SEV_ORDER[a.severity] - SEV_ORDER[b.severity]);
+    const valBad = !integ.passed;
+    const intBad = integ.counts.fail > 0 || integ.counts.critical > 0;
+    const defaultText = () => {
+      const parts = [];
+      if ($('rjVal').checked) parts.push(`the MSC validation score is ${integ.score}/10${integ.passed ? '' : ` (below the pass mark of ${integ.passThreshold})`}`);
+      if ($('rjInt').checked) parts.push(`the integrity check raised ${integ.counts.fail} failed and ${integ.counts.flag} flagged clause(s)${issues[0] ? `, including ${issues[0].code || issues[0].id} (${issues[0].area})` : ''}`);
+      if ($('rjFit').checked) parts.push(`the fitment with ${f.journal.name} is ${f.index}%`);
+      return `After the editorial assessment of this manuscript, ${parts.length ? parts.join('; ') : 'the screening results are not satisfactory'}. The manuscript is therefore rejected. This decision is final.`;
+    };
+    body.innerHTML = `
+      <div class="tr-grid">
+        <div class="an-card tr-context">
+          <div class="section-title" style="margin-top:0">MSC validation &amp; integrity check</div>
+          <div class="tr-ctx-row"><span>✔ Validation</span><div><b style="color:${scoreHex(integ.score)}">${integ.score}/10</b> ${integ.passed ? '<span class="pill green">PASS</span>' : '<span class="pill red">FAIL</span>'} <span class="muted small">pass mark &gt; ${integ.passThreshold}</span></div></div>
+          <div class="tr-ctx-row"><span>🛡 Integrity</span><div><b>${integ.counts.fail}</b> failed · <b>${integ.counts.flag}</b> flagged of ${integ.results.length} clauses <span class="muted small">(${integ.counts.critical} critical · ${integ.counts.major} major · ${integ.counts.minor} minor)</span></div></div>
+          <div class="tr-ctx-row"><span>🎯 Fitment</span><div><b style="color:${fitColor(f.index)}">${f.index}%</b> with ${esc(f.journal.name)} · ${esc(f.verdict.level)}</div></div>
+          <div class="section-title">Clauses not passed</div>
+          ${issues.length ? `<ul class="rj-issues">${issues.slice(0, 8).map(r => `<li><span class="pill ${r.status === 'fail' ? 'red' : 'amber'}">${r.status === 'fail' ? 'FAIL' : 'FLAG'}</span> <span class="pill ${SEV_PILL[r.severity] || 'grey'}">${esc(r.severity)}</span> <b>${esc(r.code || r.id)}</b> ${esc(r.area)}<div class="muted small">${esc(r.finding || r.check)}</div></li>`).join('')}</ul>${issues.length > 8 ? `<div class="muted small">+ ${issues.length - 8} more in the MSC Integrity Check tab</div>` : ''}` : '<div class="muted small">All 21 clauses passed.</div>'}
+        </div>
+        <div class="an-card">
+          <div class="section-title" style="margin-top:0">Reject the MSC</div>
+          <div class="alert ${valBad || intBad ? 'error' : 'info'} small" style="margin-top:0">${valBad || intBad ? 'The screening results support a rejection.' : 'The MSC passed the validation with no failed clauses. Reject only if you are not satisfied with the results.'}</div>
+          <label style="margin-top:6px">Rejection is based on</label>
+          <label class="an-check"><input type="checkbox" id="rjVal" ${valBad ? 'checked' : ''}><span>MSC validation (score ${integ.score}/10)</span></label>
+          <label class="an-check"><input type="checkbox" id="rjInt" ${intBad || (!valBad && integ.counts.flag) ? 'checked' : ''}><span>Integrity check (${integ.counts.fail} failed · ${integ.counts.flag} flagged)</span></label>
+          <label class="an-check"><input type="checkbox" id="rjFit"><span>Journal fitment (${f.index}%)</span></label>
+          <label for="rjSummary">Rejection summary for the author</label>
+          <textarea id="rjSummary" style="min-height:100px"></textarea>
+          <div id="rjErr" class="alert error small hidden"></div>
+          <div class="muted small" style="margin-top:6px">⚠ Rejection is the <b>final decision</b>: the MSC is closed and cannot be reviewed, revised or transferred afterwards.</div>
+          <div id="rjConfirm" class="alert error small hidden">Reject ${esc(m.id)}? This is final and cannot be undone.
+            <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="small secondary" id="rjNo">Cancel</button><button class="small danger-btn" id="rjYes">Yes, reject (final)</button></div></div>
+          <button class="danger-btn" id="rjGo" style="width:100%;margin-top:10px">✕ Reject MSC (final decision)</button>
+        </div>
+      </div>`;
+    let edited = false;
+    const sync = () => { if (!edited) $('rjSummary').value = defaultText(); };
+    $('rjSummary').addEventListener('input', () => { edited = true; });
+    ['rjVal', 'rjInt', 'rjFit'].forEach(id => $(id).addEventListener('change', sync));
+    sync();
+    const reasons = () => [['rjVal', 'MSC validation'], ['rjInt', 'Integrity check'], ['rjFit', 'Journal fitment']].filter(([id]) => $(id).checked).map(([, r]) => r);
+    const err = t => { $('rjErr').textContent = t; $('rjErr').classList.remove('hidden'); };
+    $('rjGo').addEventListener('click', () => {
+      $('rjErr').classList.add('hidden');
+      if (!reasons().some(r => r !== 'Journal fitment')) return err('Select the MSC validation and/or the integrity check as the basis of the rejection.');
+      if (!$('rjSummary').value.trim()) return err('Add a rejection summary for the author.');
+      $('rjConfirm').classList.remove('hidden'); $('rjGo').classList.add('hidden');
+    });
+    $('rjNo').addEventListener('click', () => { $('rjConfirm').classList.add('hidden'); $('rjGo').classList.remove('hidden'); });
+    $('rjYes').addEventListener('click', async () => {
+      $('rjYes').disabled = true;
+      try {
+        await state.reject.onReject(reasons(), $('rjSummary').value);
+        state.rejectDone = true;
+        state.transfer = null;
+        ensureTransferTab();
+        if ($('anRejectBtn')) $('anRejectBtn').classList.add('hidden');
+        UEP.toast(`✕ ${m.id} rejected (final decision)`, 4000);
+        renderReject(body, d);
+      } catch (ex) {
+        err(ex.message);
+        $('rjYes').disabled = false; $('rjConfirm').classList.add('hidden'); $('rjGo').classList.remove('hidden');
       }
     });
   }
