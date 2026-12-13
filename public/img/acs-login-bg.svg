@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="base" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a47bd"/><stop offset=".45" stop-color="#0039a6"/><stop offset="1" stop-color="#001b57"/></linearGradient>
+<radialGradient id="gI" cx="8%" cy="92%" r="55%"><stop offset="0" stop-color="#412bfd" stop-opacity=".55"/><stop offset="1" stop-color="#412bfd" stop-opacity="0"/></radialGradient>
+<radialGradient id="gL" cx="92%" cy="6%" r="50%"><stop offset="0" stop-color="#5b8cff" stop-opacity=".45"/><stop offset="1" stop-color="#5b8cff" stop-opacity="0"/></radialGradient>
+<radialGradient id="gG" cx="100%" cy="100%" r="40%"><stop offset="0" stop-color="#fdc82f" stop-opacity=".18"/><stop offset="1" stop-color="#fdc82f" stop-opacity="0"/></radialGradient>
+<pattern id="hex" width="60" height="103.92" patternUnits="userSpaceOnUse" patternTransform="scale(.75)">
+<path d="M30 0 L60 17.32 L60 51.96 L30 69.28 L0 51.96 L0 17.32 Z M30 69.28 L30 103.92 M0 51.96 L0 86.6 M60 51.96 L60 86.6" fill="none" stroke="#ffffff" stroke-opacity=".06" stroke-width="1"/>
+</pattern>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#ffffff" fill-opacity=".14"/></pattern>
+<linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity=".05"/></linearGradient>
+</defs>
+<rect width="100%" height="100%" fill="url(#base)"/>
+<rect width="100%" height="100%" fill="url(#gI)"/>
+<rect width="100%" height="100%" fill="url(#gL)"/>
+<rect width="100%" height="100%" fill="url(#gG)"/>
+<rect width="100%" height="100%" fill="url(#hex)"/>
+<path d="M1657.8 300.0 L1450.0 420.0 L1242.2 300.0 L1242.2 60.0 L1450.0 -60.0 L1657.8 60.0 Z" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="1450" cy="180" r="149" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="3"/>
+<path d="M343.2 920.0 L170.0 1020.0 L-3.2 920.0 L-3.2 720.0 L170.0 620.0 L343.2 720.0 Z" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="170" cy="820" r="124" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="3"/>
+<path d="M967.2 1125.0 L820.0 1210.0 L672.8 1125.0 L672.8 955.0 L820.0 870.0 L967.2 955.0 Z" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="820" cy="1040" r="105" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="3"/>
+<rect x="70" y="70" width="58" height="62" rx="3" fill="#ffffff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.35" stroke-width="1.3"/>
+<text x="76" y="84" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" fill="#ffffff" fill-opacity=".85">1</text>
+<text x="99" y="113" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">H</text>
+<text x="99" y="126" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="8" fill="#ffffff" fill-opacity=".7" text-anchor="middle">1.008</text>
+<rect x="136" y="88" width="58" height="62" rx="3" fill="#fdc82f" fill-opacity="0.92" stroke="#fdc82f" stroke-opacity="0.9" stroke-width="1.3"/>
+<text x="142" y="102" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" fill="#0039a6" fill-opacity=".85">6</text>
+<text x="165" y="131" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#0039a6" fill-opacity="1" text-anchor="middle">C</text>
+<text x="165" y="144" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="8" fill="#0039a6" fill-opacity=".7" text-anchor="middle">12.011</text>
+<rect x="202" y="70" width="58" height="62" rx="3" fill="#ffffff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.35" stroke-width="1.3"/>
+<text x="208" y="84" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" fill="#ffffff" fill-opacity=".85">7</text>
+<text x="231" y="113" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">N</text>
+<text x="231" y="126" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="8" fill="#ffffff" fill-opacity=".7" text-anchor="middle">14.007</text>
+<rect x="268" y="88" width="58" height="62" rx="3" fill="#ffffff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.35" stroke-width="1.3"/>
+<text x="274" y="102" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" fill="#ffffff" fill-opacity=".85">8</text>
+<text x="297" y="131" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">O</text>
+<text x="297" y="144" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="8" fill="#ffffff" fill-opacity=".7" text-anchor="middle">15.999</text>
+<rect x="334" y="70" width="58" height="62" rx="3" fill="#ffffff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.35" stroke-width="1.3"/>
+<text x="340" y="84" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" fill="#ffffff" fill-opacity=".85">15</text>
+<text x="363" y="113" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">P</text>
+<text x="363" y="126" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="8" fill="#ffffff" fill-opacity=".7" text-anchor="middle">30.974</text>
+<rect x="400" y="88" width="58" height="62" rx="3" fill="#ffffff" fill-opacity="0.07" stroke="#fff" stroke-opacity="0.35" stroke-width="1.3"/>
+<text x="406" y="102" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" fill="#ffffff" fill-opacity=".85">16</text>
+<text x="429" y="131" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="24" font-weight="700" fill="#ffffff" fill-opacity="0.8" text-anchor="middle">S</text>
+<text x="429" y="144" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="8" fill="#ffffff" fill-opacity=".7" text-anchor="middle">32.06</text>
+<path d="M643.3 125.0 L643.3 175.0 L600.0 200.0 L556.7 175.0 L556.7 125.0 L600.0 100.0 Z" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2.2" stroke-linejoin="round"/>
+<line x1="634.6" y1="130.0" x2="634.6" y2="170.0" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="600.0" y1="190.0" x2="565.4" y2="170.0" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="565.4" y1="130.0" x2="600.0" y2="110.0" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="556.7" y1="175.0" x2="504.7" y2="175.0" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="490.7" cy="175.0" r="14" fill="#003a9e"/>
+<text x="490.7" y="182.0" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#fdc82f" text-anchor="middle">HO</text>
+<line x1="643.3" y1="125.0" x2="699.3" y2="125.0" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="699.3" y1="125.0" x2="724.3" y2="81.7" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2.2" stroke-linecap="round"/>
+<line x1="699.3" y1="125.0" x2="722.3" y2="164.8" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="728.3" cy="175.2" r="14" fill="#003a9e"/>
+<text x="728.3" y="182.2" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#fdc82f" text-anchor="middle">O</text>
+<circle cx="738.3" cy="81.7" r="14" fill="#003a9e"/>
+<text x="738.3" y="88.7" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#fdc82f" text-anchor="middle">N</text>
+<line x1="643.3" y1="175.0" x2="668.3" y2="218.3" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.8" stroke-linecap="round"/>
+<text x="600" y="250" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="18" fill="#fff" fill-opacity=".45" text-anchor="middle" letter-spacing="2">C₈H₉NO₂</text>
+<path d="M148.1 828.0 L148.1 872.0 L110.0 894.0 L71.9 872.0 L71.9 828.0 L110.0 806.0 Z" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M224.3 828.0 L224.3 872.0 L186.2 894.0 L148.1 872.0 L148.1 828.0 L186.2 806.0 Z" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="110" cy="850" r="26" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.6"/>
+<circle cx="186.2" cy="850" r="26" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.6"/>
+<path d="M1041.2 72.0 L1041.2 108.0 L1010.0 126.0 L978.8 108.0 L978.8 72.0 L1010.0 54.0 Z" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2" stroke-linejoin="round"/>
+<line x1="1034.9" y1="104.4" x2="1010.0" y2="118.8" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="985.1" y1="104.4" x2="985.1" y2="75.6" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1010.0" y1="61.2" x2="1034.9" y2="75.6" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.8" stroke-linecap="round"/>
+<line x1="1041.2" y1="72.0" x2="1081.0" y2="49.0" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+<line x1="1081.0" y1="49.0" x2="1120.9" y2="72.0" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>
+<circle cx="1133.0" cy="65.0" r="14" fill="#003a9e"/>
+<text x="1133.0" y="72.0" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#fdc82f" text-anchor="middle">F</text>
+<g transform="rotate(8 1550.0 490.0)">
+<rect x="1425" y="314" width="270" height="380" fill="#001233" fill-opacity=".35"/>
+<rect x="1415" y="300" width="270" height="380" fill="url(#pg)" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.4"/>
+<rect x="1415" y="300" width="270" height="7" fill="#fdc82f" fill-opacity=".9"/>
+<text x="1437" y="344" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#fff" fill-opacity=".85">Journal of Chemistry</text>
+<text x="1437" y="366" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" letter-spacing="1.5" fill="#fff" fill-opacity=".55">VOL. 148 · ISSUE 47 · ARTICLE</text>
+<rect x="1437" y="390" width="226" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+<rect x="1437" y="404" width="196" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+<rect x="1437" y="418" width="166" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+<rect x="1437" y="432" width="226" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+</g>
+<g transform="rotate(-4 1520.0 590.0)">
+<rect x="1395" y="394" width="270" height="420" fill="#001233" fill-opacity=".35"/>
+<rect x="1385" y="380" width="270" height="420" fill="url(#pg)" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.4"/>
+<rect x="1385" y="380" width="270" height="7" fill="#fdc82f" fill-opacity=".9"/>
+<text x="1407" y="424" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#fff" fill-opacity=".85">MSC-2026-0142</text>
+<text x="1407" y="446" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="10" letter-spacing="1.5" fill="#fff" fill-opacity=".55">SUBMITTED · UNDER PEER REVIEW</text>
+<rect x="1407" y="470" width="226" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+<rect x="1407" y="484" width="196" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+<rect x="1407" y="498" width="166" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+<rect x="1407" y="512" width="226" height="5" rx="2.5" fill="#fff" fill-opacity=".22"/>
+<rect x="1407" y="550" width="122" height="110" fill="none" stroke="#fff" stroke-opacity=".3"/>
+<polyline points="1413.0,650.0 1415.3,650.0 1417.7,650.0 1420.0,650.0 1422.3,650.0 1424.6,650.0 1427.0,650.0 1429.3,650.0 1431.6,650.0 1434.0,650.0 1436.3,584.0 1438.6,625.0 1441.0,650.0 1443.3,650.0 1445.6,650.0 1447.9,650.0 1450.3,650.0 1452.6,650.0 1454.9,650.0 1457.3,650.0 1459.6,650.0 1461.9,650.0 1464.3,593.0 1466.6,574.0 1468.9,650.0 1471.2,650.0 1473.6,650.0 1475.9,650.0 1478.2,650.0 1480.6,619.0 1482.9,590.0 1485.2,650.0 1487.6,650.0 1489.9,650.0 1492.2,650.0 1494.5,650.0 1496.9,650.0 1499.2,650.0 1501.5,650.0 1503.9,632.0 1506.2,595.0 1508.5,650.0 1510.9,650.0 1513.2,650.0 1515.5,650.0 1517.8,650.0 1520.2,650.0 1522.5,650.0" fill="none" stroke="#fdc82f" stroke-opacity=".85" stroke-width="1.6"/>
+<rect x="1544" y="550" width="92" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1544" y="566" width="92" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1544" y="582" width="92" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1544" y="598" width="92" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1544" y="614" width="92" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1544" y="630" width="92" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1544" y="646" width="92" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1407" y="680" width="226" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1407" y="694" width="186" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1407" y="708" width="226" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1407" y="722" width="186" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1407" y="736" width="226" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<rect x="1407" y="750" width="186" height="5" rx="2.5" fill="#fff" fill-opacity=".18"/>
+<g transform="rotate(-14 1565 750)"><rect x="1505" y="730" width="124" height="38" rx="6" fill="none" stroke="#fdc82f" stroke-width="2.4" stroke-opacity=".9"/>
+<text x="1567" y="756" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#fdc82f" fill-opacity=".95" text-anchor="middle">ACCEPTED</text></g>
+</g>
+<path d="M1516 780 L1516 830 L1472 900 Q1468 910 1480 910 L1580 910 Q1592 910 1588 900 L1544 830 L1544 780" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M1493 866 L1567 866 L1586 900 Q1588 908 1578 908 L1482 908 Q1472 908 1474 900 Z" fill="#fdc82f" fill-opacity=".55"/>
+<circle cx="1520" cy="852" r="4" fill="none" stroke="#fdc82f" stroke-opacity=".8" stroke-width="1.4"/>
+<circle cx="1538" cy="838" r="3" fill="none" stroke="#fdc82f" stroke-opacity=".8" stroke-width="1.4"/>
+<circle cx="1530" cy="820" r="2.5" fill="none" stroke="#fdc82f" stroke-opacity=".8" stroke-width="1.4"/>
+<path d="M300 935 Q410.0 901 520 935 Q630.0 901 740 935 Q850.0 901 960 935 Q1070.0 901 1180 935" fill="none" stroke="#fdc82f" stroke-opacity=".6" stroke-width="2" stroke-dasharray="6 6"/>
+<circle cx="300" cy="935" r="9" fill="#00256e" stroke="#fdc82f" stroke-width="2.4"/>
+<circle cx="300" cy="935" r="3.5" fill="#fdc82f"/>
+<text x="300" y="965" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="12" font-weight="500" letter-spacing="2" fill="#fff" fill-opacity=".7" text-anchor="middle">SUBMIT</text>
+<circle cx="520" cy="935" r="9" fill="#00256e" stroke="#fdc82f" stroke-width="2.4"/>
+<circle cx="520" cy="935" r="3.5" fill="#fdc82f"/>
+<text x="520" y="965" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="12" font-weight="500" letter-spacing="2" fill="#fff" fill-opacity=".7" text-anchor="middle">VALIDATE</text>
+<circle cx="740" cy="935" r="9" fill="#00256e" stroke="#fdc82f" stroke-width="2.4"/>
+<circle cx="740" cy="935" r="3.5" fill="#fdc82f"/>
+<text x="740" y="965" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="12" font-weight="500" letter-spacing="2" fill="#fff" fill-opacity=".7" text-anchor="middle">REVIEW</text>
+<circle cx="960" cy="935" r="9" fill="#00256e" stroke="#fdc82f" stroke-width="2.4"/>
+<circle cx="960" cy="935" r="3.5" fill="#fdc82f"/>
+<text x="960" y="965" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="12" font-weight="500" letter-spacing="2" fill="#fff" fill-opacity=".7" text-anchor="middle">DECIDE</text>
+<circle cx="1180" cy="935" r="9" fill="#00256e" stroke="#fdc82f" stroke-width="2.4"/>
+<circle cx="1180" cy="935" r="3.5" fill="#fdc82f"/>
+<text x="1180" y="965" font-family="Roboto,Helvetica,Arial,sans-serif" font-size="12" font-weight="500" letter-spacing="2" fill="#fff" fill-opacity=".7" text-anchor="middle">PUBLISH</text>
+<text x="40" y="760" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#fff" fill-opacity=".28">ΔG = ΔH − TΔS</text>
+<text x="900" y="230" font-family="Georgia,serif" font-style="italic" font-size="20" fill="#fff" fill-opacity=".25">PV = nRT</text>
+<rect x="1240" y="40" width="260" height="130" fill="url(#dots)"/>
+</svg>
