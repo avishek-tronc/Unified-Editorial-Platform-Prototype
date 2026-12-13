@@ -1,0 +1,2052 @@
+{
+ "source": "Editorial Strategy - All Modules (Use Cases), Confluence page 3533275158, 12 Dec 2026",
+ "modules": [
+  {
+   "code": "GR",
+   "name": "Guidance & Readiness",
+   "color": "#0F766E"
+  },
+  {
+   "code": "SIC",
+   "name": "Structured Information & Continuity",
+   "color": "#334155"
+  },
+  {
+   "code": "IA",
+   "name": "Integrity Assurance",
+   "color": "#B45309"
+  },
+  {
+   "code": "TR",
+   "name": "Triage & Routing",
+   "color": "#1D4ED8"
+  },
+  {
+   "code": "RD",
+   "name": "Reviewer Discovery",
+   "color": "#7C3AED"
+  },
+  {
+   "code": "CW",
+   "name": "Contextual Workspaces",
+   "color": "#0E7490"
+  },
+  {
+   "code": "WC",
+   "name": "Workflow Coordination",
+   "color": "#BE185D"
+  },
+  {
+   "code": "OI",
+   "name": "Operational Intelligence",
+   "color": "#15803D"
+  }
+ ],
+ "rows": [
+  {
+   "sl": 1,
+   "mod": "GR",
+   "title": "Configure readiness rules once for journals, manuscript types, special collections, publication models and entry routes",
+   "cov": [
+    "GR 1"
+   ],
+   "icon": "settings-2",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "Configuration service; SIC (manuscript type, destination)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 2,
+   "mod": "GR",
+   "title": "Show the Author only the expectations that apply now, reconciling overlapping instructions into one and surfacing genuine conflicts to the owner",
+   "cov": [
+    "GR 2",
+    "GR 3"
+   ],
+   "icon": "list-checks",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (manuscript type, destination); policy owners; configuration service",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 3,
+   "mod": "GR",
+   "title": "Give readiness and destination feedback before formal submission, with no journal choice or irreversible step needed",
+   "cov": [
+    "GR 4"
+   ],
+   "icon": "clock-arrow-up",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 4,
+   "mod": "GR",
+   "title": "Check completeness and technical readiness of files, figures, references, SI, data and statements, matched to the next activity (initial, invited, revision, resubmission, transfer)",
+   "cov": [
+    "GR 5",
+    "GR 6"
+   ],
+   "icon": "file-check-2",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC (components, lifecycle stage); TR (transfer)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 5,
+   "mod": "GR",
+   "title": "Check metadata readiness against authoritative sources, without creating a second manuscript record",
+   "cov": [
+    "GR 7"
+   ],
+   "icon": "tags",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC (authoritative metadata)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 6,
+   "mod": "GR",
+   "title": "Classify and explain each finding: condition, progression impact, basis, why it matters now and how to fix it",
+   "cov": [
+    "GR 8",
+    "GR 9"
+   ],
+   "icon": "message-circle-warning",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "None",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 7,
+   "mod": "GR",
+   "title": "Let the Author correct, contest, add evidence, request review or continue past advisory findings, with redundant or low-confidence feedback suppressed",
+   "cov": [
+    "GR 10",
+    "GR 11"
+   ],
+   "icon": "hand-helping",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (review request); OI (evidence on burden)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 8,
+   "mod": "GR",
+   "title": "Fix a single issue without restarting, reuse trustworthy information across returns, revisions, resubmissions and transfers, and reassess only the findings a change affects",
+   "cov": [
+    "GR 12",
+    "GR 13",
+    "GR 14"
+   ],
+   "icon": "refresh-cw",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (versions, record, change signals); WC; TR (transfers)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 9,
+   "mod": "GR",
+   "title": "Explain applicable policy (AI use, licensing, funder, disclosure) and the readiness impact of external integrity, COI and sanctions determinations, without re-adjudicating them",
+   "cov": [
+    "GR 17",
+    "GR 18"
+   ],
+   "icon": "scale",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "IA; policy owners",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 10,
+   "mod": "GR",
+   "title": "Never use nationality, geography, institutional prestige or reputation as evidence of quality or fit",
+   "cov": [
+    "GR 19"
+   ],
+   "icon": "ban",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "Policy owners; OI (monitoring)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 11,
+   "mod": "GR",
+   "title": "Publish a reusable readiness status (what, source, when, significance, disposition) for Editors and other modules, visible only as each role needs",
+   "cov": [
+    "GR 20",
+    "GR 21"
+   ],
+   "icon": "badge-check",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC; TR; CW (role views); IAM",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 12,
+   "mod": "GR",
+   "title": "Generate evidence on correction loops, repeated entry, passed versus bypassed checks and destination guidance outcomes",
+   "cov": [
+    "GR 22",
+    "GR 23"
+   ],
+   "icon": "chart-line",
+   "pri": "Should Have",
+   "cpx": "Low",
+   "mvp": "NO",
+   "dep": "OI; TR",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 13,
+   "mod": "SIC",
+   "title": "Hold manuscript content and components (text, figures, tables, references, SI, review-only material, data) as one structured, related model",
+   "cov": [
+    "SIC 1"
+   ],
+   "icon": "layers",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "None",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 14,
+   "mod": "SIC",
+   "title": "Maintain reusable manuscript metadata and persistent identifiers (ORCID, affiliation, funder, research objects), reused at every stage",
+   "cov": [
+    "SIC 2"
+   ],
+   "icon": "id-card",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "GR (capture); external registries",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 15,
+   "mod": "SIC",
+   "title": "Keep one persistent manuscript identity across versions, statuses, journals, providers and systems, and link related records (revisions, resubmissions, transfers, corrections, retractions)",
+   "cov": [
+    "SIC 3",
+    "SIC 4"
+   ],
+   "icon": "fingerprint",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "None",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 16,
+   "mod": "SIC",
+   "title": "Keep one lifecycle history that every module writes to (checks, decisions, assignments, routing, workflow events), separating human, delegated and automated actions, with role-appropriate visibility",
+   "cov": [
+    "SIC 5",
+    "TR 18",
+    "WC 23"
+   ],
+   "icon": "history",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "All modules; IAM; OI",
+   "prop": true,
+   "cross": [
+    "TR",
+    "WC"
+   ]
+  },
+  {
+   "sl": 17,
+   "mod": "SIC",
+   "title": "Version content, metadata and SI at component level, and keep each activity anchored to the authoritative manuscript state it started on",
+   "cov": [
+    "SIC 6",
+    "SIC 7"
+   ],
+   "icon": "git-branch",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "TR; RD; CW",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 18,
+   "mod": "SIC",
+   "title": "Detect and expose material changes between manuscript states for re-checks, reassessment and comparison",
+   "cov": [
+    "SIC 8"
+   ],
+   "icon": "git-compare",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "GR; IA (re-check triggers); CW",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 19,
+   "mod": "SIC",
+   "title": "Correct and reconcile conflicting author, reviewer and publisher information, keeping the superseded value",
+   "cov": [
+    "SIC 9"
+   ],
+   "icon": "git-merge",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "GR; IA",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 20,
+   "mod": "SIC",
+   "title": "Carry identity, content, metadata, versions, history and transfer context through routing, editor changes and journal transfer, with no re-entry or disconnected copy",
+   "cov": [
+    "SIC 10",
+    "SIC 11",
+    "TR 15"
+   ],
+   "icon": "arrow-right-left",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "TR; CW",
+   "prop": false,
+   "cross": [
+    "TR"
+   ]
+  },
+  {
+   "sl": 21,
+   "mod": "SIC",
+   "title": "Serve the authoritative manuscript content, metadata, versions and history to every authorized module and to production",
+   "cov": [
+    "SIC 12"
+   ],
+   "icon": "server",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "All modules",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 22,
+   "mod": "SIC",
+   "title": "Keep manuscript data portable when a system or capability provider is introduced, changed or retired",
+   "cov": [
+    "SIC 14"
+   ],
+   "icon": "package",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "Technology Definition",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 23,
+   "mod": "SIC",
+   "title": "Record the provenance of every value and keep automated structuring transparent, so participants can confirm, correct or contest it and human decisions stay distinct",
+   "cov": [
+    "SIC 15",
+    "SIC 18",
+    "SIC 19"
+   ],
+   "icon": "scan-eye",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "GR; IA; TR; CW",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 24,
+   "mod": "SIC",
+   "title": "Preserve information a participant or journal may not see (blinding, journal context) and keep confidential information protected across stages and service boundaries",
+   "cov": [
+    "SIC 16",
+    "SIC 17"
+   ],
+   "icon": "lock",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "IAM / security (cross-cutting); IA",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 25,
+   "mod": "IA",
+   "title": "Provide a Publishing Integrity Office (PIO) role with access to integrity reports, quarantined manuscripts and PIO-only notes and files",
+   "cov": [
+    "IA 1",
+    "IA 27"
+   ],
+   "icon": "user-cog",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "IAM / role-based access",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 26,
+   "mod": "IA",
+   "title": "Configure which integrity checks run automatically by journal, manuscript type, stage and policy",
+   "cov": [
+    "IA 2"
+   ],
+   "icon": "sliders-horizontal",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "Configuration service",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 27,
+   "mod": "IA",
+   "title": "Plug in first- and third-party integrity providers, normalise their results and feed them to downstream consumers (Snowflake / NERDS)",
+   "cov": [
+    "IA 3",
+    "IA 32"
+   ],
+   "icon": "plug",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC; third-party providers (iThenticate, STM Integrity Hub, Signals, Pangram); Snowflake (NERDS); OI",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 28,
+   "mod": "IA",
+   "title": "Choose per tool whether results and files are visible to the editorial office or to PIO only",
+   "cov": [
+    "IA 4"
+   ],
+   "icon": "eye",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "CW (editor view)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 29,
+   "mod": "IA",
+   "title": "Maintain watch-lists (persons, devices, IP addresses, institutions) and quarantine rules with low effort",
+   "cov": [
+    "IA 5"
+   ],
+   "icon": "list-x",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "Configuration service",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 30,
+   "mod": "IA",
+   "title": "Blind Authors from any visibility of the peer review process on their submission",
+   "cov": [
+    "IA 6"
+   ],
+   "icon": "eye-off",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "IAM; CW",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 31,
+   "mod": "IA",
+   "title": "Screen at defined lifecycle events and re-screen when content or participants change",
+   "cov": [
+    "IA 7"
+   ],
+   "icon": "radar",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (change signals); WC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 32,
+   "mod": "IA",
+   "title": "Record device and IP identifiers for every action, match them against known paper-mill devices, and flag review rings and other suspicious patterns",
+   "cov": [
+    "IA 8",
+    "IA 9"
+   ],
+   "icon": "monitor-smartphone",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (activity telemetry); S1 knowledge base; OI",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 33,
+   "mod": "IA",
+   "title": "Verify author, reviewer and editor identity and affiliation, and disambiguate and merge duplicate people records",
+   "cov": [
+    "IA 10",
+    "RD 11"
+   ],
+   "icon": "user-check",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "ORCID; IAM",
+   "prop": false,
+   "cross": [
+    "RD"
+   ]
+  },
+  {
+   "sl": 34,
+   "mod": "IA",
+   "title": "Run similarity and plagiarism screening and detect duplicate or concurrent submissions across journals and publishers",
+   "cov": [
+    "IA 11",
+    "IA 12"
+   ],
+   "icon": "copy",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "Similarity provider (e.g. iThenticate); STM Integrity Hub; SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 35,
+   "mod": "IA",
+   "title": "Screen images and figures for duplication or manipulation",
+   "cov": [
+    "IA 13"
+   ],
+   "icon": "image",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "Image-check provider",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 36,
+   "mod": "IA",
+   "title": "Check research data integrity: presence of data, code and SI, and fabrication indicators",
+   "cov": [
+    "IA 14"
+   ],
+   "icon": "database",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "SIC; GR",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 37,
+   "mod": "IA",
+   "title": "Validate references: existence, retractions, duplicates and citation patterns",
+   "cov": [
+    "IA 15"
+   ],
+   "icon": "book-open-check",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "Crossref / Retraction Watch",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 38,
+   "mod": "IA",
+   "title": "Detect AI-generated content and collect structured AI-use disclosures as evidence",
+   "cov": [
+    "IA 16"
+   ],
+   "icon": "bot",
+   "pri": "Should Have",
+   "cpx": "Low",
+   "mvp": "NO",
+   "dep": "GR (author form); AI-detection provider (e.g. Pangram)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 39,
+   "mod": "IA",
+   "title": "Detect conflicts of interest, explain the basis, and enforce them as eligibility constraints in editor assignment and reviewer selection (ineligible versus deprioritized)",
+   "cov": [
+    "IA 17",
+    "TR 8",
+    "RD 12"
+   ],
+   "icon": "shield-alert",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (participants); RD; TR; OI",
+   "prop": false,
+   "cross": [
+    "TR",
+    "RD"
+   ]
+  },
+  {
+   "sl": 40,
+   "mod": "IA",
+   "title": "Screen people and institutions against sanctions and restricted-party lists (e.g. OFAC) and re-screen when lists change",
+   "cov": [
+    "IA 18"
+   ],
+   "icon": "shield-ban",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "Compliance sources (OFAC)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 41,
+   "mod": "IA",
+   "title": "Quarantine submissions before editors see them, or move an active manuscript into quarantine; PIO releases it to the journal or Publisher Rejects",
+   "cov": [
+    "IA 19",
+    "IA 20"
+   ],
+   "icon": "shield-x",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "WC; TR; CW",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 42,
+   "mod": "IA",
+   "title": "Restricted Accept: the editorial office keeps managing reviewers but cannot accept during PIO review",
+   "cov": [
+    "IA 21"
+   ],
+   "icon": "circle-pause",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "WC; RD",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 43,
+   "mod": "IA",
+   "title": "Let the editorial office flag a submission for PIO review and describe the concern",
+   "cov": [
+    "IA 22"
+   ],
+   "icon": "flag",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "CW; WC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 44,
+   "mod": "IA",
+   "title": "Show one consolidated, evidence-linked integrity report per manuscript, and let authorised users confirm, dismiss or escalate each signal with a documented resolution",
+   "cov": [
+    "IA 23",
+    "IA 25"
+   ],
+   "icon": "clipboard-check",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "CW (editor view)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 45,
+   "mod": "IA",
+   "title": "Let PIO run integrity tools on demand at any lifecycle point, including after a final decision",
+   "cov": [
+    "IA 24"
+   ],
+   "icon": "play",
+   "pri": "Should Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "Provider integration",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 46,
+   "mod": "IA",
+   "title": "Record PIO and editorial office communications, reports and files on the manuscript record",
+   "cov": [
+    "IA 26"
+   ],
+   "icon": "messages-square",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "CW; SIC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 47,
+   "mod": "IA",
+   "title": "Route unresolved concerns to integrity, legal or compliance owners with SLAs",
+   "cov": [
+    "IA 28"
+   ],
+   "icon": "siren",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (SLAs, reminders)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 48,
+   "mod": "IA",
+   "title": "Re-activate a published manuscript for post-publication review and create linked submissions (Additions and Corrections, Retraction, Expression of Concern)",
+   "cov": [
+    "IA 29",
+    "IA 30"
+   ],
+   "icon": "rotate-ccw",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "WC; RD; SIC; production systems",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 49,
+   "mod": "IA",
+   "title": "Keep integrity history, evidence and audit with role-based access through revisions, transfers and provider changes",
+   "cov": [
+    "IA 31"
+   ],
+   "icon": "file-clock",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC; TR (transfer policy)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 50,
+   "mod": "TR",
+   "title": "Configure editorial stages, roles, permissions and decision rights per journal",
+   "cov": [
+    "TR 1"
+   ],
+   "icon": "settings",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "Configuration service",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 51,
+   "mod": "TR",
+   "title": "Show editors a prioritised queue with the reason for each priority, flagging invited, resubmitted, transferred, special-issue and policy-sensitive status",
+   "cov": [
+    "TR 2",
+    "TR 3"
+   ],
+   "icon": "list-ordered",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC; GR; OI (age, state); WC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 52,
+   "mod": "TR",
+   "title": "Present decision-ready context: content, readiness, integrity, history and available actions",
+   "cov": [
+    "TR 4"
+   ],
+   "icon": "file-search",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "GR; IA; SIC; CW",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 53,
+   "mod": "TR",
+   "title": "Surface scope, fit and related-research evidence for the editor",
+   "cov": [
+    "TR 5"
+   ],
+   "icon": "telescope",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC; literature sources",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 54,
+   "mod": "TR",
+   "title": "Assign editors manually, with recommendations, or automatically under rules",
+   "cov": [
+    "TR 9"
+   ],
+   "icon": "wand-sparkles",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "OI (acceptance/override)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 55,
+   "mod": "TR",
+   "title": "Make a transfer of responsibility explicit, and reassign with full context, prior contributions and history when an editor declines or is unavailable",
+   "cov": [
+    "TR 10",
+    "TR 11",
+    "CW 18"
+   ],
+   "icon": "handshake",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC (history); WC",
+   "prop": true,
+   "cross": [
+    "CW"
+   ]
+  },
+  {
+   "sl": 56,
+   "mod": "TR",
+   "title": "Capture the Author's destination preference, acceptable and excluded journals and routing authorization, and preserve them through routing",
+   "cov": [
+    "TR 12",
+    "GR 16"
+   ],
+   "icon": "bookmark-check",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "GR",
+   "prop": false,
+   "cross": [
+    "GR"
+   ]
+  },
+  {
+   "sl": 57,
+   "mod": "TR",
+   "title": "Suggest plausible ACS destinations with evidence and limits (to Authors before submission, to Editors for transfer), including several at once",
+   "cov": [
+    "TR 13",
+    "GR 15"
+   ],
+   "icon": "library",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "GR; SIC",
+   "prop": false,
+   "cross": [
+    "GR"
+   ]
+  },
+  {
+   "sl": 58,
+   "mod": "TR",
+   "title": "Support traditional, pre-authorised, ranked, portfolio and publisher-level routing",
+   "cov": [
+    "TR 14"
+   ],
+   "icon": "split",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "SIC; GR; policy",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 59,
+   "mod": "TR",
+   "title": "Preserve the receiving journal's editorial authority",
+   "cov": [
+    "TR 16"
+   ],
+   "icon": "landmark",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "None",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 60,
+   "mod": "TR",
+   "title": "Produce evidence on routing time, assignment quality, transfers and recovery",
+   "cov": [
+    "TR 19"
+   ],
+   "icon": "chart-line",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "OI",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 61,
+   "mod": "RD",
+   "title": "Configure reviewer-selection criteria by journal, manuscript type, subject area, peer-review model and policy",
+   "cov": [
+    "RD 1"
+   ],
+   "icon": "settings",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "Configuration service; WC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 62,
+   "mod": "RD",
+   "title": "Build manuscript-relevant context (subjects, concepts, methods) for discovery, with approved handling of confidential content",
+   "cov": [
+    "RD 2"
+   ],
+   "icon": "file-text",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC (content); security governance",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 63,
+   "mod": "RD",
+   "title": "Find scientifically plausible reviewers from manuscript-relevant expertise, drawing on several distinguishable evidence sources",
+   "cov": [
+    "RD 3"
+   ],
+   "icon": "search",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (content); expertise sources",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 64,
+   "mod": "RD",
+   "title": "Maintain one evolving, evidence-based expertise model for editors and reviewers, showing stale, conflicting or uncertain evidence",
+   "cov": [
+    "RD 4",
+    "TR 6"
+   ],
+   "icon": "graduation-cap",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC",
+   "prop": false,
+   "cross": [
+    "TR"
+   ]
+  },
+  {
+   "sl": 65,
+   "mod": "RD",
+   "title": "Discover candidates beyond known ACS reviewers and personal networks, without needing an ACS account",
+   "cov": [
+    "RD 5"
+   ],
+   "icon": "globe",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "External publication databases; IA (identity)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 66,
+   "mod": "RD",
+   "title": "Let the editor search and add their own candidates, and record where every candidate came from",
+   "cov": [
+    "RD 6",
+    "RD 7"
+   ],
+   "icon": "user-plus",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "CW (editor workspace); SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 67,
+   "mod": "RD",
+   "title": "Verify author- and reviewer-suggested candidates (identity, COI, integrity) and apply journal restrictions on author suggestions",
+   "cov": [
+    "RD 8"
+   ],
+   "icon": "badge-check",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "IA (identity, COI); SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 68,
+   "mod": "RD",
+   "title": "Reuse prior reviewer history for revisions, resubmissions and transfers, without assuming continued suitability",
+   "cov": [
+    "RD 9"
+   ],
+   "icon": "history",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC (related records); WC (responses)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 69,
+   "mod": "RD",
+   "title": "Keep discoverability, suitability, eligibility, workload, availability, priority and selection as separate dimensions, with no composite score",
+   "cov": [
+    "RD 10"
+   ],
+   "icon": "columns-3",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "IA; OI",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 70,
+   "mod": "RD",
+   "title": "Rank recommended reviewers as decision support and explain why each is or is not appropriate, with evidence, constraints and uncertainty",
+   "cov": [
+    "RD 14",
+    "RD 16"
+   ],
+   "icon": "sparkles",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "IA; SIC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 71,
+   "mod": "RD",
+   "title": "Select an appropriately sized, complementary set of primary and alternate reviewers, without demographic or prestige proxies, and hand it to WC for invitations",
+   "cov": [
+    "RD 15",
+    "RD 18"
+   ],
+   "icon": "users",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (invitations, reminders, timeouts)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 72,
+   "mod": "RD",
+   "title": "Let the editor inspect, compare, reject and override recommendations, and select a reviewer who was not highly ranked",
+   "cov": [
+    "RD 17"
+   ],
+   "icon": "mouse-pointer-click",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "CW (editor workspace)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 73,
+   "mod": "RD",
+   "title": "Reassess and replenish candidates when reviewers decline, do not respond or become ineligible, auto-inviting approved alternates at the threshold and never re-inviting decliners",
+   "cov": [
+    "RD 19",
+    "WC 13"
+   ],
+   "icon": "refresh-ccw",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "WC (responses); CW (editor intervention)",
+   "prop": true,
+   "cross": [
+    "WC"
+   ]
+  },
+  {
+   "sl": 74,
+   "mod": "RD",
+   "title": "Preserve reviewer-selection evidence and history across revisions, transfers and discovery source or provider changes",
+   "cov": [
+    "RD 20",
+    "RD 21"
+   ],
+   "icon": "archive",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC; OI",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 75,
+   "mod": "CW",
+   "title": "Give each participant one role-appropriate workspace: manuscripts, tasks, status, next actions, owners, deadlines and blocked or overdue work, also for people with several roles",
+   "cov": [
+    "CW 1",
+    "CW 3",
+    "CW 9",
+    "WC 9"
+   ],
+   "icon": "layout-dashboard",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (states, tasks); IAM (permissions); SIC",
+   "prop": true,
+   "cross": [
+    "WC"
+   ]
+  },
+  {
+   "sl": 76,
+   "mod": "CW",
+   "title": "Give editorial staff a workspace for administration, coordination and exception handling",
+   "cov": [
+    "CW 2"
+   ],
+   "icon": "briefcase",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC; OI",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 77,
+   "mod": "CW",
+   "title": "Provide one reading experience for content, figures, tables, references and SI, moving between content, evaluations and communications without losing context",
+   "cov": [
+    "CW 4",
+    "CW 10"
+   ],
+   "icon": "book-open",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (content)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 78,
+   "mod": "CW",
+   "title": "Guide manuscript preparation with the applicable requirements and readiness feedback, and let the Author review the full package before submitting",
+   "cov": [
+    "CW 6",
+    "CW 8"
+   ],
+   "icon": "file-pen",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "GR (requirements, readiness); SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 79,
+   "mod": "CW",
+   "title": "Let authorized co-authors and submitting agents take part, without a particular authoring technology",
+   "cov": [
+    "CW 7"
+   ],
+   "icon": "users",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "IAM; SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 80,
+   "mod": "CW",
+   "title": "Show which version is being viewed, give access to prior versions and show the material changes between them",
+   "cov": [
+    "CW 11",
+    "CW 12"
+   ],
+   "icon": "git-compare",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (versions)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 81,
+   "mod": "CW",
+   "title": "Create, organize, revisit and manage annotations and notes on manuscript content",
+   "cov": [
+    "CW 13"
+   ],
+   "icon": "highlighter",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 82,
+   "mod": "CW",
+   "title": "Provide configurable evaluation forms, checklists and narrative assessments that keep incomplete work",
+   "cov": [
+    "CW 14"
+   ],
+   "icon": "clipboard-list",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (configuration)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 83,
+   "mod": "CW",
+   "title": "Bring scientific, editorial, readiness, integrity and historical evidence into evaluation, and help Editors review it in one place before a decision",
+   "cov": [
+    "CW 15",
+    "CW 26"
+   ],
+   "icon": "gavel",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "GR; IA; SIC; RD; WC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 84,
+   "mod": "CW",
+   "title": "Request and give consultation, and support collaborative assessment with clear individual responsibilities, without transferring responsibility",
+   "cov": [
+    "CW 16",
+    "CW 17"
+   ],
+   "icon": "messages-square",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "TR (consultation); WC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 85,
+   "mod": "CW",
+   "title": "Show responsibilities, contributions and collaboration status to authorized users within confidentiality policies",
+   "cov": [
+    "CW 19"
+   ],
+   "icon": "eye",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "IA (access); WC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 86,
+   "mod": "CW",
+   "title": "Give Reviewers a clear assignment view and prepare the report, keeping confidential comments to the Editor separate",
+   "cov": [
+    "CW 20",
+    "CW 21"
+   ],
+   "icon": "clipboard-pen",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC; GR; RD",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 87,
+   "mod": "CW",
+   "title": "Support open, single-, double-anonymous and collaborative peer review, including co-reviewers with attribution and confidentiality",
+   "cov": [
+    "CW 22",
+    "CW 23"
+   ],
+   "icon": "users-round",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "WC (policy); IA (blinding); IAM",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 88,
+   "mod": "CW",
+   "title": "Give Reviewers policy-driven access to post-review information: decisions, other reports, Author responses, outcomes",
+   "cov": [
+    "CW 24"
+   ],
+   "icon": "inbox",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (policy); SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 89,
+   "mod": "CW",
+   "title": "Keep secure communications with each manuscript, with the history available to authorized participants",
+   "cov": [
+    "CW 25"
+   ],
+   "icon": "mail",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (notifications); SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 90,
+   "mod": "CW",
+   "title": "Let Authors respond to feedback, submit revisions and understand journal-transfer offers without repeating work",
+   "cov": [
+    "CW 28",
+    "CW 29"
+   ],
+   "icon": "reply",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC; GR; WC; TR (transfer)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 91,
+   "mod": "CW",
+   "title": "Offer task-relevant assistance that shows its basis and can be accepted, corrected, rejected or disregarded",
+   "cov": [
+    "CW 30",
+    "CW 31"
+   ],
+   "icon": "sparkles",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "GR; SIC; IA",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 92,
+   "mod": "CW",
+   "title": "Provide accessible experiences across supported devices",
+   "cov": [
+    "CW 32"
+   ],
+   "icon": "accessibility",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "UX (accessibility validation)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 93,
+   "mod": "CW",
+   "title": "Recover from interrupted sessions, incomplete activities and correctable errors without losing work",
+   "cov": [
+    "CW 33"
+   ],
+   "icon": "life-buoy",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "None",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 94,
+   "mod": "WC",
+   "title": "Run shared editorial processes and lifecycle models with approved differences by journal, manuscript type, component and review model, without separate workflow copies",
+   "cov": [
+    "WC 1",
+    "SIC 21"
+   ],
+   "icon": "workflow",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "Configuration service; SIC (manuscript type, component)",
+   "prop": true,
+   "cross": [
+    "SIC"
+   ]
+  },
+  {
+   "sl": 95,
+   "mod": "WC",
+   "title": "Apply changed rules, configurations or providers to work in progress, preserving valid completed work",
+   "cov": [
+    "WC 2"
+   ],
+   "icon": "git-pull-request-arrow",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "Configuration service; SIC (versions)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 96,
+   "mod": "WC",
+   "title": "Issue and track invitations and proposals for invited articles, commissioned content and special issues, and turn them into submissions",
+   "cov": [
+    "WC 3",
+    "WC 4",
+    "CW 5"
+   ],
+   "icon": "mail-plus",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "CW (editor views); SIC (proposal record, relationships); GR (submission entry)",
+   "prop": true,
+   "cross": [
+    "CW"
+   ]
+  },
+  {
+   "sl": 97,
+   "mod": "WC",
+   "title": "Start tasks as soon as prerequisites are met, in parallel where policy allows, recognizing approvals already recorded",
+   "cov": [
+    "WC 5"
+   ],
+   "icon": "play",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (status, approvals)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 98,
+   "mod": "WC",
+   "title": "Act on readiness and integrity results by their state (valid, warning, pending, failed, hold) without reassessing them",
+   "cov": [
+    "WC 6"
+   ],
+   "icon": "traffic-cone",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "GR (readiness status); IA (integrity results, holds)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 99,
+   "mod": "WC",
+   "title": "Request work from internal teams and external services and use only complete, current results linked to the right manuscript version",
+   "cov": [
+    "WC 7",
+    "WC 8",
+    "SIC 13"
+   ],
+   "icon": "plug-zap",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "External services; SIC (versions); IA (third-party checkers)",
+   "prop": true,
+   "cross": [
+    "SIC"
+   ]
+  },
+  {
+   "sl": 100,
+   "mod": "WC",
+   "title": "Hand work over with reason, expected action, deadline and version, pending until acknowledged",
+   "cov": [
+    "WC 10"
+   ],
+   "icon": "hand",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "CW; SIC (versions)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 101,
+   "mod": "WC",
+   "title": "Support delegation and JOA or staff actions on behalf of editorial roles, traceable to both people",
+   "cov": [
+    "WC 11"
+   ],
+   "icon": "user-cog",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "IAM (role permissions); CW",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 102,
+   "mod": "WC",
+   "title": "Send reviewer invitations manually or by rule, with review before sending, and track every invitation status",
+   "cov": [
+    "WC 12"
+   ],
+   "icon": "send",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "RD (reviewer lists); CW",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 103,
+   "mod": "WC",
+   "title": "Apply approved deadlines, extensions and reminders, preventing duplicates and stopping those that no longer apply",
+   "cov": [
+    "WC 14"
+   ],
+   "icon": "alarm-clock",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "Configuration service",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 104,
+   "mod": "WC",
+   "title": "Prepare, review and send manuscript communications from configurable templates by journal, event and recipient, tracking delivery",
+   "cov": [
+    "WC 15",
+    "CW 27"
+   ],
+   "icon": "mail",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "Configuration service; CW",
+   "prop": true,
+   "cross": [
+    "CW"
+   ]
+  },
+  {
+   "sl": 105,
+   "mod": "WC",
+   "title": "Return work for correction or revision and resume on the right version, repeating only affected tasks",
+   "cov": [
+    "WC 16"
+   ],
+   "icon": "undo",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "SIC (versions, change signals); GR (reassessment)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 106,
+   "mod": "WC",
+   "title": "Execute Triage and Routing instructions to move manuscripts between editors, teams, journals and services, with no forced resubmission",
+   "cov": [
+    "WC 17"
+   ],
+   "icon": "route",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "TR (routing instructions); SIC (history)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 107,
+   "mod": "WC",
+   "title": "Close tasks after an authorized withdrawal or final decision, stopping requests and reminders",
+   "cov": [
+    "WC 18"
+   ],
+   "icon": "circle-check",
+   "pri": "Must Have",
+   "cpx": "Low",
+   "mvp": "YES",
+   "dep": "CW (decisions); SIC (record)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 108,
+   "mod": "WC",
+   "title": "Hand accepted work and its authoritative data to production and downstream services and track receipt, with no re-entry",
+   "cov": [
+    "WC 19",
+    "SIC 20"
+   ],
+   "icon": "package-check",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "Production and downstream services; SIC; Production systems",
+   "prop": true,
+   "cross": [
+    "SIC"
+   ]
+  },
+  {
+   "sl": 109,
+   "mod": "WC",
+   "title": "Detect overdue, unassigned, misrouted or blocked work and notify whoever can resolve it",
+   "cov": [
+    "WC 20"
+   ],
+   "icon": "bell-ring",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "OI (bottleneck signals); CW",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 110,
+   "mod": "WC",
+   "title": "Correct process errors, wrong assignments and routes from a valid point without unsubmission, requiring authority and recorded approval for reversals and bypasses",
+   "cov": [
+    "WC 21",
+    "WC 22",
+    "TR 17"
+   ],
+   "icon": "undo-2",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "CW; TR; IA (protected holds); IAM; SIC",
+   "prop": true,
+   "cross": [
+    "TR"
+   ]
+  },
+  {
+   "sl": 111,
+   "mod": "WC",
+   "title": "Give administrators and support staff permissioned tools to manage configuration, investigate stalled processes and repair workflow state",
+   "cov": [
+    "WC 24"
+   ],
+   "icon": "wrench",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "IAM; SIC (record repairs)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 112,
+   "mod": "WC",
+   "title": "Keep status, tasks, deadlines, communications and history continuous while journals move from existing ACS systems in phases (ACS SSO)",
+   "cov": [
+    "WC 25"
+   ],
+   "icon": "arrow-right-left",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "Existing ACS systems; ACS identity (SSO); SIC",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 113,
+   "mod": "OI",
+   "title": "Provide an Analyst role and workspace for governed calculations, dashboards per user class and push reports",
+   "cov": [
+    "OI 1",
+    "OI 2"
+   ],
+   "icon": "layout-dashboard",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "IAM; analytics workspace; CW (dashboards); WC (notifications)",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 114,
+   "mod": "OI",
+   "title": "Make every new data element from workflow configuration or third-party tools reportable automatically, in UEP, NERDS and lower tiers",
+   "cov": [
+    "OI 3",
+    "OI 4"
+   ],
+   "icon": "database",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "WC (configuration); IA (tool results); Snowflake (NERDS); GTS environments",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 115,
+   "mod": "OI",
+   "title": "Show editorial performance as one connected end-to-end flow, with each item's work state, accountable owner and dependency",
+   "cov": [
+    "OI 5",
+    "OI 8"
+   ],
+   "icon": "waypoints",
+   "pri": "Must Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "All modules; SIC; WC; TR",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 116,
+   "mod": "OI",
+   "title": "Measure flow (inflow, throughput, WIP, backlog, rework, loops) and break elapsed time into processing, response, service and waiting time",
+   "cov": [
+    "OI 6",
+    "OI 7"
+   ],
+   "icon": "timer",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "WC (work states); CW (activity)",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 117,
+   "mod": "OI",
+   "title": "Detect bottlenecks and emerging backlog, compare performance with SLAs and guardrails, and characterise exceptions for their owner",
+   "cov": [
+    "OI 10",
+    "OI 11",
+    "OI 12"
+   ],
+   "icon": "siren",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "WC (SLA definitions); IA",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 118,
+   "mod": "OI",
+   "title": "Distinguish workload, capacity, burden and availability for editors and reviewers, used in assignment and selection, never as individual performance scoring",
+   "cov": [
+    "OI 13",
+    "TR 7",
+    "RD 13"
+   ],
+   "icon": "gauge",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "TR; RD; WC",
+   "prop": false,
+   "cross": [
+    "TR",
+    "RD"
+   ]
+  },
+  {
+   "sl": 119,
+   "mod": "OI",
+   "title": "Measure administrative effort, avoidable rework and whether demand growth is absorbed by better flow",
+   "cov": [
+    "OI 14",
+    "OI 15"
+   ],
+   "icon": "activity",
+   "pri": "Nice to Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "GR; TR",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 120,
+   "mod": "OI",
+   "title": "Track provider and service performance, turnaround, rework and cost",
+   "cov": [
+    "OI 16"
+   ],
+   "icon": "receipt",
+   "pri": "Nice to Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "IA (providers); SIC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 121,
+   "mod": "OI",
+   "title": "Connect the reviewer funnel: discovery, invite, accept, decline, non-response, replacement, completed review",
+   "cov": [
+    "OI 17"
+   ],
+   "icon": "filter",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "RD; WC",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 122,
+   "mod": "OI",
+   "title": "Measure adoption and engagement, combined with experience research where telemetry alone cannot explain it",
+   "cov": [
+    "OI 18",
+    "OI 19"
+   ],
+   "icon": "smile",
+   "pri": "Nice to Have",
+   "cpx": "Medium",
+   "mvp": "NO",
+   "dep": "CW; user research",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 123,
+   "mod": "OI",
+   "title": "Evaluate automation and recommendations by their effects: acceptance, overrides, corrections and shifted burden",
+   "cov": [
+    "OI 20"
+   ],
+   "icon": "bot",
+   "pri": "Should Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "TR; RD; GR",
+   "prop": false,
+   "cross": []
+  },
+  {
+   "sl": 124,
+   "mod": "OI",
+   "title": "Compare journals, portfolios, configurations, providers and periods against history, flagging invalid comparisons and legitimate local variation",
+   "cov": [
+    "OI 9",
+    "OI 21",
+    "OI 22",
+    "OI 23"
+   ],
+   "icon": "chart-bar",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "YES",
+   "dep": "None",
+   "prop": true,
+   "cross": []
+  },
+  {
+   "sl": 125,
+   "mod": "OI",
+   "title": "Run controlled evaluations (pilots, phased rollouts) of guidance, workflow and other changes, and assess intended and unintended effects",
+   "cov": [
+    "OI 24",
+    "OI 25",
+    "GR 24"
+   ],
+   "icon": "flask-conical",
+   "pri": "Should Have",
+   "cpx": "High",
+   "mvp": "NO",
+   "dep": "GR; TR; governance; WC",
+   "prop": true,
+   "cross": [
+    "GR"
+   ]
+  },
+  {
+   "sl": 126,
+   "mod": "OI",
+   "title": "Keep evidence quality, provenance and continuity, separating source evidence from derived measures; corrections never silently rewrite history",
+   "cov": [
+    "OI 26",
+    "OI 27"
+   ],
+   "icon": "shield-check",
+   "pri": "Must Have",
+   "cpx": "Medium",
+   "mvp": "YES",
+   "dep": "SIC; IAM",
+   "prop": true,
+   "cross": []
+  }
+ ]
+}

@@ -162,6 +162,18 @@ app.get('/outline', requireRole('Reviewer'), page('outline'));
 app.get('/editors', requireRole('Editor'), page('editors'));
 // Integrity Office: Publishing Integrity Office staff only (IA-01).
 app.get('/integrity', requireRole('PIO'), page('integrity'));
+// Documentation: requirements (use cases, swimlane, process flow) and release notes. Every signed-in role.
+app.get('/documentation', requireRole(), page('documentation'));
+const DOCS_DIR = path.join(__dirname, 'src', 'docs');
+app.get('/api/docs/requirements', requireRole(), (req, res) => res.sendFile(path.join(DOCS_DIR, 'use-cases.json')));
+app.get('/api/docs/release-notes', requireRole(), (req, res) => res.sendFile(path.join(DOCS_DIR, 'release-notes.json')));
+const DOC_DIAGRAMS = { swimlane: 'swimlane-e2e.svg', 'process-flow': 'process-flow.svg' };
+app.get('/api/docs/diagram/:name', requireRole(), (req, res) => {
+  const file = DOC_DIAGRAMS[req.params.name];
+  if (!file) return res.status(404).json({ error: 'Unknown diagram' });
+  res.set({ 'Content-Type': 'image/svg+xml', 'X-Content-Type-Options': 'nosniff' });
+  res.sendFile(path.join(DOCS_DIR, file));
+});
 // Outline Tool: fetch a web image pasted into a note (other sites block cross-site reads), so the
 // browser can keep it inside the note and draw it into the PDF export. Reviewers only.
 app.get('/api/outline/image', requireRole('Reviewer'), async (req, res) => {

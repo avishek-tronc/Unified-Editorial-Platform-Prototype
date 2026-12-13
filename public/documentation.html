@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation · Unified Editorial Platform</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="alternate icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/acs-theme.css">
+  <link rel="stylesheet" href="/css/documentation.css">
+</head>
+<body>
+  <header class="topbar"></header>
+  <main class="docs-main">
+    <div class="row" style="margin-bottom:12px">
+      <div>
+        <h1>Documentation</h1>
+        <div class="muted">What the Unified Editorial Platform (Editorial Triage Platform) is built to do, and every change made to this prototype.</div>
+      </div>
+    </div>
+
+    <div class="tabs docs-tabs" id="docTabs" role="tablist">
+      <button data-tab="requirements" role="tab" class="active">📋 Requirements</button>
+      <button data-tab="release-notes" role="tab">📝 Release Notes</button>
+    </div>
+
+    <!-- ===== Requirements ===== -->
+    <section id="tab-requirements">
+      <nav class="docs-subnav" aria-label="Requirements sections">
+        <a href="#uc-section" data-jump="uc-section">1. Use cases</a>
+        <a href="#swimlane-section" data-jump="swimlane-section">2. Swimlane: end-to-end flow</a>
+        <a href="#process-section" data-jump="process-section">3. High-level process flow</a>
+      </nav>
+
+      <div class="card docs-card" id="uc-section">
+        <div class="docs-card-head">
+          <h2>1. Use cases</h2>
+          <span class="muted small" id="ucSource"></span>
+        </div>
+        <p class="muted small">126 consolidated use cases across the 8 UEP modules. Priority and complexity are the highest of the module use cases each row covers; MVP is YES if any covered use case is MVP. <span class="pill amber">Proposed</span> marks ratings that are still proposals.</p>
+        <div class="docs-modules" id="ucModules" aria-label="Filter by module"></div>
+        <div class="row docs-filters">
+          <input id="ucSearch" type="search" placeholder="Search use cases, dependencies, module UC (e.g. TR 8)…">
+          <select id="ucPri"><option value="">All priorities</option></select>
+          <select id="ucCpx"><option value="">All complexities</option></select>
+          <select id="ucMvp"><option value="">MVP: any</option><option value="YES">MVP only</option><option value="NO">Not MVP</option></select>
+          <span class="spacer"></span>
+          <span class="muted small" id="ucCount"></span>
+          <button class="secondary small" id="ucCsv" title="Download the filtered use cases as CSV">⬇ CSV</button>
+        </div>
+        <div class="table-wrap docs-table-wrap"><table class="data docs-table" id="ucTable">
+          <thead><tr>
+            <th class="nosort">Sl.&nbsp;No#</th><th class="nosort">Module</th><th class="nosort">Use case</th><th class="nosort">Priority</th>
+            <th class="nosort">Complexity</th><th class="nosort">MVP</th><th class="nosort">Dependency</th><th class="nosort">Covers</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+
+      <div class="card docs-card" id="swimlane-section">
+        <div class="docs-card-head">
+          <h2>2. Swimlane diagram: end-to-end flow</h2>
+          <span class="spacer"></span>
+          <div class="docs-zoom" data-for="swimImg"></div>
+        </div>
+        <p class="muted small">From preparation to publication across 7 lanes (Author, UEP Platform, Publishing Integrity Office, Editorial Office, Handling Editor, Reviewers, Receiving Journal Editor). Dark arrows are the primary path; coloured arrows A1 to A7 are the alternate paths. Module chips show which module serves each step.</p>
+        <div class="docs-alt-legend" id="altLegend"></div>
+        <div class="docs-diagram" id="swimWrap"><img id="swimImg" src="/api/docs/diagram/swimlane" alt="UEP end-to-end swimlane flowchart: 7 lanes, primary path and alternate paths A1 to A7" loading="lazy"></div>
+      </div>
+
+      <div class="card docs-card" id="process-section">
+        <div class="docs-card-head">
+          <h2>3. High-level process flow: all use cases in scope</h2>
+          <span class="spacer"></span>
+          <div class="docs-zoom" data-for="flowImg"></div>
+        </div>
+        <p class="muted small">The overall functional workflow across the 8 modules. Numbers in brackets are the use case Sl. No# from the table above, so every use case in scope appears on the flow. Colours follow the modules; arrows and outcomes are colour-coded as in the legend at the bottom.</p>
+        <div class="docs-diagram" id="flowWrap"><img id="flowImg" src="/api/docs/diagram/process-flow" alt="UEP high-level process flow across the 8 modules with use case numbers" loading="lazy"></div>
+        <h3 class="docs-h3">Use cases in scope by module</h3>
+        <div class="docs-scope" id="scopeGrid"></div>
+      </div>
+    </section>
+
+    <!-- ===== Release notes ===== -->
+    <section id="tab-release-notes" class="hidden">
+      <div class="kpis" id="rnKpis"></div>
+      <div class="card docs-card">
+        <div class="docs-card-head"><h2>Release notes</h2></div>
+        <p class="muted small" id="rnNote"></p>
+        <div class="row docs-filters">
+          <div class="docs-mag-filter" id="rnMag" role="group" aria-label="Filter by magnitude"></div>
+          <input id="rnSearch" type="search" placeholder="Search changes, areas, PR number…">
+          <span class="spacer"></span>
+          <span class="muted small" id="rnCount"></span>
+        </div>
+        <div class="table-wrap docs-table-wrap"><table class="data docs-table rn-table" id="rnTable">
+          <thead><tr><th class="nosort">Date</th><th class="nosort">Change implemented</th><th class="nosort">Area</th><th class="nosort">Magnitude</th><th class="nosort">Ref</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><span><b>ACS Publications</b> · Unified Editorial Platform</span><span>Prototype for internal evaluation</span></footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/documentation.js"></script>
+</body>
+</html>
