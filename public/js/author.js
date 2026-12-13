@@ -305,7 +305,7 @@
           <div>${esc(r.summary)}</div>
           <div class="row small" style="margin-top:6px">
             ${r.validation ? ClauseUI.tally(r.validation) : `<span class="pill red">${counts.critical} critical</span><span class="pill amber">${counts.major} major</span><span class="pill blue">${counts.minor} minor</span>`}
-            <span class="muted">Attempt #${check.attempt} · ${esc(journal ? journal.shortName : r.journalId)} · 21 integrity clauses (I-01 to I-21)</span>
+            <span class="muted">Attempt #${check.attempt} · ${esc(journal ? journal.shortName : r.journalId)} · ${(r.validation && r.validation.clauseCount) || 23} integrity clauses (I-01 to I-${String((r.validation && r.validation.clauseCount) || 23).padStart(2, "0")})</span>
           </div>
           ${r.caps && r.caps.length ? `<div class="muted small" style="margin-top:4px">${r.caps.map(esc).join(' ')}</div>` : ''}
         </div>

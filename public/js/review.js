@@ -493,7 +493,7 @@
     const v = r.validation;
     $('integrityPane').innerHTML = `
       <div class="row"><b style="font-size:22px;color:${scoreColor(r.score)}">${r.score}/10</b><span class="pill ${r.passed ? 'green' : 'red'}">${r.passed ? 'PASSED' : 'FAILED'}</span>
-        <span class="muted small">MSC validation · 21 integrity clauses</span></div>
+        <span class="muted small">MSC validation · 23 integrity clauses</span></div>
       ${v ? `<div class="small muted" style="margin:4px 0 6px">${v.counts.fail} failed and ${v.counts.flag} flagged clause(s); −${v.deductions} point(s) from 10.${r.uploadScore != null && r.uploadScore !== r.score ? ` Score at author upload: ${r.uploadScore}/10 (re-screened for the current editor, reviewer and review activity).` : ''}</div>` : `<div class="small muted" style="margin:4px 0 10px">${esc(r.summary)}</div>`}
       ${v ? `<div class="section-title">Score by integrity area</div>${ClauseUI.areaBars(v)}` : ''}
       ${ClauseUI.render(v, { compact: true, openFailed: false, filter: 'open' })}

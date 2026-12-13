@@ -816,7 +816,7 @@ async function analyzeManuscript({ buffer, originalName, journalId, corpus, env,
   allIssues.sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity]);
   const readiness = finalScore(categories, plagiarism.stats.similarity);
 
-  // MSC validation score: the 21 integrity clauses I-01 … I-21 (src/clauses.js)
+  // MSC validation score: the integrity clauses I-01 … I-23 (src/clauses.js, clause set v2)
   const evidence = await clauses.extractEvidence({
     zip, docXml, html, text, paragraphs, structure, meta, emails: meta.emails, corpus, contentHash,
     referenceCorpus: REFERENCE_CORPUS, imageIndex, validOrcid
@@ -824,9 +824,10 @@ async function analyzeManuscript({ buffer, originalName, journalId, corpus, env,
   const validation = clauses.evaluateClauses(evidence, env || {});
   const { score, passed, caps } = validation;
   const open = validation.results.filter(r => r.status !== 'pass');
+  const last = `I-${String(validation.clauseCount).padStart(2, '0')}`;
 
   const summary = passed
-    ? `PASS — MSC validation score ${score}/10 for ${journal.shortName} on the 21 integrity clauses (I-01 to I-21). ${open.length ? `${open.length} clause(s) flagged for attention, but the MSC may proceed to submission.` : 'All clauses passed.'}`
+    ? `PASS — MSC validation score ${score}/10 for ${journal.shortName} on the ${validation.clauseCount} integrity clauses (I-01 to ${last}). ${open.length ? `${open.length} clause(s) flagged for attention, but the MSC may proceed to submission.` : 'All clauses passed.'}`
     : `FAIL — MSC validation score ${score}/10 for ${journal.shortName}. ${validation.counts.fail} clause(s) failed and ${validation.counts.flag} flagged: address them and re-submit the MSC.`;
 
   return {

@@ -1,4 +1,5 @@
-/* MSC validation breakdown on the 21 integrity clauses (I-01 … I-21).
+/* MSC validation breakdown on the 23 integrity clauses (I-01 … I-23), each
+ * mapped to a consolidated use case (UEP-UC-32 … 40).
  * Shared by the Author MSC Upload page, the Dashboard MSC analysis modal and
  * the Review & Feedback page so all three show the same parameters. */
 const ClauseUI = (() => {
@@ -12,6 +13,9 @@ const ClauseUI = (() => {
   // Icon per MSC evaluation parameter (integrity area V-1 … V-9).
   const AREA_ICONS = { 'V-1': '📝', 'V-2': '🖼️', 'V-3': '📚', 'V-4': '📊', 'V-5': '🤖', 'V-6': '🪪', 'V-7': '⚖️', 'V-8': '🚫', 'V-9': '🕵️' };
   const areaIcon = code => `<span class="cl-icon" aria-hidden="true">${AREA_ICONS[code] || '•'}</span>`;
+
+  const ucTag = n => (n ? `<span class="pill blue cl-uc" title="Consolidated use case UEP-UC-${n} (Editorial Strategy - All Modules)">UC-${n}</span>` : '');
+  const lastId = v => `I-${String((v && v.clauseCount) || (v && v.results ? v.results.length : 23)).padStart(2, '0')}`;
 
   function statusPill(s) {
     const st = STATUS[s] || STATUS.pass;
@@ -29,7 +33,7 @@ const ClauseUI = (() => {
       const pct = Math.round(Math.max(0, Math.min(10, a.score)) * 10);
       return `
       <div class="cat cl-area" title="${esc(a.ids.join(', '))} · −${a.deduction} point(s)">
-        <div>${areaIcon(a.code)}<span class="muted small">${esc(a.code)}</span> ${esc(a.label)}</div>
+        <div>${areaIcon(a.code)}<span class="muted small">${esc(a.code)}</span> ${esc(a.label)} ${ucTag(a.useCase)}</div>
         <div class="bar"><span style="width:${pct}%;background:${scoreColor(a.score)}"></span></div>
         <b class="cl-pct" style="color:${scoreColor(a.score)}">${pct}%</b>
       </div>`;
@@ -49,7 +53,7 @@ const ClauseUI = (() => {
         <div class="cl-finding"><b>Result:</b> ${esc(r.finding)}</div>
         ${r.evidence.length ? `<div class="cl-ev-h">Evidence</div><ul class="cl-evidence">${r.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
         ${r.remediation && r.status !== 'pass' ? `<div class="fix">${esc(r.remediation)}</div>` : ''}
-        <div class="cl-meta muted small">${esc(r.code)} · ${esc(r.area)} · severity <span class="pill ${SEV[r.severity]}">${esc(r.severity)}</span> (fail −${r.maxPenalty}, flag −${r.maxPenalty / 2}) · automation: ${esc(r.feasibility)}<br>Method: ${esc(r.tool)}</div>
+        <div class="cl-meta muted small">${esc(r.code)} · ${esc(r.area)}${r.useCase ? ` · use case UEP-UC-${r.useCase}` : ''} · severity <span class="pill ${SEV[r.severity]}">${esc(r.severity)}</span> (fail −${r.maxPenalty}, flag −${r.maxPenalty / 2}) · automation: ${esc(r.feasibility)}<br>Method: ${esc(r.tool)}</div>
       </div>
     </details>`;
   }
@@ -65,13 +69,13 @@ const ClauseUI = (() => {
     return `<div class="cl-wrap ${opts.compact ? 'compact' : ''}">
       <div class="row small cl-tally">${tally(v)}<span class="muted">−${v.deductions} point(s) from 10${v.caps && v.caps.length ? ` · ${v.caps.map(esc).join(' ')}` : ''}</span></div>
       ${opts.compact ? '' : `<div class="section-title">Score by integrity area</div>${areaBars(v)}`}
-      <div class="section-title cl-head">Clause breakdown — I-01 to I-21
-        <span class="cl-filter">${['all', 'open'].map(f => `<button type="button" class="ghost small ${(opts.filter || 'all') === f ? 'active' : ''}" data-clfilter="${f}">${f === 'all' ? 'All 21' : `Flagged & failed (${v.counts.flag + v.counts.fail})`}</button>`).join('')}</span>
+      <div class="section-title cl-head">Clause breakdown — I-01 to ${lastId(v)}
+        <span class="cl-filter">${['all', 'open'].map(f => `<button type="button" class="ghost small ${(opts.filter || 'all') === f ? 'active' : ''}" data-clfilter="${f}">${f === 'all' ? `All ${v.results.length}` : `Flagged & failed (${v.counts.flag + v.counts.fail})`}</button>`).join('')}</span>
       </div>
       ${ctx.stage ? `<div class="muted small cl-context">Screening stage: <b>${esc(ctx.stage)}</b>${ctx.editor ? ` · editor ${esc(ctx.editor)}` : ''}${ctx.reviewers ? ` · reviewers: ${esc(ctx.reviewers)}` : ''}</div>` : ''}
       <div class="cl-list">
         ${groups.map(g => `<div class="cl-group" data-status="${g.a.status}">
-          <div class="cl-group-h"><span>${areaIcon(g.a.code)}${esc(g.a.code)} · ${esc(g.a.label)}</span>${statusPill(g.a.status)}</div>
+          <div class="cl-group-h"><span>${areaIcon(g.a.code)}${esc(g.a.code)} · ${esc(g.a.label)} ${ucTag(g.a.useCase)}</span>${statusPill(g.a.status)}</div>
           ${g.rows.map(r => clauseRow(r, opts)).join('')}
         </div>`).join('')}
       </div>
