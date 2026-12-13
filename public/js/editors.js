@@ -7,7 +7,7 @@
 
   // The four final decisions (a transfer to another journal is not a decision).
   const DECISIONS = [
-    ['Accept', '#12805c'], ['Reject', '#c0392b'], ['Revise', '#e19a17'], ['Assign to PE', '#0e6a7d']
+    ['Accept', '#12805c'], ['Reject', '#c0392b'], ['Revise', '#e19a17'], ['Assign to PE', '#0e6a7d'], ['Transfer-Rejected', '#8a6fb8']
   ];
   const DEC_COLOR = Object.fromEntries(DECISIONS);
   const TABS = [

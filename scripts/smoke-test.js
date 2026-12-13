@@ -178,7 +178,7 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual(fbView.body.highlights.length, 1);
     assert.strictEqual(fbView.body.underlines.length, 1);
     assert.ok(fbView.body.notes.length >= 1 && fbView.body.generalFeedback);
-    const openRow = dash.body.mscs.find(m => !m.assignedReviewerId && m.reviewStatus === 'Open' && m.id !== mscId);
+    const openRow = dash.body.mscs.find(m => !m.assignedReviewerId && m.reviewStatus === 'Open' && m.id !== mscId && !m.transferPending);
     if (openRow) assert.strictEqual((await call('GET', `/api/editor/mscs/${openRow.id}/feedback`)).status, 409, 'feedback control disabled without reviewer');
     step('Reviewer annotates (highlight, note, underline), feedback auto-saved and submitted; editor sees the consolidated feedback');
 
@@ -221,21 +221,64 @@ const samples = path.join(__dirname, '..', 'samples');
     // transfer
     await call('POST', '/api/logout');
     await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
-    const tr = await call('POST', `/api/editor/mscs/${mscId}/transfer`, { journalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
+    const prop = await call('POST', `/api/editor/mscs/${mscId}/transfer`, { journalId: 'ORGLETT', summary: 'Better suited to Org. Lett.' });
+    assert.strictEqual(prop.status, 200);
+    assert.strictEqual(prop.body.journalId, 'JACS', 'a proposed transfer waits for the author before the MSC moves');
+    assert.strictEqual(prop.body.transferPending.to, 'ORGLETT');
+    assert.strictEqual((await call('POST', `/api/editor/mscs/${mscId}/transfer`, { journalId: 'ORGLETT', summary: 'again' })).status, 409, 'one transfer proposal at a time');
+    assert.strictEqual((await call('POST', `/api/editor/mscs/${mscId}/reject`, { reasons: ['Integrity check'], summary: 'x' })).status, 409, 'no rejection while the author decides on the transfer');
+    // the author is notified and approves
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Author' });
+    const notes = await call('GET', '/api/author/notifications');
+    assert.ok(notes.body.some(n => n.mscId === mscId && n.to === 'ORGLETT'), 'author is notified of the transfer');
+    assert.ok(notes.body.some(n => n.demo), 'demo transfer proposal awaiting the author');
+    assert.strictEqual((await call('POST', `/api/author/mscs/${mscId}/transfer-response`, {})).status, 400);
+    const appr = await call('POST', `/api/author/mscs/${mscId}/transfer-response`, { approve: true });
+    assert.strictEqual(appr.body.status, 'Approved');
+    assert.strictEqual(appr.body.msc.journalId, 'ORGLETT');
+    assert.strictEqual((await call('POST', `/api/author/mscs/${mscId}/transfer-response`, { approve: true })).status, 409);
+    await call('POST', '/api/logout');
+    await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Editor' });
+    const tr = await call('GET', `/api/mscs/${mscId}`);
     assert.strictEqual(tr.body.finalDecision, null, 'Transfer is not a final decision');
     assert.strictEqual(tr.body.reviewStatus, 'Open', 'Transfer does not complete the MSC');
     assert.strictEqual(tr.body.journalId, 'ORGLETT', 'the MSC moves to the new journal');
     assert.strictEqual(tr.body.transferredTo, 'ORGLETT');
     assert.strictEqual(tr.body.transferredFrom, 'JACS');
-    assert.ok(tr.body.transferred);
+    assert.ok(tr.body.transferred && !tr.body.transferPending);
     assert.ok(tr.body.transferStage, 'transfer records the workflow stage');
     if (openRow) {
       const early = await call('POST', `/api/editor/mscs/${openRow.id}/transfer`, { journalId: openRow.journalId === 'ORGLETT' ? 'JACS' : 'ORGLETT', summary: 'Out of scope; better suited elsewhere.' });
       assert.strictEqual(early.status, 200, 'transfer allowed before reviewer assignment');
-      assert.strictEqual(early.body.transferStage, 'Before reviewer assignment');
+      assert.strictEqual(early.body.transferPending.stage, 'Before reviewer assignment');
       assert.strictEqual(early.body.reviewStatus, 'Open');
-      assert.strictEqual((await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'no final decision without reviewer feedback, also after a transfer');
+      assert.strictEqual((await call('POST', `/api/mscs/${openRow.id}/decision`, { type: 'Reject', summary: 'x' })).status, 409, 'no final decision while the transfer awaits the author');
+      // the author rejects: end of the cycle, status Transfer-Rejected
+      const edCookie = cookie;
+      cookie = '';
+      await call('POST', '/api/login', { username: 'Admin', password: 'Admin', role: 'Author' });
+      const rj = await call('POST', `/api/author/mscs/${openRow.id}/transfer-response`, { approve: false, comment: 'We prefer to stay with this journal.' });
+      assert.strictEqual(rj.body.status, 'Rejected');
+      cookie = edCookie;
+      const closed = (await call('GET', `/api/mscs/${openRow.id}`)).body;
+      assert.strictEqual(closed.statusLabel, 'Transfer-Rejected');
+      assert.strictEqual(closed.finalDecision, 'Transfer-Rejected');
+      assert.strictEqual(closed.reviewStatus, 'Complete', 'end of the cycle');
+      assert.strictEqual(closed.journalId, openRow.journalId, 'the MSC does not move');
+      assert.strictEqual((await call('POST', `/api/editor/mscs/${openRow.id}/transfer`, { journalId: 'JACS', summary: 'x' })).status, 409);
     }
+    // final rejection from the Check Fitment modal (MSC validation / integrity check)
+    const rjRow = (await call('GET', '/api/editor/mscs')).body.mscs.find(m => m.reviewStatus !== 'Complete' && !m.transferPending && !m.feedbackSubmitted);
+    assert.strictEqual((await call('POST', `/api/editor/mscs/${rjRow.id}/reject`, { reasons: [], summary: 'x' })).status, 400);
+    assert.strictEqual((await call('POST', `/api/editor/mscs/${rjRow.id}/reject`, { reasons: ['Integrity check'] })).status, 400);
+    const sr = await call('POST', `/api/editor/mscs/${rjRow.id}/reject`, { reasons: ['MSC validation', 'Integrity check'], summary: 'The integrity check raised critical issues.' });
+    assert.strictEqual(sr.status, 200);
+    assert.strictEqual(sr.body.finalDecision, 'Reject');
+    assert.strictEqual(sr.body.reviewStatus, 'Complete', 'rejection is final');
+    assert.ok(sr.body.screeningReject);
+    assert.strictEqual((await call('POST', `/api/editor/mscs/${rjRow.id}/reject`, { reasons: ['Integrity check'], summary: 'x' })).status, 409);
+    step('Check Fitment: final Reject on the MSC validation / integrity check; transfer needs the author: approve moves the MSC, reject ends it as Transfer-Rejected');
     // feedback retained across the revision; audit trail + versions
     const hist = await call('GET', `/api/editor/mscs/${mscId}/history`);
     assert.strictEqual(hist.status, 200);
@@ -243,7 +286,7 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual(hist.body.rounds.length, 1, 'the reviewer feedback on version 1 is retained after the revision');
     assert.ok(hist.body.rounds[0].annotations.length >= 3 && hist.body.rounds[0].generalFeedback);
     assert.ok(hist.body.events.some(e => e.kind === 'transfer') && hist.body.events.some(e => e.kind === 'decision') && hist.body.events.filter(e => e.kind === 'version').length === 2);
-    assert.ok(hist.body.audit.some(e => e.event === 'msc.transferred'), 'audit log entries for the MSC');
+    assert.ok(hist.body.audit.some(e => e.event === 'msc.transferred') && hist.body.audit.some(e => e.event === 'msc.transfer.proposed'), 'audit log entries for the MSC');
     assert.strictEqual((await call('GET', `/review/${mscId}`)).status, 302, 'editors cannot open the review & feedback page');
     const dirJ = (await call('GET', '/api/editors/directory?journal=ORGLETT')).body;
     assert.ok(dirJ.editors.length > 0 && dirJ.editors.every(e => ['open', 'inProgress', 'completed'].every(k => e.msc[k].every(m => m.journalId === 'ORGLETT'))), 'directory filtered by journal');

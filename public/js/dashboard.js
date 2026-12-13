@@ -136,7 +136,7 @@
       // Time-elapsed bands apply to Open / In Progress MSCs only.
       if (f.elapsed && (m.reviewStatus === 'Complete' || m.elapsedBand !== f.elapsed)) return false;
       if (f.journal && m.journalId !== f.journal) return false;
-      if (f.status && m.reviewStatus !== f.status) return false;
+      if (f.status && (m.statusLabel || m.reviewStatus) !== f.status) return false;
       if (f.feedback && m.feedbackStatus !== f.feedback) return false;
       if (f.decision === 'none' && m.finalDecision) return false;
       if (f.decision && f.decision !== 'none' && m.finalDecision !== f.decision) return false;
@@ -146,7 +146,12 @@
   }
 
   function statusPill(s) {
+    if (s === 'Transfer-Rejected') return '<span class="pill transfer-rejected" title="The author rejected the transfer to another journal: end of the cycle for the MSC">⇄✕ Transfer-Rejected</span>';
     return `<span class="pill ${s === 'Open' ? 'blue' : s === 'In Progress' ? 'amber' : 'green'}">${s}</span>`;
+  }
+  function transferPendingTag(m) {
+    const p = m.transferPending;
+    return p ? `<div class="transfer-pending-tag" title="Transfer to ${esc(p.toName)} proposed ${esc(UEP.fmtDate(p.at))}; the author has been notified and must approve or reject it">⏳ → ${esc(p.toAcronym)} · awaiting author</div>` : '';
   }
 
   // IA v1 Integrity Office markers: Restricted Accept, post-publication review, PIO flags, linked submissions.
@@ -163,8 +168,9 @@
 
   function decisionCell(m) {
     if (!m.finalDecision) return UEP.decisionBadge('Pending', '', { title: m.decisionPending ? 'Review complete · final decision pending' : 'No final decision yet' });
+    if (m.finalDecision === 'Transfer-Rejected') return `${UEP.decisionBadge('Transfer-Rejected', '', { title: `The author rejected the transfer${m.transferRejected ? ` to ${m.transferRejected.toName}` : ''}: end of the cycle` })}<div class="muted small">Author rejected transfer</div>`;
     const extra = m.finalDecision === 'Revise' && m.revisionType ? ` (${m.revisionType})` : '';
-    return `${UEP.decisionBadge(m.finalDecision, extra)}${m.finalDecision === 'Assign to PE' && m.publishingEditor ? `<div class="muted small">→ ${esc(m.publishingEditor)}</div>` : ''}${m.feedbackStatus ? `<div class="muted small">Feedback: ${m.feedbackStatus}</div>` : ''}`;
+    return `${UEP.decisionBadge(m.finalDecision, extra)}${m.screeningReject ? '<div class="muted small" title="Rejected from Check Fitment on the MSC validation / integrity check">at fitment check</div>' : ''}${m.finalDecision === 'Assign to PE' && m.publishingEditor ? `<div class="muted small">→ ${esc(m.publishingEditor)}</div>` : ''}${m.feedbackStatus ? `<div class="muted small">Feedback: ${m.feedbackStatus}</div>` : ''}`;
   }
 
   const jAcr = id => UEP.journalAcronym(journals.find(x => x.id === id)) || id || '';
@@ -207,7 +213,7 @@
       const star = m.decisionPending ? `<span class="msc-star" title="${REVIEWER ? 'Feedback submitted · editor decision pending' : 'Review completed by the reviewer · your final decision is pending'}" aria-label="Review complete, decision pending">★</span>` : '';
       return `<tr class="${transferred ? 'row-transferred' : ''} ${m.decisionPending ? 'row-pending' : ''}">
         <td><div class="msc-id-cell">${star}${REVIEWER && m.canReview ? `<a class="msc-link" href="/review/${encodeURIComponent(m.id)}" title="Open the MSC review &amp; feedback page">${esc(m.id)}</a>` : `<span class="msc-id" title="${blockedTip}">${esc(m.id)}</span>`}</div>
-          ${transferred ? `<div class="transfer-tag" title="Transferred from ${esc(jFull(m.transferredFrom))} to ${esc(jFull(m.transferredTo))} ${esc(m.transferStage ? m.transferStage.toLowerCase() : '')}">⇄ ${esc(jAcr(m.transferredFrom))} → ${esc(jAcr(m.transferredTo))}</div>` : ''}</td>
+          ${transferred ? `<div class="transfer-tag" title="Transferred from ${esc(jFull(m.transferredFrom))} to ${esc(jFull(m.transferredTo))} ${esc(m.transferStage ? m.transferStage.toLowerCase() : '')}">⇄ ${esc(jAcr(m.transferredFrom))} → ${esc(jAcr(m.transferredTo))}</div>` : ''}${transferPendingTag(m)}</td>
         <td class="title-cell" title="${esc(m.intro)}">${esc(m.title)}</td>
         <td>${UEP.personChip(m.authorName, 'Author', fmtDateInline(m.submittedAt))}</td>
         <td><button type="button" class="btn small analysis-launch" data-analysis="${esc(m.id)}" title="Check Fitment: journal fitment, MSC summary and integrity check">🎯 <span class="btn-label">Check Fitment</span></button></td>
@@ -216,7 +222,7 @@
         <td>${m.revisions ? `<span class="pill violet">Yes (${m.revisions})</span>` : '<span class="pill grey">No</span>'}<div class="small muted">v${m.versionCount || 1}</div>${REVIEWER ? '' : `<button type="button" class="link-btn small" data-history="${esc(m.id)}" title="Audit trail and versions of this MSC">🕘 <span class="btn-label">History</span></button>`}</td>
         <td>${UEP.personChip(m.assignedEditor, 'Editor')}</td>
         <td>${reviewerCell(m)}${REVIEWER ? '' : active && !m.feedbackSubmitted ? `<div><a href="#" class="small" data-lookup="${esc(m.id)}">🔍 ${m.assignedReviewer ? 'Change' : 'Look up'}</a></div>` : ''}</td>
-        <td>${statusPill(m.reviewStatus)}${pioBadges(m)}<div><span class="pill ${m.elapsedBand}" title="${m.reviewStatus === 'Complete' ? 'Time from receipt to decision' : 'Time since receipt'}">⏱ ${fmtElapsed(m.elapsedHours)}</span></div></td>
+        <td>${statusPill(m.statusLabel || m.reviewStatus)}${pioBadges(m)}<div><span class="pill ${m.elapsedBand}" title="${m.reviewStatus === 'Complete' ? 'Time from receipt to decision' : 'Time since receipt'}">⏱ ${fmtElapsed(m.elapsedHours)}</span></div></td>
         <td><div class="progress"><div class="bar"><span style="width:${m.reviewProgress}%;background:${m.reviewProgress >= 100 ? COLORS.green : COLORS.blue}"></span></div><small>${m.reviewProgress}%</small></div><div class="small muted" title="Review start">${m.reviewStartAt ? `Started ${fmtDateInline(m.reviewStartAt)}` : 'Not started'}</div></td>
         <td>${feedbackCell(m)}</td>
         <td>${decisionCell(m)}</td>
@@ -271,6 +277,15 @@
       transfer: !REVIEWER && m.reviewStatus !== 'Complete' ? {
         onTransfer: async (journalId, summary) => {
           const updated = await api(`/api/editor/mscs/${encodeURIComponent(m.id)}/transfer`, { method: 'POST', body: { journalId, summary } });
+          const i = data.mscs.findIndex(x => x.id === m.id);
+          if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...pickRow(updated) };
+          render();
+        }
+      } : null,
+      // Editor: final Reject from the Check Fitment modal (MSC validation / integrity check).
+      reject: !REVIEWER && m.reviewStatus !== 'Complete' ? {
+        onReject: async (reasons, summary) => {
+          const updated = await api(`/api/editor/mscs/${encodeURIComponent(m.id)}/reject`, { method: 'POST', body: { reasons, summary } });
           const i = data.mscs.findIndex(x => x.id === m.id);
           if (i >= 0) data.mscs[i] = { ...data.mscs[i], ...pickRow(updated) };
           render();

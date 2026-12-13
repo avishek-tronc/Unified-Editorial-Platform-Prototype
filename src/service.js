@@ -496,7 +496,11 @@ function mscHistory(m, auditEntries = []) {
     add(m.reviewSubmittedAt, 'feedback', `Reviewer feedback submitted (version ${m.versions.length})`, `${c.highlight} highlights · ${c.comment} notes · ${c.underline} underlines`, reviewerNameOf(m.assignedReviewer));
   }
   (m.transfers || []).forEach(t => add(t.at, 'transfer', `Transferred ${jn(t.from)} → ${jn(t.to)}`, `${t.stage || ''}${t.summary ? ` · ${t.summary}` : ''}`, t.by || 'Editor'));
-  (m.decisionHistory || []).filter(d => d.type !== 'Transfer').forEach(d => add(d.decidedAt, 'decision', `Final decision: ${d.type}${d.revisionType ? ` (${d.revisionType})` : ''} on version ${d.version}`, d.summary, (db.editors.find(e => e.id === d.decidedBy) || {}).name || d.decidedBy || 'Editor'));
+  (m.transferRequests || []).forEach(r => {
+    add(r.at, 'transfer', `Transfer proposed ${jn(r.from)} → ${jn(r.to)} · Author notified`, `${r.stage || ''}${r.summary ? ` · ${r.summary}` : ''}`, r.by || 'Editor');
+    if (r.respondedAt) add(r.respondedAt, 'transfer', `Author ${r.status === 'Approved' ? 'approved' : 'rejected'} the transfer to ${jn(r.to)}`, r.status === 'Rejected' ? `MSC closed: Transfer-Rejected${r.authorComment ? ` · ${r.authorComment}` : ''}` : r.authorComment, m.authorName || 'Author');
+  });
+  (m.decisionHistory || []).filter(d => d.type !== 'Transfer').forEach(d => add(d.decidedAt, 'decision', `Final decision: ${d.type}${d.revisionType ? ` (${d.revisionType})` : ''}${d.screeningReject ? ' at the fitment check (MSC validation / integrity)' : ''} on version ${d.version}`, d.summary, (db.editors.find(e => e.id === d.decidedBy) || {}).name || d.decidedBy || 'Editor'));
   const versions = m.versions.map(v => {
     const r = rounds.find(x => x.version === v.version);
     const current = v.version === m.versions.length;
@@ -560,6 +564,16 @@ function migrateFeedbackWorkflow() {
 function transferMsc(msc, { to, summary, by, at }) {
   const now = at || new Date().toISOString();
   const entry = { from: msc.journalId, to, at: now, by: by || null, stage: transferStage(msc), summary: String(summary || '').slice(0, 8000) };
+  withdrawInvitation(msc, now);
+  msc.transfers = (msc.transfers || []).concat(entry);
+  msc.transferredFrom = msc.transferredFrom || entry.from;
+  msc.journalId = to;
+  msc.assignedEditor = pickEditor(to);
+  return entry;
+}
+
+/** Withdraws a pending reviewer invitation (transfer, rejection). */
+function withdrawInvitation(msc, now) {
   if (msc.invitation && msc.invitation.status === 'Pending') {
     msc.invitation.status = 'Withdrawn';
     msc.invitation.respondedAt = now;
@@ -568,11 +582,100 @@ function transferMsc(msc, { to, summary, by, at }) {
     msc.assignedReviewer = null;
     msc.assignedAt = null;
   }
-  msc.transfers = (msc.transfers || []).concat(entry);
-  msc.transferredFrom = msc.transferredFrom || entry.from;
-  msc.journalId = to;
-  msc.assignedEditor = pickEditor(to);
-  return entry;
+}
+
+/**
+ * The Editor proposes a transfer to another journal. The Author is notified and
+ * approves or rejects it; until then the MSC stays with the current journal.
+ */
+function proposeTransfer(msc, { to, summary, by, at }) {
+  const now = at || new Date().toISOString();
+  const req = { id: `TR-${Date.now().toString(36)}`, from: msc.journalId, to, at: now, by: by || null, editorId: msc.assignedEditor || null, stage: transferStage(msc), summary: String(summary || '').slice(0, 8000), status: 'Awaiting author' };
+  msc.pendingTransfer = req;
+  msc.transferRequests = (msc.transferRequests || []).concat({ ...req });
+  return req;
+}
+
+/**
+ * The Author's response to a proposed transfer.
+ * Approve: the MSC moves to the proposed journal and its Editor/Reviewer workflow.
+ * Reject: end of the cycle for the MSC; its status becomes Transfer-Rejected.
+ */
+function respondTransfer(msc, { approve, comment, by, at }) {
+  const now = at || new Date().toISOString();
+  const req = msc.pendingTransfer;
+  if (!req) return null;
+  const outcome = { status: approve ? 'Approved' : 'Rejected', respondedAt: now, respondedBy: by || 'Author', authorComment: String(comment || '').slice(0, 4000) };
+  msc.transferRequests = (msc.transferRequests || []).map(r => r.id === req.id ? { ...r, ...outcome } : r);
+  msc.pendingTransfer = null;
+  if (approve) {
+    const entry = transferMsc(msc, { to: req.to, summary: req.summary, by: req.by, at: now });
+    entry.proposedAt = req.at;
+    entry.authorApprovedAt = now;
+    return { ...req, ...outcome, entry };
+  }
+  withdrawInvitation(msc, now);
+  msc.closedAs = 'Transfer-Rejected';
+  msc.transferRejected = { ...req, ...outcome };
+  msc.decision = null;
+  msc.reviewStatus = 'Complete';
+  msc.completedAt = now;
+  return { ...req, ...outcome };
+}
+
+/**
+ * Final rejection by the Editor from the Check Fitment modal, when the MSC
+ * validation and integrity check results are not satisfactory. No reviewer
+ * feedback is needed; the decision is final and completes the MSC.
+ */
+function rejectOnScreening(msc, { summary, reasons, by, at }) {
+  const now = at || new Date().toISOString();
+  const iv = integrityView(msc);
+  withdrawInvitation(msc, now);
+  msc.pendingTransfer = null;
+  msc.decision = {
+    type: 'Reject',
+    revisionType: null,
+    alternateJournalId: null,
+    publishingEditorId: null,
+    screeningReject: true,
+    reasons: (reasons || []).slice(0, 10),
+    basis: { score: iv.score, passed: iv.passed, failed: iv.validation ? iv.validation.counts.fail : null, flagged: iv.validation ? iv.validation.counts.flag : null },
+    summary: String(summary || '').slice(0, 8000),
+    decidedAt: now,
+    decidedBy: msc.assignedEditor || by || 'Editor'
+  };
+  msc.decisionHistory = (msc.decisionHistory || []).concat({ ...msc.decision, version: msc.versions.length });
+  msc.reviewStatus = 'Complete';
+  msc.completedAt = now;
+  return msc.decision;
+}
+
+/** A transfer proposal as shown on the dashboard and to the Author. */
+function transferRequestView(r) {
+  if (!r) return null;
+  const jf = getJournal(r.from); const jt = getJournal(r.to);
+  return { id: r.id, from: r.from, to: r.to, fromName: jf ? jf.name : r.from, toName: jt ? jt.name : r.to, toAcronym: jt ? (jt.acronym || jt.shortName) : r.to, at: r.at, by: r.by, stage: r.stage, summary: r.summary, status: r.status, respondedAt: r.respondedAt || null, authorComment: r.authorComment || '' };
+}
+
+/** Demo: one open seeded MSC carries a transfer proposal awaiting the Author (added once). */
+function ensureTransferApprovalDemo() {
+  const db = store.get();
+  db.meta = db.meta || {};
+  if (db.meta.transferApprovalDemo) return false;
+  const m = db.mscs.find(x => x.seed && x.reviewStatus === 'Open' && !x.assignedReviewer && !(x.transfers || []).length && !x.pendingTransfer && !(x.pio && x.pio.state));
+  if (m) {
+    const fit = m.integrity.fitment || {};
+    const scores = fit.scores || {};
+    const alt = proposeAlternates(m.journalId, scores)[0];
+    if (alt) {
+      const editor = db.editors.find(e => e.id === m.assignedEditor);
+      const j = getJournal(alt.id || alt.journalId);
+      if (j) proposeTransfer(m, { to: j.id, by: editor ? editor.name : 'Editor', summary: `Following the editorial assessment of the MSC validation, integrity check and journal fitment, this manuscript is better suited to ${j.name}. We propose to transfer it for consideration there. Please approve or reject the transfer.`, at: new Date(Date.now() - 50 * 60e3).toISOString() });
+    }
+  }
+  db.meta.transferApprovalDemo = true;
+  return true;
 }
 
 /** Earlier data recorded Transfer as a final decision (Complete); move those MSCs to the new journal instead. */
@@ -642,7 +745,12 @@ function dashboardRow(m) {
     reviewStartAt: m.reviewStartAt,
     reviewProgress: m.reviewProgress,
     feedbackStatus: m.feedbackStatus,
-    finalDecision: m.decision ? m.decision.type : null,
+    finalDecision: m.decision ? m.decision.type : m.closedAs || null,
+    // Display status: Transfer-Rejected closes the MSC (stored as Complete)
+    statusLabel: m.closedAs || m.reviewStatus,
+    screeningReject: !!(m.decision && m.decision.screeningReject),
+    transferPending: transferRequestView(m.pendingTransfer),
+    transferRejected: transferRequestView(m.transferRejected),
     revisionType: m.decision ? m.decision.revisionType || null : null,
     transferredTo: m.transfers && m.transfers.length ? m.journalId : null,
     publishingEditor: m.decision && m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null,
@@ -660,7 +768,7 @@ function dashboardRow(m) {
     feedbackSubmittedAt: m.reviewSubmittedAt || null,
     feedbackSavedAt: m.feedbackSavedAt || null,
     feedbackCounts: feedbackCounts(m),
-    decisionPending: !!m.reviewSubmittedAt && !m.decision && m.reviewStatus !== 'Complete',
+    decisionPending: !!m.reviewSubmittedAt && !m.decision && m.reviewStatus !== 'Complete' && !m.pendingTransfer,
     versionCount: m.versions.length,
     feedbackRoundCount: (m.feedbackRounds || []).length,
     // IA v1: Restricted Accept, PIO flags, post-publication review, linked submissions
@@ -708,12 +816,15 @@ function authorView(m) {
     integrityPassed: integrityView(m).passed,
     revisions: m.revisions,
     // IA-04: a quarantined MSC shows as being screened; the author is never told why.
-    reviewStatus: pio.isQuarantined(m) ? 'Integrity screening' : m.reviewStatus,
+    reviewStatus: pio.isQuarantined(m) ? 'Integrity screening' : m.closedAs || m.reviewStatus,
+    // Transfer proposed by the Editor: the Author approves or rejects it
+    transferPending: transferRequestView(m.pendingTransfer),
+    transferRejected: transferRequestView(m.transferRejected),
     integrityScreening: pio.isQuarantined(m),
     // Journal transfers (no reviewer identity, IA-06)
     transfers: (m.transfers || []).map(t => ({ from: t.from, to: t.to, at: t.at, summary: t.summary })),
     // IA-06: authors have no visibility of the peer review process — no reviewer identity.
-    decision: m.decision ? { type: m.decision.type, revisionType: m.decision.revisionType, alternateJournalId: m.decision.alternateJournalId, summary: m.decision.summary, decidedAt: m.decision.decidedAt, publisherReject: !!m.decision.publisherReject, publishingEditor: m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null } : null,
+    decision: m.decision ? { type: m.decision.type, screeningReject: !!m.decision.screeningReject, revisionType: m.decision.revisionType, alternateJournalId: m.decision.alternateJournalId, summary: m.decision.summary, decidedAt: m.decision.decidedAt, publisherReject: !!m.decision.publisherReject, publishingEditor: m.decision.publishingEditorId ? peName(m.decision.publishingEditorId) : null } : null,
     feedbackStatus: m.feedbackStatus,
     canRevise: !!(m.decision && m.decision.type === 'Revise' && m.feedbackStatus === 'In Progress'),
     reviewerFeedback: m.decision ? {
@@ -728,5 +839,5 @@ module.exports = {
   reviewerEmail, invitationStatus, inviteReviewer, findInvitation, respondInvitation, latestInvitationEmail,
   DECISIONS, PUBLISHING_EDITORS, publishingEditors, peName, canReview,
   compactReport, corpusFor, imageIndexFor, screeningEnv, liveValidation, integrityView, recordReviewerTelemetry, reviewerConflicts, pickEditor, suggestReviewers, createMsc, reviseMsc,
-  dashboardRow, reviewPayload, authorView, feedbackRounds, mscHistory, transferStage, transferMsc, migrateTransfers, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
+  dashboardRow, reviewPayload, authorView, feedbackRounds, mscHistory, transferStage, transferMsc, proposeTransfer, respondTransfer, rejectOnScreening, ensureTransferApprovalDemo, transferRequestView, migrateTransfers, consolidatedFeedback, migrateFeedbackWorkflow, feedbackCounts, getContent, reviewerLoad, editorLoad, JOURNALS
 };

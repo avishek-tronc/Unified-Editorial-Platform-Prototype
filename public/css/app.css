@@ -596,6 +596,7 @@ button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 
 .dec-badge.dec-revise { color: #b45309; background: #fdf2dc; }
 .dec-badge.dec-pe { color: #0e6a7d; background: #e6f4f7; }
 .dec-badge.dec-transfer { color: #6d3fc0; background: #efe8fb; }
+.dec-badge.dec-transfer-rejected { color: #5b3f8f; background: #efe9f8; border: 1px dashed #b9a5de; }
 .dec-badge.dec-pending { color: #7b8496; background: #f2f4f8; border-style: dashed; }
 /* Decision choices (radio labels): tinted with the decision colour, solid when selected */
 .decision-opts label { display: flex; align-items: center; justify-content: center; gap: 8px; border-width: 2px; transition: background .12s, color .12s, box-shadow .12s; }
@@ -661,3 +662,19 @@ button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 
 .kpis-compact .kpi .sub { font-size: 11px; line-height: 1.25; }
 .kpis.kpis-compact { grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr)); margin-top: auto; padding-top: 12px; }
 @media (max-width: 1100px) { .kpis.kpis-compact { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
+/* Final Reject control in the Check Fitment modal */
+.an-tabs .an-reject-tab { color: var(--red); font-weight: 700; }
+.danger-btn { background: var(--red); border-color: var(--red); color: #fff; }
+.danger-btn:hover:not(:disabled) { filter: brightness(.92); }
+.rj-issues { list-style: none; padding: 0; margin: 0; }
+.rj-issues li { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.rj-issues li:last-child { border-bottom: 0; }
+/* Transfer awaiting the author / Transfer-Rejected */
+.transfer-pending-tag { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; color: #8a5a00; background: #fff4d6; border: 1px solid #f1d28a; border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
+.pill.transfer-rejected { background: #efe9f8; color: #5b3f8f; border-color: #d6c8ee; }
+/* Author notifications */
+.notif-card { border-left: 4px solid var(--violet); }
+.notif-item { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.notif-item:last-child { border-bottom: 0; }
+.notif-item .notif-actions { display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
+@media (max-width: 760px) { .notif-item { grid-template-columns: 1fr; } }

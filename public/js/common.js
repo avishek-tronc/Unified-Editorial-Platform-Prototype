@@ -299,7 +299,8 @@ const UEP = (() => {
     Revise: '<path d="M4 20h4.5L19 9.5 14.5 5 4 15.5V20z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12.5 7l4.5 4.5" stroke="currentColor" stroke-width="2.2"/>',
     'Assign to PE': '<circle cx="9" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 19.5c.6-3.4 3-5.3 6-5.3 1.4 0 2.6.4 3.6 1.1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M14.5 17.5h6.5M18.2 14.6l2.9 2.9-2.9 2.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     Transfer: '<path d="M4 8h13M14 4.8L17.2 8 14 11.2M20 16H7M10 12.8L6.8 16l3.2 3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-    Pending: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
+    Pending: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    'Transfer-Rejected': '<path d="M3.5 8h11M11.5 4.8L14.7 8l-3.2 3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 14l6 6M20 14l-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'
   };
   const DECISION_META = {
     Accept: { cls: 'accept', label: 'Accept', color: '#12805c' },
@@ -307,7 +308,8 @@ const UEP = (() => {
     Revise: { cls: 'revise', label: 'Revise', color: '#b45309' },
     'Assign to PE': { cls: 'pe', label: 'Assign to PE', color: '#0e6a7d' },
     Transfer: { cls: 'transfer', label: 'Transfer', color: '#6d3fc0' },
-    Pending: { cls: 'pending', label: 'Pending', color: '#7b8496' }
+    Pending: { cls: 'pending', label: 'Pending', color: '#7b8496' },
+    'Transfer-Rejected': { cls: 'transfer-rejected', label: 'Transfer-Rejected', color: '#5b3f8f' }
   };
   /** Inline SVG icon for a decision (inherits the text colour). */
   function decisionIcon(type, size = 14) {
