@@ -20,7 +20,8 @@ def panel(kind, body):
     return f'<ac:structured-macro ac:name="{kind}"><ac:rich-text-body>{body}</ac:rich-text-body></ac:structured-macro>'
 
 def expand(title, body):
-    return f'<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">{e(title)}</ac:parameter><ac:rich-text-body>{body}</ac:rich-text-body></ac:structured-macro>'
+    # open section: large heading + content (no collapsible expand macro)
+    return f'<h1>{e(title)}</h1>{body}'
 
 def table(head, rows, widths=None):
     cg = ''.join(f'<col style="width:{w}px;"/>' for w in widths) if widths else ''
@@ -73,7 +74,7 @@ s4 = (panel('note', '<p><strong>Proposed re-baseline.</strong> The parent page t
               [(icon(k), f'<strong>{e(n)}</strong>', d, l, x) for k, n, d, l, x in st],
               [50, 200, 160, 140, 560]))
 
-body = (expand('Guiding principles', s1) + expand('Framework scope', s2) + expand('Workstreams', s3)
-        + expand('Delivery plan and timeline', s4))
+body = (expand('1. Guiding principles', s1) + expand('2. Framework scope', s2) + expand('3. Workstreams', s3)
+        + expand('4. Delivery plan and timeline', s4))
 open('confluence_body.xml', 'w').write(body)
 print(len(body))
