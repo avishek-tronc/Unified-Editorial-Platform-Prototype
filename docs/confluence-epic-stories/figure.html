@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#fff;color:#001E44}
+.wrap{width:1560px;padding:28px 20px}
+.epic{display:flex;align-items:center;gap:18px;background:linear-gradient(90deg,#001E44,#0032A6);color:#fff;border-radius:14px;padding:18px 24px}
+.epic img{width:56px;height:56px;background:#fff;border-radius:10px;padding:6px}
+.epic h1{margin:0;font-size:26px}.epic p{margin:4px 0 0;font-size:15px;opacity:.9}
+.pill{margin-left:auto;display:flex;gap:10px}.pill span{background:#fff;color:#0032A6;font-weight:bold;font-size:13px;border-radius:20px;padding:6px 12px}
+.pill span.hi{background:#DE350B;color:#fff}
+.lbl{font-size:13px;font-weight:bold;letter-spacing:.08em;color:#0032A6;margin:22px 0 10px;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
+.card{border:1.5px solid #C7D2DE;border-radius:12px;padding:12px;background:#F4F7FB;position:relative}
+.card.prop{border-style:dashed;background:#FFFBEA}.card.rel{border-style:dashed}
+.card .ws{font-size:12px;font-weight:bold;color:#0032A6}.card .key{position:absolute;right:10px;top:10px;font-size:11px;font-weight:bold;background:#0032A6;color:#fff;border-radius:6px;padding:2px 6px}
+.card.prop .key{background:#FF991F}.card.rel .key{background:#6554C0}
+.card h3{margin:6px 0 6px;font-size:15px;line-height:1.2;min-height:36px}
+.icons{display:flex;gap:6px;margin-bottom:8px}.icons img{width:30px;height:30px}
+.card p{margin:0;font-size:12px;line-height:1.35;color:#253858}
+.card b{color:#001E44}
+.strip{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px;align-items:center;border:1.5px solid #C7D2DE;border-radius:12px;padding:12px 16px}
+.strip div{display:flex;flex-direction:column;align-items:center;width:80px;font-size:11px;text-align:center;color:#253858}
+.strip img{width:40px;height:40px;margin-bottom:4px}
+.tl{display:grid;grid-template-columns:repeat(6,1fr);gap:0}
+.st{border-top:5px solid #0032A6;padding:8px 10px 0 0;font-size:12px;color:#253858}
+.st b{display:block;font-size:13px;color:#001E44}.st.g{border-color:#00875A}.st.d{border-color:#97A0AF}
+.legend{font-size:11.5px;color:#5E6C84;margin-top:8px}
+</style></head><body><div class="wrap">
+<div class="epic"><img src="icons/UEP-POC-aws-bedrock.png"><div><h1>UEP-12 · UEP POC: Base AI Framework and Use Cases</h1>
+<p>First use case: MSC Summary. One reusable framework on AWS (DEV), proven end to end, ready for the next five agents.</p></div>
+<div class="pill"><span class="hi">Priority: High</span><span>Epic</span><span>~$255 / month</span></div></div>
+<div class="lbl">Workstreams and stories</div>
+<div class="grid">
+<div class="card"><span class="key">UEP-14</span><div class="ws">WS1</div><h3>Agentic AI Framework</h3><div class="icons"><img src="icons/UEP-POC-aws-bedrock.png"><img src="icons/UEP-POC-si-anthropic.png"><img src="icons/UEP-POC-si-python.png"></div><p><b>Delivers:</b> MSC Summary agent, registries, Bedrock adapter, Guardrails, judge</p></div>
+<div class="card"><span class="key">UEP-13</span><div class="ws">WS2</div><h3>Content Repo and Data Source</h3><div class="icons"><img src="icons/UEP-POC-aws-s3.png"><img src="icons/UEP-POC-aws-aurora.png"><img src="icons/UEP-POC-aws-kms.png"></div><p><b>Delivers:</b> S3 layout, Aurora schema, parse and extraction, golden set</p></div>
+<div class="card"><span class="key">UEP-15</span><div class="ws">WS3</div><h3>REST API for Use Cases</h3><div class="icons"><img src="icons/UEP-POC-si-fastapi.png"><img src="icons/UEP-POC-aws-apigw.png"><img src="icons/UEP-POC-aws-sqs.png"></div><p><b>Delivers:</b> /runs API + worker on ECS, Cognito JWT, OpenAPI spec</p></div>
+<div class="card"><span class="key">UEP-16</span><div class="ws">WS4</div><h3>React JS UI Layer</h3><div class="icons"><img src="icons/UEP-POC-si-react.png"><img src="icons/UEP-POC-si-nginx.png"><img src="icons/UEP-POC-aws-elb.png"></div><p><b>Delivers:</b> upload, run status, summary review, rating and edits</p></div>
+<div class="card"><span class="key">UEP-17</span><div class="ws">WS5</div><h3>Exception Handling and Logging</h3><div class="icons"><img src="icons/UEP-POC-aws-cloudwatch.png"><img src="icons/UEP-POC-aws-xray.png"><img src="icons/UEP-POC-si-opentelemetry.png"></div><p><b>Delivers:</b> retry + DLQ, structured logs, traces, alarms, utilities</p></div>
+<div class="card rel"><span class="key">UEP-11</span><div class="ws">WS6 · related</div><h3>Infrastructure and Environment</h3><div class="icons"><img src="icons/UEP-POC-si-terraform.png"><img src="icons/UEP-POC-aws-iam.png"><img src="icons/UEP-POC-aws-ec2.png"></div><p><b>Delivers:</b> CSRD approval, DEV account, Terraform from CI, decommission</p></div>
+<div class="card prop"><span class="key">NEW</span><div class="ws">WS7 · proposed</div><h3>Evaluation and Calibration</h3><div class="icons"><img src="icons/UEP-POC-si-pytest.png"><img src="icons/UEP-POC-aws-bedrock.png"><img src="icons/UEP-POC-aws-cloudwatch.png"></div><p><b>Delivers:</b> golden set scores, calibration, throughput and cost report</p></div>
+</div>
+<div class="lbl">AWS foundation and stack (Phase 1)</div>
+<div class="strip">
+<div><img src="icons/UEP-POC-aws-apigw.png">API Gateway</div><div><img src="icons/UEP-POC-aws-cognito.png">Cognito</div><div><img src="icons/UEP-POC-aws-elb.png">ALB</div><div><img src="icons/UEP-POC-aws-ecs.png">ECS on EC2</div><div><img src="icons/UEP-POC-aws-ecr.png">ECR</div><div><img src="icons/UEP-POC-aws-sqs.png">SQS + DLQ</div><div><img src="icons/UEP-POC-aws-eventbridge.png">EventBridge</div><div><img src="icons/UEP-POC-aws-bedrock.png">Bedrock</div><div><img src="icons/UEP-POC-aws-aurora.png">Aurora PG</div><div><img src="icons/UEP-POC-aws-s3.png">S3</div><div><img src="icons/UEP-POC-aws-kms.png">KMS</div><div><img src="icons/UEP-POC-aws-secrets.png">Secrets Mgr</div><div><img src="icons/UEP-POC-aws-cloudwatch.png">CloudWatch</div><div><img src="icons/UEP-POC-aws-xray.png">X-Ray</div><div><img src="icons/UEP-POC-aws-sns.png">SNS</div><div><img src="icons/UEP-POC-aws-cloudtrail.png">CloudTrail</div><div><img src="icons/UEP-POC-si-terraform.png">Terraform</div>
+</div>
+<div class="lbl">Delivery stages (proposed re-baseline)</div>
+<div class="tl">
+<div class="st"><b>Build locally</b>15–23 Dec 2026</div>
+<div class="st"><b>Provisioning prep</b>15–23 Dec 2026</div>
+<div class="st"><b>Deploy to DEV</b>4–8 Jan 2027</div>
+<div class="st"><b>Run and validate</b>11–15 Jan 2027</div>
+<div class="st g"><b>Calibrate → Final result</b>13–20 Jan · go / no-go 22 Jan 2027</div>
+<div class="st d"><b>Close-out</b>25 Jan – 5 Feb 2027</div>
+</div>
+<div class="legend">Solid card: story under UEP-12 · Purple dashed: related story (blocker for AWS deployment) · Yellow dashed: proposed new story</div>
+</div></body></html>
