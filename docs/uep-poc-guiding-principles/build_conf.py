@@ -74,7 +74,7 @@ s4 = (panel('note', '<p><strong>Proposed re-baseline.</strong> The parent page t
               [(icon(k), f'<strong>{e(n)}</strong>', d, l, x) for k, n, d, l, x in st],
               [50, 200, 160, 140, 560]))
 
-body = (expand('1. Guiding principles', s1) + expand('2. Framework scope', s2) + expand('3. Workstreams', s3)
-        + expand('4. Delivery plan and timeline', s4))
+body = (expand('Guiding principles', s1) + expand('Framework scope', s2) + expand('Workstreams', s3)
+        + expand('Delivery plan and timeline', s4))
 open('confluence_body.xml', 'w').write(body)
 print(len(body))
