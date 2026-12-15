@@ -13,7 +13,7 @@ def img(fn): return f'<ac:image ac:align="center" ac:layout="full-width" ac:widt
 B=lambda s:f'<strong>{s}</strong>'
 o=[]
 o.append(panel('info',f'<p>🎯 {B("One Epic, five stories, one use case.")} The POC proves the Base AI Framework on AWS (DEV) with {B("MSC Summary")}: an editor uploads a manuscript, a Claude agent on Amazon Bedrock writes a grounded summary, the editor reviews it in TR, and the approved result is stored and fed back.</p>'
- f'<p>{lz("PRIORITY: HIGH","Red")} {lz("EPIC UEP-12")} {lz("~$255 / MONTH (DEV)","Green")} {lz("GO / NO-GO 22 JAN 2027 (PROPOSED)","Yellow")}</p>'
+ f'<p>{lz("PRIORITY: HIGH","Red")} {lz("EPIC UEP-12")} {lz("~$255 / MONTH (DEV)","Green")} {lz("GO-NO-GO 22 JAN 2027","Yellow")}</p>'
  f'<p>📘 Related: {a("UEP POC: Guiding Principles",GP)} (workstreams, timeline) · {a("POC Execution Details: Framework and Use Case",PX)} (architecture, cost) · Jira {k("UEP-12")}</p>'))
 o.append('<ac:structured-macro ac:name="toc"><ac:parameter ac:name="maxLevel">2</ac:parameter></ac:structured-macro>')
 o.append('<h2>🗺️ 1. POC scope at a glance</h2>'+img('UEP-POC-Scope-at-a-glance.png')+'<p style="text-align:center;"><em>Figure 1. Epic, workstreams and stories, AWS foundation and delivery stages</em></p>')
