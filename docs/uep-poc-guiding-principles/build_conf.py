@@ -54,7 +54,7 @@ s3 = ('<p>Seven workstreams run in parallel. WS1 and WS2 gate the rest; WS6 is t
       + table(['', 'WS', 'Workstream', 'Jira', 'Scope', 'Done when', 'Owner'],
               [(icon(k), f'<strong>{w}</strong>', f'<strong>{e(n)}</strong>', j, e(sc), dw, o) for k, w, n, j, sc, dw, o in ws],
               [50, 55, 170, 120, 330, 260, 140])
-      + panel('note', '<p><strong>Suggested Jira changes:</strong> add a WS7 evaluation story under ' + jira('UEP-12') + ', and link ' + jira('UEP-11') + ' to the epic as a blocker of the AWS deployment.</p>'))
+      + panel('info', '<p><strong>Suggested Jira changes:</strong> add a WS7 evaluation story under ' + jira('UEP-12') + ', and link ' + jira('UEP-11') + ' to the epic as a blocker of the AWS deployment.</p>'))
 
 # 4 Delivery plan and timeline
 st = [
@@ -66,7 +66,7 @@ st = [
     ('st6', 'Final result', '22 Jan 2027', '10', 'Frozen prompt and model version; signed-off metrics; <strong>go / no-go for the MVP</strong>'),
     ('st7', 'Close-out', '25 Jan - 5 Feb 2027', '11', '<code>terraform destroy</code> or hand-over to Phase 2; results and logs exported; KB snapshot kept if reused'),
 ]
-s4 = (panel('warning', '<p><strong>Proposed re-baseline.</strong> The parent page targets a final result on 18 Dec 2026, but on 15 Dec every task there and every POC story in Jira is still Not started / To Do. New target: <strong>POC result and go / no-go on 22 Jan 2027</strong>, with DEV live by 8 Jan. Dates move up if DEV is ready earlier.</p>')
+s4 = (panel('note', '<p><strong>Proposed re-baseline.</strong> The parent page targets a final result on 18 Dec 2026, but on 15 Dec every task there and every POC story in Jira is still Not started / To Do. New target: <strong>POC result and go / no-go on 22 Jan 2027</strong>, with DEV live by 8 Jan. Dates move up if DEV is ready earlier.</p>')
       + img('UEP-GP-Figure3-Delivery-Timeline.png', w=1100) + cap('Figure 3. Delivery timeline with gates (proposed)')
       + '<p><strong>Exit criteria per stage</strong></p>'
       + table(['', 'Stage', 'Dates', 'Levers', 'Exit criteria'],
