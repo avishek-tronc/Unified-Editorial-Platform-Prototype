@@ -29,11 +29,11 @@ MODS = [  # n, name, code, covers, owner, req page id, req title, UC page id, UC
  (8, 'Operational Intelligence', 'OI', 'End-to-end visibility of workflow, throughput and bottlenecks. Controlled A/B testing to validate capabilities.', 'Plank, Jody', 3567943726, '8. Operational Intelligence [OI]', 3569188892, 27, 'Green'),
 ]
 LINKS = [
- ('ES-Link-Requirements.png', f'{B}/folder/3512729634', 'Product Definition &amp; Requirements',
+ ('ES-Link-Requirements.png', f'{B}/folder/3512729634', 'Future-State Peer Review Product Definition &amp; Requirements',
   'The requirements page for each of the 8 modules, plus the draft MVP Future-State Workflow for Family Journals.'),
- ('ES-Link-Envisioned.png', f'{B}/pages/3568893972', 'Editorial Triage Platform: Envisioned Process Flow',
+ ('ES-Link-Envisioned.png', f'{B}/pages/3568893972', 'Editorial Triage Platform - Envisioned Process Flow',
   'Family Journals TO-BE flowchart and the illustrated process storyline.'),
- ('ES-Link-AllModules.png', f'{B}/pages/3533275158', 'Editorial Strategy: All Modules (Use Cases)',
+ ('ES-Link-AllModules.png', f'{B}/pages/3533275158', 'Editorial Strategy - All Modules (Use Cases)',
   'All 202 module use cases merged into 126 consolidated UEP use cases, with the overall workflow.'),
  ('ES-Link-OverallFlow.png', f'{B}/pages/3579445419', 'UEP: Overall Workflow Definition',
   'All-module TO-BE flowchart with the primary path, alternate paths A1 to A7 and cross-cutting capabilities.'),
@@ -47,6 +47,10 @@ WS = [
  ('ES-WS-Data.png', 'Data, Integration &amp; Deployment', ['Define the Data Flow', 'API’s in Scope', 'Deployment Architecture']),
  ('ES-WS-Delivery.png', 'Delivery &amp; Governance', ['Implementation Plan for the MVP with the Milestones defined', 'Teams and Stakeholders']),
 ]
+UCT = {'GR': '1. Guidance and Readiness [GR] - Prioritized Use Cases', 'SIC': '2. Structured Information &amp; Continuity [SIC] - Prioritized Use Cases',
+       'IA': '3. Integrity Assurance [IA] - Prioritized Use Cases', 'TR': '4. Triage and Routing [TR] - Prioritized Use Cases',
+       'RD': '5. Reviewer Discovery [RD] - Prioritized Use Cases', 'CW': '6. Contextual Workspaces [CW] - Prioritized Use Cases',
+       'WC': '7. Workflow Coordination [WC] - Prioritized Use Cases', 'OI': '8. Operational Intelligence [OI] - Prioritized Use Cases'}
 STATS = [('ES-Stat-Modules.png', '8', 'Modules'), ('ES-Stat-UseCases.png', '202', 'Prioritized module use cases'),
          ('ES-Stat-Consolidated.png', '126', 'Consolidated UEP use cases'), ('ES-Stat-Owners.png', '4', 'Business owners')]
 
@@ -61,7 +65,7 @@ def build():
     # stats
     o.append('<table data-layout="center" data-table-width="1800"><tbody><tr>')
     for f, n, lbl in STATS:
-        o.append(f'<td data-highlight-colour="#f8fafc"><p style="text-align: center;">{img(f, 48, lbl)}</p>'
+        o.append(f'<td data-highlight-colour="#f8fafc">{img(f, 48, lbl, 'center')}'
                  f'<h1 style="text-align: center;">{n}</h1><p style="text-align: center;">{lbl}</p></td>')
     o.append('</tr></tbody></table>')
     # module index
@@ -73,7 +77,7 @@ def build():
     o.append(th('#') + th('Module') + th('What it covers') + th('Business Owner') + th('Requirements') + th('Prioritized Use Cases'))
     o.append('</tr>')
     for n, name, code, cov, own, rid, rt, uid, cnt, col in MODS:
-        ut = f'{n}. {name} [{code}] - Prioritized Use Cases'
+        ut = UCT[code]
         o.append(f'<tr><td><p style="text-align: center;"><strong>{n}</strong></p></td>'
                  f'<td><p>{img(f"UEP-Icon-{code}.png", 40, code)} <strong>{name}</strong></p><p>{status(code, col)}</p></td>'
                  f'<td><p>{cov}</p></td><td><p>{own}</p></td>'
