@@ -17,7 +17,7 @@ function wordCount(s) {
   return (s.match(/[A-Za-z0-9À-ɏ]+/g) || []).length;
 }
 
-function buildOutline(html, report) {
+function buildOutline(html, report, opts = {}) {
   const blocks = html.match(BLOCK_RE) || [];
   const sections = [];
   let current = { key: 'front', label: 'Title page', blocks: [] };
@@ -61,7 +61,7 @@ function buildOutline(html, report) {
         key: s.key,
         label: s.label,
         heading: s.heading || s.label,
-        html: s.key === 'front' ? '' : body,
+        html: s.key === 'front' && !opts.keepFront ? '' : body,
         words: wordCount(text(body)),
         figures,
         tables,

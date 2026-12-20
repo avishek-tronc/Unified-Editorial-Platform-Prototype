@@ -1,0 +1,413 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  UEP MSC Exchange 1.0 — XML Schema
+  The Author's manuscript (MSC) as exported by the Unified Editorial Platform:
+  front matter, body sections (paragraphs, headings, lists, figures with the
+  image embedded as base64, tables, native graphs with their data, display
+  formulas), equations (LaTeX + original OMML), references, embedded objects
+  and statistics. The JSON export follows uep-msc-1.0.schema.json with the
+  same content. Documentation: docs/MSC_EXPORT_SCHEMA.md.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="urn:uep:msc-exchange:1.0"
+           targetNamespace="urn:uep:msc-exchange:1.0"
+           elementFormDefault="qualified"
+           version="1.0">
+
+  <xs:element name="msc">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="source" type="SourceType"/>
+        <xs:element name="front" type="FrontType"/>
+        <xs:element name="body" type="BodyType"/>
+        <xs:element name="references" type="ReferencesType"/>
+        <xs:element name="equations" type="EquationsType"/>
+        <xs:element name="embedded-objects" type="EmbeddedObjectsType"/>
+        <xs:element name="missing-sections" type="MissingSectionsType"/>
+        <xs:element name="statistics" type="StatisticsType"/>
+      </xs:sequence>
+      <xs:attribute name="schema-version" type="xs:string" use="required" fixed="1.0"/>
+    </xs:complexType>
+  </xs:element>
+
+  <!-- ===== source ===== -->
+  <xs:complexType name="SourceType">
+    <xs:sequence>
+      <xs:element name="document-properties" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="property" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:simpleContent>
+                  <xs:extension base="xs:string">
+                    <xs:attribute name="name" type="xs:string" use="required"/>
+                  </xs:extension>
+                </xs:simpleContent>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="file-name" type="xs:string" use="required"/>
+    <xs:attribute name="media-type" type="xs:string" use="required"/>
+    <xs:attribute name="size-bytes" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="sha256" type="Sha256Type" use="required"/>
+    <xs:attribute name="exported-at" type="xs:dateTime" use="required"/>
+    <xs:attribute name="exported-by" type="xs:string"/>
+    <xs:attribute name="generator" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:simpleType name="Sha256Type">
+    <xs:restriction base="xs:string"><xs:pattern value="[0-9a-f]{64}"/></xs:restriction>
+  </xs:simpleType>
+
+  <!-- ===== front matter ===== -->
+  <xs:complexType name="FrontType">
+    <xs:sequence>
+      <xs:element name="title" type="xs:string" minOccurs="0"/>
+      <xs:element name="authors">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="author" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:simpleContent>
+                  <xs:extension base="xs:string">
+                    <xs:attribute name="seq" type="xs:positiveInteger" use="required"/>
+                    <xs:attribute name="corresponding" type="xs:boolean" use="required"/>
+                  </xs:extension>
+                </xs:simpleContent>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="affiliations">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="affiliation" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:simpleContent>
+                  <xs:extension base="xs:string">
+                    <xs:attribute name="id" type="xs:ID" use="required"/>
+                  </xs:extension>
+                </xs:simpleContent>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="correspondence">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="name" type="xs:string" minOccurs="0"/>
+            <xs:element name="email" type="xs:string" minOccurs="0"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="orcids">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="orcid" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="keywords">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="keyword" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="front-matter" type="BlocksType"/>
+    </xs:sequence>
+    <xs:attribute name="article-type" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Article"/>
+          <xs:enumeration value="Communication"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <!-- ===== body ===== -->
+  <xs:complexType name="BodyType">
+    <xs:sequence>
+      <xs:element name="section" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="title" type="xs:string" minOccurs="0"/>
+            <xs:group ref="BlockGroup" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+          <xs:attribute name="id" type="xs:ID" use="required"/>
+          <xs:attribute name="type" type="xs:string" use="required"/>
+          <xs:attribute name="label" type="xs:string" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="BlocksType">
+    <xs:sequence>
+      <xs:group ref="BlockGroup" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:group name="BlockGroup">
+    <xs:choice>
+      <xs:element name="p" type="ParagraphType"/>
+      <xs:element name="heading" type="HeadingType"/>
+      <xs:element name="list" type="ListType"/>
+      <xs:element name="display-formula" type="DisplayFormulaType"/>
+      <xs:element name="figure" type="FigureType"/>
+      <xs:element name="table" type="TableType"/>
+      <xs:element name="graph" type="GraphType"/>
+    </xs:choice>
+  </xs:group>
+
+  <!-- inline (mixed) content: text with formatting, links and formula references -->
+  <xs:group name="InlineGroup">
+    <xs:choice>
+      <xs:element name="b" type="InlineType"/>
+      <xs:element name="i" type="InlineType"/>
+      <xs:element name="u" type="InlineType"/>
+      <xs:element name="strike" type="InlineType"/>
+      <xs:element name="sup" type="InlineType"/>
+      <xs:element name="sub" type="InlineType"/>
+      <xs:element name="link">
+        <xs:complexType mixed="true">
+          <xs:group ref="InlineGroup" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:attribute name="href" type="xs:string" use="required"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="inline-formula">
+        <xs:complexType>
+          <xs:simpleContent>
+            <xs:extension base="xs:string">
+              <xs:attribute name="ref" type="xs:IDREF" use="required"/>
+            </xs:extension>
+          </xs:simpleContent>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="br">
+        <xs:complexType/>
+      </xs:element>
+    </xs:choice>
+  </xs:group>
+
+  <xs:complexType name="InlineType" mixed="true">
+    <xs:group ref="InlineGroup" minOccurs="0" maxOccurs="unbounded"/>
+  </xs:complexType>
+
+  <xs:complexType name="ParagraphType" mixed="true">
+    <xs:group ref="InlineGroup" minOccurs="0" maxOccurs="unbounded"/>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="HeadingType" mixed="true">
+    <xs:group ref="InlineGroup" minOccurs="0" maxOccurs="unbounded"/>
+    <xs:attribute name="level" use="required">
+      <xs:simpleType><xs:restriction base="xs:integer"><xs:minInclusive value="1"/><xs:maxInclusive value="6"/></xs:restriction></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="ListType">
+    <xs:sequence>
+      <xs:element name="item" type="InlineType" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+    <xs:attribute name="type" use="required">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="ordered"/><xs:enumeration value="bullet"/></xs:restriction></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+
+  <xs:complexType name="DisplayFormulaType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="ref" type="xs:IDREF" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- ===== figures (images) ===== -->
+  <xs:complexType name="ImageType">
+    <xs:simpleContent>
+      <xs:extension base="xs:base64Binary">
+        <xs:attribute name="media-type" type="xs:string" use="required"/>
+        <xs:attribute name="file-name" type="xs:string" use="required"/>
+        <xs:attribute name="size-bytes" type="xs:nonNegativeInteger" use="required"/>
+        <xs:attribute name="sha256" type="Sha256Type" use="required"/>
+        <xs:attribute name="width" type="xs:nonNegativeInteger"/>
+        <xs:attribute name="height" type="xs:nonNegativeInteger"/>
+        <xs:attribute name="encoding" type="xs:string" use="required" fixed="base64"/>
+        <xs:attribute name="alt-text" type="xs:string"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="FigureType">
+    <xs:sequence>
+      <xs:element name="label" type="xs:string" minOccurs="0"/>
+      <xs:element name="caption" type="InlineType" minOccurs="0"/>
+      <xs:element name="alt-text" type="xs:string" minOccurs="0"/>
+      <xs:element name="image" type="ImageType"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+  </xs:complexType>
+
+  <!-- ===== tables ===== -->
+  <xs:complexType name="TableType">
+    <xs:sequence>
+      <xs:element name="label" type="xs:string" minOccurs="0"/>
+      <xs:element name="caption" type="InlineType" minOccurs="0"/>
+      <xs:element name="row" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="cell" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType mixed="true">
+                <xs:choice minOccurs="0" maxOccurs="unbounded">
+                  <xs:group ref="InlineGroup"/>
+                  <xs:element name="cell-image" type="ImageType"/>
+                </xs:choice>
+                <xs:attribute name="header" type="xs:boolean" default="false"/>
+                <xs:attribute name="colspan" type="xs:positiveInteger" default="1"/>
+                <xs:attribute name="rowspan" type="xs:positiveInteger" default="1"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="footnotes" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="footnote" type="xs:string" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="rows" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="columns" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+
+  <!-- ===== graphs (native Word charts, with their data) ===== -->
+  <xs:complexType name="GraphType">
+    <xs:sequence>
+      <xs:element name="label" type="xs:string" minOccurs="0"/>
+      <xs:element name="caption" type="InlineType" minOccurs="0"/>
+      <xs:element name="title" type="xs:string" minOccurs="0"/>
+      <xs:element name="axes" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="axis" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:simpleContent>
+                  <xs:extension base="xs:string">
+                    <xs:attribute name="kind" type="xs:string" use="required"/>
+                    <xs:attribute name="position" type="xs:string"/>
+                  </xs:extension>
+                </xs:simpleContent>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="series-list">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="series" minOccurs="0" maxOccurs="unbounded">
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="point" minOccurs="0" maxOccurs="unbounded">
+                    <xs:complexType>
+                      <xs:attribute name="category" type="xs:string"/>
+                      <xs:attribute name="value" type="xs:string"/>
+                      <xs:attribute name="x" type="xs:string"/>
+                      <xs:attribute name="y" type="xs:string"/>
+                      <xs:attribute name="size" type="xs:string"/>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:sequence>
+                <xs:attribute name="name" type="xs:string" use="required"/>
+                <xs:attribute name="chart-type" type="xs:string" use="required"/>
+              </xs:complexType>
+            </xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="chart-type" type="xs:string" use="required"/>
+    <xs:attribute name="source-part" type="xs:string"/>
+  </xs:complexType>
+
+  <!-- ===== references ===== -->
+  <xs:complexType name="ReferencesType">
+    <xs:sequence>
+      <xs:element name="reference" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="text" type="InlineType"/>
+            <xs:element name="doi" type="xs:string" minOccurs="0"/>
+            <xs:element name="url" type="xs:string" minOccurs="0"/>
+          </xs:sequence>
+          <xs:attribute name="id" type="xs:ID" use="required"/>
+          <xs:attribute name="seq" type="xs:positiveInteger" use="required"/>
+          <xs:attribute name="label" type="xs:string"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ===== equations ===== -->
+  <xs:complexType name="EquationsType">
+    <xs:sequence>
+      <xs:element name="equation" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="text" type="xs:string" minOccurs="0"/>
+            <xs:element name="latex" type="xs:string" minOccurs="0"/>
+            <xs:element name="omml" type="xs:string"/>
+          </xs:sequence>
+          <xs:attribute name="id" type="xs:ID" use="required"/>
+          <xs:attribute name="display" use="required">
+            <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="block"/><xs:enumeration value="inline"/></xs:restriction></xs:simpleType>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ===== embedded objects (OLE: ChemDraw, Excel, …) ===== -->
+  <xs:complexType name="EmbeddedObjectsType">
+    <xs:sequence>
+      <xs:element name="embedded-object" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="id" type="xs:ID" use="required"/>
+          <xs:attribute name="prog-id" type="xs:string"/>
+          <xs:attribute name="file-name" type="xs:string"/>
+          <xs:attribute name="size-bytes" type="xs:nonNegativeInteger"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="MissingSectionsType">
+    <xs:sequence>
+      <xs:element name="missing-section" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="StatisticsType">
+    <xs:attribute name="sections" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="paragraphs" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="words" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="figures" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="table-cell-images" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="tables" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="graphs" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="equations" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="references" type="xs:nonNegativeInteger" use="required"/>
+    <xs:attribute name="embedded-objects" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+</xs:schema>

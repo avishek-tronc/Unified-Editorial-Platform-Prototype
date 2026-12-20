@@ -1,0 +1,348 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unified-editorial-platform.onrender.com/schemas/uep-msc-1.0.schema.json",
+  "title": "UEP MSC Exchange 1.0",
+  "description": "The Author's manuscript (MSC) as exported by the Unified Editorial Platform: front matter, body sections (paragraphs, headings, lists, figures with the image embedded as base64, tables, native graphs with their data, display formulas), equations (LaTeX + original OMML), references, embedded objects and statistics. The XML export follows uep-msc-1.0.xsd with the same content.",
+  "type": "object",
+  "required": ["schema", "source", "front", "body", "references", "equations", "embeddedObjects", "missingSections", "statistics"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "const": "UEP MSC Exchange" },
+        "version": { "const": "1.0" },
+        "namespace": { "const": "urn:uep:msc-exchange:1.0" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["fileName", "mediaType", "sizeBytes", "sha256", "exportedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "fileName": { "type": "string" },
+        "mediaType": { "type": "string" },
+        "sizeBytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "exportedAt": { "type": "string", "format": "date-time" },
+        "exportedBy": { "type": ["string", "null"] },
+        "generator": { "type": "string" },
+        "documentProperties": {
+          "type": "object",
+          "description": "Word document properties (docProps/core.xml).",
+          "additionalProperties": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "front": {
+      "type": "object",
+      "required": ["articleType", "title", "authors", "affiliations", "correspondence", "orcids", "keywords", "blocks"],
+      "additionalProperties": false,
+      "properties": {
+        "articleType": { "enum": ["Article", "Communication"] },
+        "title": { "type": "string" },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["seq", "name", "corresponding"],
+            "additionalProperties": false,
+            "properties": {
+              "seq": { "type": "integer", "minimum": 1 },
+              "name": { "type": "string" },
+              "corresponding": { "type": "boolean" }
+            }
+          }
+        },
+        "affiliations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "additionalProperties": false,
+            "properties": { "id": { "type": "string" }, "text": { "type": "string" } }
+          }
+        },
+        "correspondence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "name": { "type": ["string", "null"] }, "email": { "type": ["string", "null"] } }
+        },
+        "orcids": { "type": "array", "items": { "type": "string" } },
+        "keywords": { "type": "array", "items": { "type": "string" } },
+        "blocks": { "description": "Title-page paragraphs exactly as written (title, author line, affiliations, …).", "type": "array", "items": { "$ref": "#/$defs/block" } }
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": ["sections"],
+      "additionalProperties": false,
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "type", "label", "title", "blocks"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^S\\d+$" },
+              "type": { "type": "string", "description": "abstract, keywords, introduction, methods, results, discussion, conclusion, acknowledgments, contributions, coi, data, si, body (communication main text), templateGuide or unplaced." },
+              "label": { "type": "string" },
+              "title": { "type": "string" },
+              "blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+            }
+          }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "seq", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^R\\d+$" },
+          "seq": { "type": "integer", "minimum": 1 },
+          "label": { "type": ["string", "null"] },
+          "text": { "type": "string" },
+          "doi": { "type": ["string", "null"] },
+          "url": { "type": ["string", "null"] },
+          "content": { "$ref": "#/$defs/inline" }
+        }
+      }
+    },
+    "equations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "display", "text", "latex", "omml"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^E\\d+$" },
+          "display": { "enum": ["block", "inline"] },
+          "text": { "type": "string", "description": "Plain text of the formula." },
+          "latex": { "type": "string", "description": "LaTeX converted from the Word equation (renders with KaTeX / MathJax)." },
+          "omml": { "type": "string", "description": "Original Office Math Markup from the .docx." }
+        }
+      }
+    },
+    "embeddedObjects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "progId": { "type": ["string", "null"] },
+          "fileName": { "type": ["string", "null"] },
+          "sizeBytes": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "missingSections": { "type": "array", "items": { "type": "string" } },
+    "statistics": {
+      "type": "object",
+      "required": ["sections", "paragraphs", "words", "figures", "tableCellImages", "tables", "graphs", "equations", "references", "embeddedObjects"],
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "inline": {
+      "description": "Inline runs: formatted text, or a reference to an equation.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["text"],
+            "additionalProperties": false,
+            "properties": {
+              "text": { "type": "string" },
+              "marks": { "type": "array", "items": { "enum": ["bold", "italic", "underline", "strike", "superscript", "subscript"] } },
+              "href": { "type": "string" }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["formula", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "formula": { "type": "string", "pattern": "^E\\d+$" },
+              "text": { "type": "string" }
+            }
+          }
+        ]
+      }
+    },
+    "image": {
+      "type": "object",
+      "required": ["mediaType", "fileName", "sizeBytes", "sha256", "encoding", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "mediaType": { "type": "string" },
+        "fileName": { "type": "string" },
+        "sizeBytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "width": { "type": ["integer", "null"] },
+        "height": { "type": ["integer", "null"] },
+        "encoding": { "const": "base64" },
+        "data": { "type": "string", "contentEncoding": "base64" },
+        "altText": { "type": ["string", "null"] }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "enum": ["paragraph", "heading", "list", "equation", "figure", "table", "graph"] } },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "paragraph" } } },
+          "then": {
+            "required": ["id", "text", "content"],
+            "additionalProperties": false,
+            "properties": { "type": true, "id": { "type": "string", "pattern": "^P\\d+$" }, "text": { "type": "string" }, "content": { "$ref": "#/$defs/inline" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "heading" } } },
+          "then": {
+            "required": ["level", "text", "content"],
+            "additionalProperties": false,
+            "properties": { "type": true, "level": { "type": "integer", "minimum": 1, "maximum": 6 }, "text": { "type": "string" }, "content": { "$ref": "#/$defs/inline" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "list" } } },
+          "then": {
+            "required": ["ordered", "items"],
+            "additionalProperties": false,
+            "properties": {
+              "type": true,
+              "ordered": { "type": "boolean" },
+              "items": { "type": "array", "items": { "type": "object", "required": ["text", "content"], "additionalProperties": false, "properties": { "text": { "type": "string" }, "content": { "$ref": "#/$defs/inline" } } } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "equation" } } },
+          "then": {
+            "required": ["ref", "display", "text"],
+            "additionalProperties": false,
+            "properties": { "type": true, "ref": { "type": "string", "pattern": "^E\\d+$" }, "display": { "const": "block" }, "text": { "type": "string" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "figure" } } },
+          "then": {
+            "required": ["id", "image"],
+            "additionalProperties": false,
+            "properties": {
+              "type": true,
+              "id": { "type": "string", "pattern": "^F\\d+$" },
+              "label": { "type": ["string", "null"] },
+              "caption": { "type": ["string", "null"] },
+              "captionContent": { "$ref": "#/$defs/inline" },
+              "altText": { "type": ["string", "null"] },
+              "image": { "$ref": "#/$defs/image" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "table" } } },
+          "then": {
+            "required": ["id", "rowCount", "columnCount", "rows", "footnotes"],
+            "additionalProperties": false,
+            "properties": {
+              "type": true,
+              "id": { "type": "string", "pattern": "^T\\d+$" },
+              "label": { "type": ["string", "null"] },
+              "caption": { "type": ["string", "null"] },
+              "captionContent": { "$ref": "#/$defs/inline" },
+              "rowCount": { "type": "integer", "minimum": 0 },
+              "columnCount": { "type": "integer", "minimum": 0 },
+              "footnotes": { "type": "array", "items": { "type": "string" } },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["cells"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "cells": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["header", "colspan", "rowspan", "text", "content"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "header": { "type": "boolean" },
+                          "colspan": { "type": "integer", "minimum": 1 },
+                          "rowspan": { "type": "integer", "minimum": 1 },
+                          "text": { "type": "string" },
+                          "content": { "$ref": "#/$defs/inline" },
+                          "images": { "type": "array", "items": { "$ref": "#/$defs/image" } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "graph" } } },
+          "then": {
+            "required": ["id", "chartType", "axes", "series"],
+            "additionalProperties": false,
+            "properties": {
+              "type": true,
+              "id": { "type": "string", "pattern": "^G\\d+$" },
+              "label": { "type": ["string", "null"] },
+              "caption": { "type": ["string", "null"] },
+              "captionContent": { "$ref": "#/$defs/inline" },
+              "chartType": { "type": "string", "description": "bar, column, line, pie, doughnut, area, scatter, bubble, radar, stock, surface, combo or unknown." },
+              "title": { "type": ["string", "null"] },
+              "sourcePart": { "type": ["string", "null"] },
+              "axes": {
+                "type": "array",
+                "items": { "type": "object", "required": ["kind"], "additionalProperties": false, "properties": { "kind": { "type": "string" }, "position": { "type": ["string", "null"] }, "title": { "type": ["string", "null"] } } }
+              },
+              "series": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["name", "chartType", "points"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": { "type": "string" },
+                    "chartType": { "type": "string" },
+                    "points": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "category": { "type": "string" },
+                          "value": { "type": ["number", "string", "null"] },
+                          "x": { "type": ["number", "string", "null"] },
+                          "y": { "type": ["number", "string", "null"] },
+                          "size": { "type": ["number", "string", "null"] }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

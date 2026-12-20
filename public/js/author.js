@@ -393,12 +393,56 @@
     </div>`;
   }
 
+  // ----- MSC download as XML / JSON (UEP MSC Exchange 1.0) -----
+  const exportBtns = document.getElementById('exportBtns');
+  const exportErr = document.getElementById('exportErr');
+  let exportId = null;
+  let exportFile = '';
+  exportBtns.querySelectorAll('button[data-format]').forEach(btn => btn.addEventListener('click', async () => {
+    if (!exportId) return;
+    const format = btn.dataset.format;
+    const label = btn.textContent;
+    exportErr.classList.add('hidden');
+    exportBtns.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    btn.textContent = 'Preparing…';
+    try {
+      const res = await fetch(`/api/author/export/${encodeURIComponent(exportId)}/${format}`, { credentials: 'same-origin' });
+      if (res.status === 401) { location.href = '/login'; return; }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `Download failed (${res.status})`);
+      }
+      const blob = await res.blob();
+      const name = ((res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/) || [])[1]
+        || `${exportFile.replace(/\.docx$/i, '') || 'msc'}.uep-msc.${format}`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (ex) {
+      exportErr.textContent = ex.message;
+      exportErr.classList.remove('hidden');
+    } finally {
+      btn.textContent = label;
+      exportBtns.querySelectorAll('button').forEach(b => { b.disabled = !exportId; });
+    }
+  }));
+  function setExport(check) {
+    exportId = (check && check.exportId) || null;
+    exportFile = (check && check.fileName) || '';
+    exportBtns.classList.toggle('hidden', !exportId);
+    exportBtns.querySelectorAll('button').forEach(b => { b.disabled = !exportId; });
+    exportErr.classList.add('hidden');
+  }
+
   // ----- organized MSC preview -----
 
   function renderPreview(check) {
     const pv = check.preview;
     if (!pv) { previewCard.classList.add('hidden'); return; }
     previewCard.classList.remove('hidden');
+    setExport(check);
     const f = pv.front;
     document.getElementById('previewSub').textContent = `${check.fileName} · read-only preview, organized by section${check.report ? '' : ' · MSC validation not run yet'}`;
     document.getElementById('previewStats').innerHTML = `
