@@ -77,6 +77,42 @@ const samples = path.join(__dirname, '..', 'samples');
     assert.strictEqual(bad.body.report.valid, false);
     step('Non-.docx upload rejected with remediation');
 
+    // MSC download as XML / JSON (UEP MSC Exchange 1.0)
+    const pfd = new FormData();
+    pfd.append('msc', new Blob([fs.readFileSync(path.join(__dirname, '..', 'samples', 'sample-msc-graph-JACS.docx'))]), 'sample-msc-graph-JACS.docx');
+    const pv = await call('POST', '/api/author/preview', pfd, true);
+    assert.strictEqual(pv.status, 200);
+    assert.ok(/^[0-9a-f]{24}$/.test(pv.body.exportId), 'preview returns an export id');
+    const ej = await call('GET', `/api/author/export/${pv.body.exportId}/json`);
+    assert.strictEqual(ej.status, 200);
+    const ex = ej.body;
+    assert.strictEqual(ex.schema.version, '1.0');
+    assert.ok(/Photoinduced Copper/.test(ex.front.title) && ex.front.authors.length === 4);
+    const blocks = ex.body.sections.flatMap(s => s.blocks);
+    const figs = blocks.filter(b => b.type === 'figure');
+    assert.strictEqual(figs.length, 2, 'two image figures');
+    assert.ok(figs.every(f => f.label && f.caption && f.image.mediaType === 'image/png' && f.image.data.length > 100 && f.image.width > 0), 'figures carry caption + base64 image');
+    const tbl = blocks.find(b => b.type === 'table');
+    assert.ok(tbl && tbl.label === 'Table 1' && tbl.rowCount === 6 && tbl.rows[0].cells[0].header, 'table rows, cells and header');
+    const graph = blocks.find(b => b.type === 'graph');
+    assert.ok(graph && graph.chartType === 'column' && graph.series.length === 2 && graph.series[0].points[3].value === 94, 'native graph with series data');
+    assert.ok(ex.equations.length === 1 && ex.equations[0].latex, 'equation exported with LaTeX');
+    assert.ok(ex.references.length >= 10, 'references exported');
+    const ex2 = await call('GET', `/api/author/export/${pv.body.exportId}/xml`);
+    assert.strictEqual(ex2.status, 200);
+    const xml = Buffer.from(ex2.body).toString('utf8');
+    assert.ok(xml.startsWith('<?xml') && /<msc xmlns="urn:uep:msc-exchange:1.0"/.test(xml) && /<graph id="G1" chart-type="column"/.test(xml) && (xml.match(/<figure /g) || []).length === 2 && /<table id="T1"/.test(xml));
+    try { // optional: validate against the published schemas (dev dependencies / xmllint)
+      const Ajv = require('ajv/dist/2020').default;
+      const ajv = new Ajv({ strictRequired: false, strictTypes: false, allowUnionTypes: true });
+      require('ajv-formats')(ajv);
+      const valid = ajv.compile(require('../public/schemas/uep-msc-1.0.schema.json'));
+      assert.ok(valid(ex), `JSON export matches the JSON Schema: ${JSON.stringify(valid.errors)}`);
+    } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; }
+    assert.strictEqual((await call('GET', `/api/author/export/${pv.body.exportId}/pdf`)).status, 400);
+    assert.strictEqual((await call('GET', '/api/author/export/0123456789abcdef01234567/json')).status, 404);
+    step(`MSC download as JSON and XML: ${figs.length} figures, 1 table, 1 graph, ${ex.equations.length} equation, ${ex.references.length} references`);
+
     // failing MSC
     const fail = await upload('sample-msc-fail.docx', 'JACS');
     assert.strictEqual(fail.body.report.passed, false);

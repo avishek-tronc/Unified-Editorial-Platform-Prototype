@@ -48,6 +48,7 @@
     { "date": "2026-12-13", "ref": "#31", "area": "Review workflow", "magnitude": "Major", "change": "Editors can issue a final Reject from Check Fitment on MSC validation grounds; journal transfers become proposals the Author approves or rejects from Notifications." },
     { "date": "2026-12-13", "ref": "#32", "area": "MSC Validation", "magnitude": "Major", "change": "MSC validation parameters aligned with the consolidated use cases UEP-UC-32 to 40: 23 clauses, including fabrication indicators and review rings." },
     { "date": "2026-12-13", "ref": "#33", "area": "Login", "magnitude": "Minor", "change": "Login page in the ACS Publications blue theme with a hero panel." },
-    { "date": "2026-12-13", "ref": "#34", "area": "Documentation", "magnitude": "Major", "change": "Documentation tab for every role: Requirements (126 use cases, swimlane end-to-end flow, high-level process flow) and these Release Notes." }
+    { "date": "2026-12-13", "ref": "#34", "area": "Documentation", "magnitude": "Major", "change": "Documentation tab for every role: Requirements (126 use cases, swimlane end-to-end flow, high-level process flow) and these Release Notes." },
+    { "date": "2026-12-20", "ref": "#35", "area": "MSC Upload", "magnitude": "Major", "change": "Authors can download the uploaded MSC as XML or JSON in the UEP MSC Exchange 1.0 schema (XSD + JSON Schema): text with formatting, figures with embedded images, tables, native graphs with their data, equations (LaTeX) and references." }
   ]
 }

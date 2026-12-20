@@ -81,6 +81,7 @@ To start a demo from a clean slate at any time, use **Manual Deploy → Restart 
 | Valid format & required details | Rejects non-.docx, legacy .doc, corrupted or renamed files, and documents without a body or under 200 words. Detects title, authors, affiliations, corresponding e-mail, ORCID and required sections |
 | Integrity score 1–10 | Weighted score across 7 checks (below). **Above 6 = PASS**, so the author can submit. **6 or below** = the author must apply the feedback and re-submit (submit is blocked server-side too) |
 | Organized MSC preview | As soon as a file is chosen, and before any integrity check or score, an *Uploaded MSC* pane at the top of the results column shows the manuscript read-only and organized into its parts: a title page (title, authors, affiliations, corresponding author, ORCID), then each recognised section with word, figure, table and reference counts. A section navigator jumps to each part and lists any missing required sections. Figures and tables are shown inline. The pane has its own **Run integrity check** button, and the score and feedback appear below it |
+| Download MSC as XML / JSON | The *Uploaded MSC* preview header has **Download MSC ⬇ XML · ⬇ JSON**. Both files follow one defined schema, UEP MSC Exchange 1.0 ([XSD](public/schemas/uep-msc-1.0.xsd), [JSON Schema](public/schemas/uep-msc-1.0.schema.json)), and carry the whole MSC: front matter, every section's text with formatting, figures with the image embedded (base64), tables with rows and cells, native Word graphs with their series data, equations (LaTeX + OMML) and references. See [docs/MSC_EXPORT_SCHEMA.md](docs/MSC_EXPORT_SCHEMA.md) |
 | Score + feedback | Score ring, PASS/FAIL verdict, per-category breakdown, issues ranked critical / major / minor, each with **How to fix** guidance, a journal-fit tab and an MSC details tab |
 
 **Evaluation parameters** (`src/integrity.js`):
@@ -204,6 +205,7 @@ docs/screenshots/     Screenshots of the prototype
 | `POST /api/login`, `POST /api/logout`, `GET /api/me` | any | Session handling |
 | `GET /api/journals`, `GET /api/template/:journalId` | any | Journal portfolio and template download |
 | `POST /api/author/check` (multipart `msc`, `journalId`, optional `mscId`) | Author | Run the integrity check |
+| `GET /api/author/export/:exportId/{xml,json}`, `POST /api/author/export?format=xml\|json` (multipart `msc`) | Author | Download the uploaded MSC as XML or JSON (UEP MSC Exchange 1.0; `exportId` comes with the preview / check response) |
 | `POST /api/author/submit` `{checkId}` | Author | Submit a passed MSC (or revision) |
 | `GET /api/author/submissions` | Author | Own MSCs with decisions and reviewer feedback |
 | `GET /api/editor/mscs` | Editor | Dashboard data |

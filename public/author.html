@@ -71,6 +71,7 @@
           <div class="row">
             <a class="btn secondary small" href="/samples/sample-msc-pass-JACS.docx" download>Sample MSC (passes, JACS)</a>
             <a class="btn secondary small" href="/samples/sample-msc-fail.docx" download>Sample MSC (fails)</a>
+            <a class="btn secondary small" href="/samples/sample-msc-graph-JACS.docx" download title="Passing JACS sample with a native Word chart, to try the XML / JSON download">Sample MSC (with graph)</a>
           </div>
         </div>
       </section>
@@ -88,8 +89,16 @@
           <div class="row" style="margin-bottom:12px">
             <div><h2 style="margin:0">Uploaded MSC</h2><div class="muted small" id="previewSub"></div></div>
             <div class="spacer"></div>
+            <div class="export-btns" id="exportBtns" role="group" aria-label="Download the MSC as XML or JSON">
+              <span class="muted small">Download MSC</span>
+              <button type="button" class="secondary small" data-format="xml" title="Download the MSC as XML (UEP MSC Exchange 1.0): text, images, graphs, tables, equations and references">⬇ XML</button>
+              <button type="button" class="secondary small" data-format="json" title="Download the MSC as JSON (UEP MSC Exchange 1.0): text, images, graphs, tables, equations and references">⬇ JSON</button>
+              <a class="small" href="/schemas/uep-msc-1.0.xsd" target="_blank" rel="noopener" title="XML Schema (XSD) of the XML download">XSD</a>
+              <a class="small" href="/schemas/uep-msc-1.0.schema.json" target="_blank" rel="noopener" title="JSON Schema of the JSON download">JSON Schema</a>
+            </div>
             <button type="button" id="previewCheckBtn">Run MSC validation →</button>
           </div>
+          <div class="alert error hidden" id="exportErr" style="margin-bottom:12px"></div>
           <div class="row small" id="previewStats" style="margin-bottom:12px"></div>
           <div class="preview-layout">
             <nav class="preview-nav" id="previewNav"></nav>

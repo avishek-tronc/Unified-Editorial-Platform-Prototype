@@ -24,6 +24,7 @@ const { JOURNALS, getJournal } = require('./src/journals');
 const service = require('./src/service');
 const clauses = require('./src/clauses');
 const { buildOutline } = require('./src/outline');
+const mscExport = require('./src/msc-export');
 const assistant = require('./src/assistant');
 const { startAstroChat } = require('./src/astro-chat');
 const editorDirectory = require('./src/editor-directory');
@@ -288,6 +289,68 @@ app.post('/api/invitations/:token/respond', (req, res) => {
 
 // ---------- author ----------
 
+// MSC XML / JSON download (UEP MSC Exchange 1.0). The uploaded .docx is kept in
+// memory for an hour so the Author can download both formats after the preview;
+// the export itself is built on first download and reused.
+const EXPORT_TTL_MS = 60 * 60 * 1000;
+const EXPORT_MAX = 12;
+const exportCache = new Map();
+function rememberUpload(username, file) {
+  const now = Date.now();
+  for (const [k, v] of exportCache) if (now - v.at > EXPORT_TTL_MS) exportCache.delete(k);
+  while (exportCache.size >= EXPORT_MAX) exportCache.delete(exportCache.keys().next().value);
+  const id = crypto.randomBytes(12).toString('hex');
+  exportCache.set(id, { owner: username, at: now, buffer: file.buffer, fileName: file.originalname, doc: null });
+  return id;
+}
+function exportFileName(fileName, format) {
+  const base = String(fileName || 'msc').replace(/\.docx$/i, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 80) || 'msc';
+  return `${base}.uep-msc.${format}`;
+}
+async function sendExport(req, res, entry, format) {
+  if (!entry.doc) entry.doc = mscExport.buildExport(entry.buffer, entry.fileName, { exportedBy: req.session.user.username });
+  let doc;
+  try { doc = await entry.doc; } catch (e) { entry.doc = null; throw e; }
+  const body = format === 'xml' ? mscExport.toXml(doc) : mscExport.toJson(doc);
+  usage.audit(req, 'msc.export', { file: entry.fileName, format, figures: doc.statistics.figures, tables: doc.statistics.tables, graphs: doc.statistics.graphs, equations: doc.statistics.equations });
+  res.set('Content-Type', format === 'xml' ? 'application/xml; charset=utf-8' : 'application/json; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="${exportFileName(entry.fileName, format)}"`);
+  res.send(body);
+}
+
+app.get('/api/author/export/:id/:format', requireRole('Author'), async (req, res, next) => {
+  try {
+    const format = String(req.params.format).toLowerCase();
+    if (!['xml', 'json'].includes(format)) return res.status(400).json({ error: 'Format must be xml or json.' });
+    const entry = exportCache.get(req.params.id);
+    if (!entry || entry.owner !== req.session.user.username || Date.now() - entry.at > EXPORT_TTL_MS) {
+      return res.status(404).json({ error: 'The uploaded MSC is no longer available for download. Upload the MSC again.' });
+    }
+    await sendExport(req, res, entry, format);
+  } catch (e) {
+    if (e.status === 422) return res.status(422).json({ error: e.message });
+    next(e);
+  }
+});
+
+// One-step API: upload a .docx and get the export back (?format=xml|json).
+app.post('/api/author/export', requireRole('Author'), (req, res, next) => {
+  upload.single('msc')(req, res, err => {
+    if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'The file is larger than the 15 MB limit.' : err.message });
+    next();
+  });
+}, async (req, res, next) => {
+  try {
+    const format = String(req.query.format || (req.body || {}).format || 'json').toLowerCase();
+    if (!['xml', 'json'].includes(format)) return res.status(400).json({ error: 'Format must be xml or json.' });
+    if (!req.file) return res.status(400).json({ error: 'Choose an MSC file (.docx) to upload.' });
+    await sendExport(req, res, { buffer: req.file.buffer, fileName: req.file.originalname, doc: null }, format);
+  } catch (e) {
+    if (e.status === 422) return res.status(422).json({ error: e.message });
+    next(e);
+  }
+});
+
 app.post('/api/author/check', requireRole('Author'), (req, res, next) => {
   upload.single('msc')(req, res, err => {
     if (err) {
@@ -350,7 +413,8 @@ app.post('/api/author/check', requireRole('Author'), (req, res, next) => {
       // UC-30: author blinding — no editor / reviewer detail in the Author's validation view
       report: { ...service.compactReport(report), validation: clauses.forAuthor(report.validation) },
       screening: check.screening,
-      preview: report.html ? buildOutline(report.html, report) : null
+      preview: report.html ? buildOutline(report.html, report) : null,
+      exportId: report.valid ? rememberUpload(req.session.user.username, req.file) : null
     });
   } catch (e) { next(e); }
 });
@@ -366,7 +430,7 @@ app.post('/api/author/preview', requireRole('Author'), (req, res, next) => {
     if (!req.file) return res.status(400).json({ error: 'Choose an MSC file (.docx) to upload.' });
     const parsed = await parseForPreview(req.file.buffer, req.file.originalname);
     if (!parsed.valid) return res.status(422).json({ error: parsed.formatErrors.map(e => `${e.message} ${e.remediation}`).join(' ') });
-    res.json({ fileName: req.file.originalname, preview: buildOutline(parsed.html, parsed) });
+    res.json({ fileName: req.file.originalname, preview: buildOutline(parsed.html, parsed), exportId: rememberUpload(req.session.user.username, req.file) });
   } catch (e) { next(e); }
 });
 

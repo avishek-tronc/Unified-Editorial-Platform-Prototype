@@ -678,3 +678,9 @@ button.success:disabled { background: #c9d2e3 !important; border-color: #c9d2e3 
 .notif-item:last-child { border-bottom: 0; }
 .notif-item .notif-actions { display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
 @media (max-width: 760px) { .notif-item { grid-template-columns: 1fr; } }
+
+/* Author: download the uploaded MSC as XML / JSON (UEP MSC Exchange 1.0) */
+.export-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-right: 10px; padding: 4px 8px; border: 1px solid #dfe5ef; border-radius: 8px; background: #f7f9fc; }
+.export-btns .muted { margin-right: 2px; }
+.export-btns a { color: var(--brand-2, #2a6ebb); text-decoration: none; }
+.export-btns a:hover { text-decoration: underline; }
